@@ -1,0 +1,10 @@
+{
+  "task": "special-enemy-upgrade-20260907",
+  "status": "PASS",
+  "criteria": { "AC1": "PASS", "AC2": "PASS", "AC3": "PASS", "AC4": "PASS", "AC5": "PASS" },
+  "checks": [
+    { "command": "npm.cmd run test -- tests/unit/enemy-roles.test.ts tests/unit/rogue.test.ts tests/unit/rogue-six.test.ts --maxWorkers=1", "status": "PASS", "summary": "60 tests passed" },
+    { "command": "npm.cmd run build", "status": "PASS", "summary": "TypeScript and Vite production build passed" }
+  ],
+  "notRun": ["full unit suite", "E2E", "rogue balance matrix", "rogue replay", "portable packaging"]
+}

@@ -137,7 +137,7 @@ export class ZombieField extends THREE.InstancedMesh {
       this.root.position.set(zombie.x, moving ? Math.abs(stride) * 0.025 : 0, zombie.z);
       const goal = { x: SURVIVAL.playerX, z: SURVIVAL.playerZ };
       this.root.rotation.set(-fall, encounter.mode === 'survival' ? zombie.heading ?? Math.atan2(goal.x - zombie.x, goal.z - zombie.z) : 0, 0, 'YXZ');
-      if (moving && zombie.kind === 'skitter') this.root.rotation.z = Math.sin((zombie.motionAge ?? 0) * ENEMY_RULES.skitter.frequency + zombie.id * 2) * .18;
+      if (moving && zombie.kind === 'skitter') this.root.rotation.z = (zombie.weaveDirection ?? 0) * .18;
       if (moving && zombie.kind === 'charger' && zombie.specialState === 'windup') this.root.rotation.x = -.2;
       if (moving && zombie.kind === 'charger' && zombie.specialState === 'charging') this.root.rotation.x = .28;
       if (moving && zombie.kind === 'howler' && zombie.specialState === 'windup') this.root.rotation.x = -.26;

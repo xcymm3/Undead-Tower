@@ -15,6 +15,15 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { ZombieField } from '../../src/game/zombies';
 
 describe('六枪成长与稀有度', () => {
+  it('通用扩容和左轮弹巢均按基础弹容比例取整', () => {
+    const levels = freshLevels();
+    for (const weapon of WEAPON_IDS) {
+      const base = WEAPONS.find(gun => gun.id === weapon)!;
+      expect(weaponStats(weapon, { ...levels, magazine: 1 }).capacity).toBe(Math.round(base.capacity * 1.2));
+    }
+    expect(weaponStats('revolver', { ...levels, revolver_cylinder: 1 }).capacity).toBe(Math.round(6 * 1.25));
+    expect(weaponStats('revolver', { ...levels, magazine: 2, revolver_cylinder: 3 }).capacity).toBe(Math.round(6 * 2.15));
+  });
   it.each(WEAPON_IDS)('%s 的候选包含三档与两项专属，属性计算不污染基础或其他枪', weapon => {
     const bases = JSON.stringify(WEAPONS), levels = freshLevels(), ids = eligibleUpgrades(weapon);
     expect(ids).toHaveLength(10); expect(ids.filter(id => 'weapon' in UPGRADES[id])).toHaveLength(2);

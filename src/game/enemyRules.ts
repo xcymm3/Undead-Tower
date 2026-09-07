@@ -19,9 +19,5 @@ export function interruptSpecial(zombie: Zombie) {
     zombie.specialState = 'staggered'; zombie.specialRemaining = ENEMY_RULES.charger.staggerDuration; zombie.specialCooldown = ENEMY_RULES.charger.cooldown + ENEMY_RULES.charger.staggerDuration;
     return 'charger-interrupted' as const;
   }
-  if (zombie.kind === 'howler' && zombie.specialState === 'windup') {
-    zombie.specialState = 'ready'; zombie.specialRemaining = 0; zombie.specialCooldown = ENEMY_RULES.howler.interruptedCooldown;
-    return 'howler-interrupted' as const;
-  }
   return null;
 }

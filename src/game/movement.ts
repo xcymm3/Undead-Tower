@@ -4,7 +4,15 @@ import type { Navigation } from './navigation';
 
 const player = { x: SURVIVAL.playerX, z: SURVIVAL.playerZ };
 interface Leg { start: Position; vx: number; vz: number; duration: number; }
-interface Motion { zombie: Zombie; legs: Leg[]; avoidance: number; breachAt: number; blocked: boolean; }
+interface Motion { zombie: Zombie; legs: Leg[]; avoidance: number; breachAt: number; blocked: boolean; weaveDirection?: number; skitterRecovery?: number; }
+
+/** Stable per-enemy noise: random-looking turns without a frame-rate-dependent RNG. */
+function skitterDirection(id: number, age: number) {
+  const interval = ENEMY_RULES.skitter.directionInterval;
+  const segment = Math.floor(age / interval);
+  const noise = Math.sin((id + 1) * 12.9898 + (segment + 1) * 78.233) * 43758.5453;
+  return (noise - Math.floor(noise)) * 2 - 1;
+}
 
 /** 连续检测每条实际移动线段首次进入失败圆的时间，而非依赖剩余路径估算。 */
 function breachTime(leg: Leg) {
@@ -79,12 +87,18 @@ export class CrowdMovement {
       // 没有拥挤就立刻回到最短路线，不能因旧避让状态继续横向漂移。
       motion.avoidance = force === 0 ? 0 : (zombie.avoidance ?? 0) + (force - (zombie.avoidance ?? 0)) * (1 - Math.exp(-CROWD.steeringDamping * step));
       const remaining = Math.hypot(position.x - player.x, position.z - player.z) - SURVIVAL.breachRadius;
-      const weave = zombie.kind === 'skitter' ? Math.sin(((zombie.motionAge ?? 0) + step / 2) * ENEMY_RULES.skitter.frequency + zombie.id * 2) * ENEMY_RULES.skitter.lateralSpeed : 0;
+      const recovering = (zombie.skitterRecoveryRemaining ?? 0) > 1e-8;
+      const direction = zombie.kind === 'skitter' && !recovering ? skitterDirection(zombie.id, (zombie.motionAge ?? 0) + step / 2) : 0;
+      if (zombie.kind === 'skitter') motion.weaveDirection = Math.sign(direction);
+      const weave = direction * ENEMY_RULES.skitter.lateralSpeed;
       const sideSpeed = motion.avoidance * Math.min(CROWD.maxLateralSpeed, speed * CROWD.lateralFraction) + weave;
       const lateral = Math.max(-speed * .8, Math.min(speed * .8, sideSpeed)) * Math.max(0, Math.min(1, remaining / CROWD.arrivalFade));
       const forward = Math.sqrt(Math.max(0, speed * speed - lateral * lateral));
       const leg = { start: position, vx: ux * forward + uz * lateral, vz: uz * forward - ux * lateral, duration: speed > 0 ? Math.min(step, distance / speed) : step };
       if (navigation && !navigation.clear(position, { x: position.x + leg.vx * leg.duration, z: position.z + leg.vz * leg.duration })) {
+        // 横移碰到树林等静态障碍时，短暂收束到导航路径；否则会逐帧尝试
+        // 同一侧移而在模型边缘来回抽动。
+        if (zombie.kind === 'skitter' && Math.abs(lateral) > 1e-8) motion.skitterRecovery = ENEMY_RULES.skitter.obstacleRecovery;
         // 静态碰撞优先于拥挤避让：取消横向力，沿已验证可通行的寻路线段前进。
         motion.avoidance = 0; leg.vx = ux * speed; leg.vz = uz * speed;
         if (!navigation.clear(position, { x: position.x + leg.vx * leg.duration, z: position.z + leg.vz * leg.duration })) { motion.blocked = true; return motion; }
@@ -117,6 +131,11 @@ export class CrowdMovement {
       }
       zombie.avoidance = motion.avoidance;
       zombie.motionAge = (zombie.motionAge ?? 0) + duration;
+      if (zombie.kind === 'skitter') {
+        zombie.skitterRecoveryRemaining = Math.max(0, (zombie.skitterRecoveryRemaining ?? 0) - duration);
+        if (motion.skitterRecovery) zombie.skitterRecoveryRemaining = motion.skitterRecovery;
+        if (motion.weaveDirection !== undefined) zombie.weaveDirection = motion.weaveDirection;
+      }
     }
     return { duration, failed, breachedId, blockedIds: motions.filter(motion => motion.blocked).map(motion => motion.zombie.id) };
   }

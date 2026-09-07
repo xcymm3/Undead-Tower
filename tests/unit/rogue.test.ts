@@ -67,7 +67,7 @@ describe('肉鸽波次与升级', () => {
     const levels = freshLevels(), base = pistolStats(levels);
     levels.damage=2; expect(pistolStats(levels).damage * 2).toBeCloseTo(238);
     for (const id of ['damage','rate','magazine','reload','critical_chance'] as const) levels[id]=UPGRADES[id].max;
-    const max = pistolStats(levels); expect(max.damage).toBe(170); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(24);
+    const max = pistolStats(levels); expect(max.damage).toBe(170); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(22);
     expect(max.fireDuration).toBeLessThanOrEqual(max.interval); expect(max.reloadDuration).toBeCloseTo(1.0625);
     for (const id of Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]) levels[id]=UPGRADES[id].max;
     expect(upgradeChoices(levels, seededRandom(1))).toEqual([]);

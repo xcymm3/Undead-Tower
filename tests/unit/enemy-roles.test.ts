@@ -18,19 +18,19 @@ const weak = (wave: number) => { const counts = waveCounts(wave); return counts.
 const total = (wave: number) => Object.values(waveCounts(wave)).reduce((sum, count) => sum + count, 0);
 
 describe('四类后期敌人规则', () => {
-  it('冻结四类数值、首次波数与狂暴者恰为巨人总耐久两倍', () => {
-    expect(ZOMBIE_TYPES.skitter.health).toBe(900);
-    expect(ZOMBIE_TYPES.charger.health).toBe(1800);
-    expect(ZOMBIE_TYPES.howler.health).toBe(1600);
-    expect(ZOMBIE_TYPES.berserker.health).toBe((ZOMBIE_TYPES.giant.health + ZOMBIE_TYPES.giant.armor) * 2);
+  it('冻结强化后的四类数值与首次波数', () => {
+    expect(ZOMBIE_TYPES.skitter.health).toBe(1300);
+    expect(ZOMBIE_TYPES.charger.health).toBe(2600);
+    expect(ZOMBIE_TYPES.howler.health).toBe(2400);
+    expect(ZOMBIE_TYPES.berserker.health).toBe(7000);
     expect([ENEMY_INTEL.skitter!.wave, ENEMY_INTEL.charger!.wave, ENEMY_INTEL.howler!.wave, ENEMY_INTEL.berserker!.wave]).toEqual([10, 13, 15, 18]);
   });
 
-  it('狂暴阈值只触发一次，永久使用1.8倍速度，致死攻击不触发', () => {
+  it('狂暴阈值只触发一次，永久使用强化后的速度，致死攻击不触发', () => {
     const z = actor('berserker'), e = encounter(z);
-    expect(e.hit(1, false, 3119)?.enraged).toBe(false);
+    expect(e.hit(1, false, 3149)?.enraged).toBe(false);
     expect(e.hit(1, false, 1)?.enraged).toBe(true);
-    expect(z.health).toBe(2080); expect(e.hit(1, false, 1)?.enraged).toBe(false); expect(triggerRage(z)).toBe(false);
+    expect(z.health).toBe(3850); expect(e.hit(1, false, 1)?.enraged).toBe(false); expect(triggerRage(z)).toBe(false);
     const calm = actor('berserker', 3, 10), raging = actor('berserker', 4, -10); raging.enraged = true;
     const initial = Math.hypot(10, 39); new CrowdMovement().advance([calm, raging], .1, 1.4);
     expect(initial - Math.hypot(raging.x, raging.z - 9)).toBeCloseTo(.14 * ENEMY_RULES.berserker.speedMultiplier);
@@ -44,7 +44,7 @@ describe('四类后期敌人规则', () => {
     expect(e.drainEnemyEvents().map(event => event.type)).toContain('charger-windup');
     expect(e.hit(1, false, 1)?.killed).toBe(false); expect(z.specialState).toBe('staggered');
     expect(e.drainEnemyEvents().map(event => event.type)).toContain('charger-interrupted');
-    e.update(.7, () => null); expect(z.specialState).toBe('ready'); expect(z.specialCooldown).toBeCloseTo(5);
+    e.update(.7, () => null); expect(z.specialState).toBe('ready'); expect(z.specialCooldown).toBeCloseTo(4.5);
     expect(e.waveTotal).toBe(1); expect(e.waveKills).toBe(0);
     const runner = actor('charger', 2, 0, -10), run = encounter(runner);
     run.update(.8, () => null); expect(runner.specialState).toBe('charging');
@@ -53,16 +53,16 @@ describe('四类后期敌人规则', () => {
     expect(run.drainEnemyEvents().map(event => event.type)).toEqual(expect.arrayContaining(['charger-windup', 'charger-charge']));
   });
 
-  it('号令者需要两个可见盟友，号令不作用自身、不叠乘且受击可打断', () => {
+  it('号令者需要两个可见盟友，号令不作用自身、不叠乘且蓄势不可打断', () => {
     const source = actor('howler', 1, 0, -30), a = actor('normal', 2, 2, -30), b = actor('charger', 3, -2, -30);
-    const e = encounter(source, a, b); e.update(.9, () => null);
-    expect(source.commandRemaining ?? 0).toBe(0); expect(a.commandRemaining).toBeGreaterThanOrEqual(2.9); expect(b.commandRemaining).toBeGreaterThanOrEqual(2.9);
-    expect(source.specialCooldown).toBeCloseTo(7);
+    const e = encounter(source, a, b); e.update(ENEMY_RULES.howler.windup, () => null);
+    expect(source.commandRemaining ?? 0).toBe(0); expect(a.commandRemaining).toBeGreaterThanOrEqual(3.4); expect(b.commandRemaining).toBeGreaterThanOrEqual(3.4);
+    expect(source.specialCooldown).toBeCloseTo(3);
     expect(e.drainEnemyEvents().find(event => event.type === 'howler-command')?.targetIds.sort()).toEqual([2, 3]);
     a.commandRemaining = 2.8; source.specialCooldown = 0; source.specialState = 'ready'; e.update(.1, () => null);
     expect(source.specialState).toBe('windup'); e.hit(1, false, 1);
-    expect(source.specialState).toBe('ready'); expect(source.specialCooldown).toBeCloseTo(3);
-    expect(e.drainEnemyEvents().map(event => event.type)).toContain('howler-interrupted');
+    expect(source.specialState).toBe('windup'); expect(e.drainEnemyEvents().map(event => event.type)).not.toContain('howler-interrupted');
+    e.update(ENEMY_RULES.howler.windup, () => null); expect(source.specialState).toBe('ready'); expect(source.specialCooldown).toBeCloseTo(2.9);
     source.specialCooldown = 99; a.commandRemaining = .1; e.update(.1, () => null);
     expect(a.commandRemaining).toBe(0);
     expect(e.drainEnemyEvents()).toContainEqual(expect.objectContaining({ type: 'command-ended', sourceId: a.id }));
@@ -70,14 +70,15 @@ describe('四类后期敌人规则', () => {
 
   it('游走者连续左右变向，横移有界且每段通过真实导航并自然突破', () => {
     const nav = new Navigation([{ id: 'wall', minX: .8, maxX: 4, minZ: -25, maxZ: -12 }]);
-    const z = actor('skitter', 0), movement = new CrowdMovement(nav); let positive = false, negative = false, failed = false;
+    const z = actor('skitter', 0), movement = new CrowdMovement(nav); let positive = false, negative = false, failed = false, recoveryFrames = 0;
     for (let i = 0; i < 1800 && !failed; i++) {
       const before = { ...z }; const result = movement.advance([z], 1 / 60, 1.4); failed = result.failed;
       expect(nav.clear(before, z)).toBe(true); expect(Math.abs(z.x)).toBeLessThan(2);
-      expect(Math.hypot(z.x - before.x, z.z - before.z)).toBeLessThanOrEqual(1.4 / 60 + 1e-8);
+      expect(Math.hypot(z.x - before.x, z.z - before.z)).toBeLessThanOrEqual(1.4 * ENEMY_RULES.skitter.speedMultiplier / 60 + 1e-8);
       positive ||= z.x > before.x + .001; negative ||= z.x < before.x - .001;
+      if ((z.skitterRecoveryRemaining ?? 0) > 0) recoveryFrames++;
     }
-    expect(positive && negative).toBe(true); expect(failed).toBe(true);
+    expect(positive && negative).toBe(true); expect(recoveryFrames).toBeGreaterThan(0); expect(failed).toBe(true);
   });
 
   it('四类受减速和逐段击退影响，死者不能再次触发', () => {
@@ -93,19 +94,20 @@ describe('四类后期敌人规则', () => {
 });
 
 describe('十类阶段波池、实例和突破', () => {
-  it('删除旧设计，逐波首次出场并以确定配额淘汰弱敌', () => {
+  it('逐波首次出场，并保留持续增长的普通尸群作为阵线压力', () => {
     expect(ZOMBIE_KINDS).toHaveLength(10); expect(ZOMBIE_KINDS).not.toEqual(expect.arrayContaining(['shield', 'medic']));
     for (const [kind, intel] of Object.entries(ENEMY_INTEL)) {
       expect(waveCounts(intel.wave - 1)[kind as ZombieKind]).toBe(0);
       expect(waveEnemies(intel.wave, seededRandom(1))[0]).toBe(kind);
       expect(waveIntel(intel.wave)).toContain(intel.tip);
     }
-    const caps = new Map([[5, .75], [10, .55], [15, .35], [20, .15], [25, 0]]);
-    for (const [wave, cap] of caps) expect(weak(wave) / total(wave)).toBeLessThanOrEqual(cap);
-    for (let wave = 10; wave < 25; wave++) expect(weak(wave + 1)).toBeLessThanOrEqual(weak(wave));
-    for (let wave = 10; wave < 23; wave++) if (weak(wave) > 0) expect(weak(wave + 2)).toBeLessThan(weak(wave));
-    expect([waveCounts(25).normal, waveCounts(25).cone, waveCounts(25).bucket]).toEqual([0, 0, 0]);
-    expect(waveCounts(50).normal + waveCounts(50).cone + waveCounts(50).bucket).toBe(0);
+    expect(waveCounts(1).normal).toBe(10); expect(waveCounts(10).normal).toBe(20);
+    expect(waveCounts(15).normal).toBe(22); expect(waveCounts(20).normal).toBe(24);
+    for (let wave = 1; wave < 60; wave++) {
+      expect(total(wave + 1)).toBeGreaterThanOrEqual(total(wave));
+      expect(weak(wave + 1)).toBeGreaterThanOrEqual(weak(wave));
+    }
+    expect(waveCounts(50).normal + waveCounts(50).cone + waveCounts(50).bucket).toBeGreaterThan(weak(20));
   });
 
   it('全部种类走有限波次投放、真实头身碰撞和一次击杀清波', () => {

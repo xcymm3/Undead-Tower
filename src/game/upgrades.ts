@@ -11,7 +11,7 @@ interface UpgradeDefinition { name: string; detail: string; max: number; rarity:
 export const UPGRADES = {
   damage: { name: '强装药', detail: '基础伤害每层 +20%', max: 5, rarity: 'common' },
   rate: { name: '轻快扳机', detail: '基础射速每层 +12%', max: 5, rarity: 'common' },
-  magazine: { name: '扩容弹匣', detail: '弹容每层 +3 发', max: 4, rarity: 'common' },
+  magazine: { name: '扩容弹匣', detail: '基础弹容每层 +20%', max: 4, rarity: 'common' },
   reload: { name: '快速装填', detail: '装填速度每层 +15%', max: 4, rarity: 'common' },
   critical_chance: { name: '致命概率', detail: '暴击率每层 +5 个百分点，身体命中也可暴击', max: 5, rarity: 'common' },
   critical_damage: { name: '致命冲击', detail: '暴击伤害倍率每层 +0.25', max: 4, rarity: 'rare' },
@@ -23,7 +23,7 @@ export const UPGRADES = {
   p90_frost: { name: '深度冻结', detail: '霜冻减速每层 +12 个百分点；余效每层 +1 秒', max: 3, rarity: 'epic', weapon: 'p90' },
   pistol_match: { name: '竞赛弹药', detail: '手枪基础伤害每层 +30%', max: 3, rarity: 'rare', weapon: 'pistol' },
   pistol_partner: { name: '镜像火力', detail: '副手伤害倍率每层 +0.45', max: 3, rarity: 'epic', weapon: 'pistol' },
-  revolver_cylinder: { name: '长弹巢', detail: '左轮弹容每层 +2 发，装填速度每层 +10%', max: 3, rarity: 'rare', weapon: 'revolver' },
+  revolver_cylinder: { name: '长弹巢', detail: '左轮基础弹容每层 +25%，装填速度每层 +10%', max: 3, rarity: 'rare', weapon: 'revolver' },
   revolver_deadeye: { name: '致命锁定', detail: '死眼期间暴击率每层 +15 个百分点', max: 3, rarity: 'epic', weapon: 'revolver' },
   shotgun_choke: { name: '猎群喉缩', detail: '每层增加 1 颗弹丸，并缩紧散布', max: 3, rarity: 'rare', weapon: 'shotgun' },
   shotgun_impact: { name: '破阵装药', detail: '每层击退距离 +1 米，每次扳机附加 40 点冲击伤害', max: 3, rarity: 'epic', weapon: 'shotgun' },
@@ -47,7 +47,7 @@ export function weaponStats(weapon: WeaponId, levels: UpgradeLevels): WeaponDefi
   const reloadSpeed = 1 + .15 * levels.reload + (weapon === 'revolver' ? .1 * levels.revolver_cylinder : 0);
   return { ...base, damage: base.damage * (1 + .2 * levels.damage + damageBonus), headMultiplier: base.headMultiplier ?? 2,
     interval: base.interval / speed, fireDuration: base.fireDuration / speed,
-    capacity: base.capacity + 3 * levels.magazine + (weapon === 'revolver' ? 2 * levels.revolver_cylinder : 0),
+    capacity: Math.round(base.capacity * (1 + .2 * levels.magazine + (weapon === 'revolver' ? .25 * levels.revolver_cylinder : 0))),
     reloadDuration: base.reloadDuration / reloadSpeed,
     pellets: base.pellets + (weapon === 'shotgun' ? levels.shotgun_choke : 0),
     spread: base.spread / (1 + (weapon === 'shotgun' ? .2 * levels.shotgun_choke : 0)),

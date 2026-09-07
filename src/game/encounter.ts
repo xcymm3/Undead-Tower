@@ -10,7 +10,7 @@ export type EnemyEventType = 'skitter-turn' | 'charger-windup' | 'charger-charge
 export interface EnemyEvent { type: EnemyEventType; sourceId: number; targetIds: number[]; x: number; z: number; }
 export const ENEMY_EVENT_TYPES: EnemyEventType[] = ['skitter-turn', 'charger-windup', 'charger-charge', 'charger-impact', 'charger-interrupted', 'howler-windup', 'howler-command', 'howler-interrupted', 'command-ended', 'berserker-rage'];
 export const emptyEnemyEventCounts = () => Object.fromEntries(ENEMY_EVENT_TYPES.map(type => [type, 0])) as Record<EnemyEventType, number>;
-export interface Zombie extends SpawnPosition { id: number; kind: ZombieKind; health: number; maxHealth: number; armorHealth: number; downTime: number; bornAt: number; avoidance?: number; heading?: number; slowRemaining?: number; slowFraction?: number; motionAge?: number; enraged?: boolean; specialState?: 'ready' | 'windup' | 'charging' | 'staggered'; specialRemaining?: number; specialCooldown?: number; commandRemaining?: number; weaveDirection?: number; }
+export interface Zombie extends SpawnPosition { id: number; kind: ZombieKind; health: number; maxHealth: number; armorHealth: number; downTime: number; bornAt: number; avoidance?: number; heading?: number; slowRemaining?: number; slowFraction?: number; motionAge?: number; enraged?: boolean; specialState?: 'ready' | 'windup' | 'charging' | 'staggered'; specialRemaining?: number; specialCooldown?: number; commandRemaining?: number; weaveDirection?: number; previousWeaveDirection?: number; skitterRecoveryRemaining?: number; }
 export const PRACTICE_POSITIONS: Position[] = [{ x: -5.8, z: -9.5 }, { x: 0.15, z: -17 }, { x: 5.4, z: -21 }, { x: -1, z: -31 }];
 
 export function pressureAt(_difficulty: Difficulty, elapsed: number) {
@@ -215,10 +215,9 @@ export class Encounter {
         if (z) { z.specialState = 'ready'; z.specialRemaining = 0; z.specialCooldown = ENEMY_RULES.charger.cooldown; this.emit('charger-impact', z); }
       }
       this.advanceSpecials(movement.duration);
-      for (const z of this.zombies) if (z.health > 0 && z.kind === 'skitter') {
-        const direction = Math.sign(Math.cos((z.motionAge ?? 0) * ENEMY_RULES.skitter.frequency + z.id * 2));
-        if (z.weaveDirection !== undefined && direction !== 0 && direction !== z.weaveDirection) this.emit('skitter-turn', z);
-        z.weaveDirection = direction;
+      for (const z of this.zombies) if (z.health > 0 && z.kind === 'skitter' && z.weaveDirection !== undefined) {
+        if (z.previousWeaveDirection !== undefined && z.weaveDirection !== 0 && z.weaveDirection !== z.previousWeaveDirection) this.emit('skitter-turn', z);
+        z.previousWeaveDirection = z.weaveDirection;
       }
       const previous = this.elapsed;
       this.elapsed += movement.duration;
