@@ -10,7 +10,7 @@ export const PLAYER_PROFILES = [
   { id: 'idle', label: '不射击', accuracy: 0, headshotShare: 0, interval: 1, acquireDelay: 0, reloadDelay: 0 },
   { id: 'regular', label: '一般操作假设', accuracy: 0.70, headshotShare: 0.45, interval: 0.20, acquireDelay: 0.22, reloadDelay: 0.25 },
   { id: 'skilled', label: '熟练操作假设', accuracy: 0.88, headshotShare: 0.75, interval: 0.14, acquireDelay: 0.12, reloadDelay: 0.12 },
-  { id: 'expert', label: '高水平操作假设', accuracy: 0.96, headshotShare: 0.92, interval: 0.115, acquireDelay: 0.05, reloadDelay: 0.06 },
+  { id: 'expert', label: '高水平操作假设', accuracy: 0.90, headshotShare: 0.90, interval: 0.115, acquireDelay: 0.05, reloadDelay: 0.06 },
   { id: 'ideal', label: '理想机器人参考', accuracy: 1, headshotShare: 1, interval: 0.115, acquireDelay: 0, reloadDelay: 0 },
 ] as const;
 

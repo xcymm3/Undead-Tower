@@ -1,0 +1,8 @@
+[
+  "rifle: countdown, queued/reloading reject, press edge, pause/resume, blur, restart, full-cooldown hold and release/repress",
+  "p90: countdown, queued/reloading reject, press edge, pause/resume, blur, restart, full-cooldown hold and release/repress",
+  "pistol: countdown, queued/reloading reject, press edge, pause/resume, blur, restart, full-cooldown hold and release/repress",
+  "revolver: countdown, queued/reloading reject, press edge, pause/resume, blur, restart, full-cooldown hold and release/repress",
+  "shotgun: countdown, queued/reloading reject, press edge, pause/resume, blur, restart, full-cooldown hold and release/repress",
+  "sniper: countdown, queued/reloading reject, press edge, pause/resume, blur, restart, full-cooldown hold and release/repress"
+]

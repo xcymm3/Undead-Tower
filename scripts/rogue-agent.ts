@@ -4,7 +4,7 @@ import { RARITIES, UPGRADES, type UpgradeId } from '../src/game/upgrades';
 export const PROFILES = {
   regular: { accuracy: .70, headshotShare: .45, interval: .20, acquireDelay: .22, reloadDelay: .25, skillDelay: .35 },
   skilled: { accuracy: .88, headshotShare: .75, interval: .14, acquireDelay: .12, reloadDelay: .12, skillDelay: .20 },
-  expert: { accuracy: .96, headshotShare: .92, interval: .115, acquireDelay: .05, reloadDelay: .06, skillDelay: .10 },
+  expert: { accuracy: .90, headshotShare: .90, interval: .115, acquireDelay: .05, reloadDelay: .06, skillDelay: .10 },
 } as const;
 export type ProfileId = keyof typeof PROFILES;
 export const BALANCE_SEEDS = Array.from({ length: 24 }, (_, i) => 42031 + i * 177);

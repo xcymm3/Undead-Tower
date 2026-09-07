@@ -7,7 +7,7 @@ import { ENEMY_EVENT_TYPES, Encounter } from '../../src/game/encounter';
 import { ZOMBIE_KINDS, ZOMBIE_TYPES, zombieScale } from '../../src/game/config';
 import { ZombieField } from '../../src/game/zombies';
 import { seededRandom } from '../../src/game/geometry';
-import { RogueAgent, chooseAgentUpgrade, strategyFor, type AgentObservation } from '../../scripts/rogue-agent';
+import { PROFILES, RogueAgent, chooseAgentUpgrade, strategyFor, type AgentObservation } from '../../scripts/rogue-agent';
 import { balanceFailures, summarize, wilson } from '../../scripts/rogue-statistics';
 import { StaticCollision } from '../../scripts/static-collision';
 import { simulateRogueRun, type RogueRun } from '../../scripts/rogue-model';
@@ -16,6 +16,10 @@ const observation = (time: number, overrides: Partial<AgentObservation> = {}): A
   automatic: false, canFire: true, skillActive: false, skillCooldown: 0, infiniteAmmo: false, ...overrides });
 
 describe('固定六枪平衡代理', () => {
+  it('普通与专家命中配置符合当前校准口径', () => {
+    expect(PROFILES.regular).toMatchObject({ accuracy: .70, headshotShare: .45 });
+    expect(PROFILES.expert).toMatchObject({ accuracy: .90, headshotShare: .90 });
+  });
   it('静态树逐物体裁剪保留实际哨站的三角形遮挡与最近碰撞', () => {
     const scene = new Scene(), world = createWorld(scene); scene.updateMatrixWorld(true);
     const accelerated = new StaticCollision(world.surfaces), random = seededRandom(7612);

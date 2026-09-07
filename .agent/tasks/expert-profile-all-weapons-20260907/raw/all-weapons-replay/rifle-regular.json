@@ -1,0 +1,569 @@
+{
+  "options": {
+    "weapon": "rifle",
+    "profile": "regular",
+    "seed": 42031,
+    "seedIndex": 0,
+    "fps": 60,
+    "maxWaves": 60,
+    "maxSeconds": 3600
+  },
+  "model": {
+    "weapon": "rifle",
+    "profile": "regular",
+    "seed": 42031,
+    "seedIndex": 0,
+    "fps": 60,
+    "maxWaves": 60,
+    "maxSeconds": 3600,
+    "strategy": "random",
+    "completed": 16,
+    "failedWave": 17,
+    "seconds": 489.1533349755978,
+    "clearTime": 457.0166666665797,
+    "failed": true,
+    "censored": false,
+    "censorReason": null,
+    "shots": 2117,
+    "hits": 1472,
+    "headHits": 641,
+    "criticalHits": 269,
+    "criticalHeadHits": 101,
+    "requestedShots": 2117,
+    "requestedHits": 1503,
+    "requestedHeads": 663,
+    "kills": 540,
+    "waveKills": 31,
+    "skillActivations": 18,
+    "skillTime": 97.98333333332927,
+    "maxAlive": 28,
+    "spawned": {
+      "normal": 310,
+      "cone": 93,
+      "bucket": 70,
+      "football": 30,
+      "giant": 13,
+      "wizard": 22,
+      "skitter": 15,
+      "charger": 8,
+      "howler": 3,
+      "berserker": 0
+    },
+    "killedKinds": {
+      "normal": 301,
+      "cone": 90,
+      "bucket": 64,
+      "football": 29,
+      "giant": 11,
+      "wizard": 20,
+      "skitter": 15,
+      "charger": 7,
+      "howler": 3,
+      "berserker": 0
+    },
+    "enemyEventCounts": {
+      "skitter-turn": 69,
+      "charger-windup": 7,
+      "charger-charge": 6,
+      "charger-impact": 0,
+      "charger-interrupted": 1,
+      "howler-windup": 6,
+      "howler-command": 6,
+      "howler-interrupted": 0,
+      "command-ended": 10,
+      "berserker-rage": 0
+    },
+    "teleportCount": 89,
+    "levels": {
+      "damage": 2,
+      "rate": 1,
+      "magazine": 2,
+      "reload": 3,
+      "critical_chance": 4,
+      "critical_damage": 1,
+      "duration": 0,
+      "cooldown": 0,
+      "rifle_velocity": 1,
+      "rifle_overload": 2,
+      "p90_dense": 0,
+      "p90_frost": 0,
+      "pistol_match": 0,
+      "pistol_partner": 0,
+      "revolver_cylinder": 0,
+      "revolver_deadeye": 0,
+      "shotgun_choke": 0,
+      "shotgun_impact": 0,
+      "sniper_caliber": 0,
+      "sniper_pierce": 0
+    },
+    "upgradeHistory": [
+      {
+        "wave": 1,
+        "choices": [
+          "rifle_overload",
+          "rate",
+          "critical_chance"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 2,
+        "choices": [
+          "rate",
+          "rifle_overload",
+          "magazine"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 3,
+        "choices": [
+          "rifle_overload",
+          "damage",
+          "magazine"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 4,
+        "choices": [
+          "magazine",
+          "critical_damage",
+          "cooldown"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 5,
+        "choices": [
+          "damage",
+          "rate",
+          "duration"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 6,
+        "choices": [
+          "rifle_overload",
+          "damage",
+          "rifle_velocity"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 7,
+        "choices": [
+          "rifle_velocity",
+          "critical_chance",
+          "rate"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 8,
+        "choices": [
+          "rate",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 9,
+        "choices": [
+          "rate",
+          "critical_chance",
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 10,
+        "choices": [
+          "rifle_overload",
+          "reload",
+          "rate"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 11,
+        "choices": [
+          "rifle_velocity",
+          "cooldown",
+          "damage"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 12,
+        "choices": [
+          "rate",
+          "critical_damage",
+          "duration"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 13,
+        "choices": [
+          "critical_damage",
+          "reload",
+          "rate"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 14,
+        "choices": [
+          "magazine",
+          "duration",
+          "rate"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 15,
+        "choices": [
+          "damage",
+          "reload",
+          "rifle_overload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 16,
+        "choices": [
+          "critical_chance",
+          "rifle_overload",
+          "rate"
+        ],
+        "selected": "critical_chance"
+      }
+    ]
+  },
+  "replay": {
+    "weapon": "rifle",
+    "profile": "regular",
+    "seed": 42031,
+    "seedIndex": 0,
+    "fps": 60,
+    "maxWaves": 60,
+    "maxSeconds": 3600,
+    "strategy": "random",
+    "completed": 16,
+    "failedWave": 17,
+    "seconds": 489.1533349755978,
+    "clearTime": 457.0166666665797,
+    "failed": true,
+    "censored": false,
+    "shots": 2117,
+    "hits": 1472,
+    "headHits": 641,
+    "criticalHits": 269,
+    "criticalHeadHits": 101,
+    "requestedShots": 2117,
+    "requestedHits": 1503,
+    "requestedHeads": 663,
+    "kills": 540,
+    "skillActivations": 18,
+    "skillTime": 97.98333333332927,
+    "maxAlive": 28,
+    "spawned": {
+      "normal": 310,
+      "cone": 93,
+      "bucket": 70,
+      "football": 30,
+      "giant": 13,
+      "wizard": 22,
+      "skitter": 15,
+      "charger": 8,
+      "howler": 3,
+      "berserker": 0
+    },
+    "killedKinds": {
+      "normal": 301,
+      "cone": 90,
+      "bucket": 64,
+      "football": 29,
+      "giant": 11,
+      "wizard": 20,
+      "skitter": 15,
+      "charger": 7,
+      "howler": 3,
+      "berserker": 0
+    },
+    "enemyEventCounts": {
+      "skitter-turn": 69,
+      "charger-windup": 7,
+      "charger-charge": 6,
+      "charger-impact": 0,
+      "charger-interrupted": 1,
+      "howler-windup": 6,
+      "howler-command": 6,
+      "howler-interrupted": 0,
+      "command-ended": 10,
+      "berserker-rage": 0
+    },
+    "teleportCount": 89,
+    "levels": {
+      "damage": 2,
+      "rate": 1,
+      "magazine": 2,
+      "reload": 3,
+      "critical_chance": 4,
+      "critical_damage": 1,
+      "duration": 0,
+      "cooldown": 0,
+      "rifle_velocity": 1,
+      "rifle_overload": 2,
+      "p90_dense": 0,
+      "p90_frost": 0,
+      "pistol_match": 0,
+      "pistol_partner": 0,
+      "revolver_cylinder": 0,
+      "revolver_deadeye": 0,
+      "shotgun_choke": 0,
+      "shotgun_impact": 0,
+      "sniper_caliber": 0,
+      "sniper_pierce": 0
+    },
+    "upgradeHistory": [
+      {
+        "wave": 1,
+        "choices": [
+          "rifle_overload",
+          "rate",
+          "critical_chance"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 2,
+        "choices": [
+          "rate",
+          "rifle_overload",
+          "magazine"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 3,
+        "choices": [
+          "rifle_overload",
+          "damage",
+          "magazine"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 4,
+        "choices": [
+          "magazine",
+          "critical_damage",
+          "cooldown"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 5,
+        "choices": [
+          "damage",
+          "rate",
+          "duration"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 6,
+        "choices": [
+          "rifle_overload",
+          "damage",
+          "rifle_velocity"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 7,
+        "choices": [
+          "rifle_velocity",
+          "critical_chance",
+          "rate"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 8,
+        "choices": [
+          "rate",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 9,
+        "choices": [
+          "rate",
+          "critical_chance",
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 10,
+        "choices": [
+          "rifle_overload",
+          "reload",
+          "rate"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 11,
+        "choices": [
+          "rifle_velocity",
+          "cooldown",
+          "damage"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 12,
+        "choices": [
+          "rate",
+          "critical_damage",
+          "duration"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 13,
+        "choices": [
+          "critical_damage",
+          "reload",
+          "rate"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 14,
+        "choices": [
+          "magazine",
+          "duration",
+          "rate"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 15,
+        "choices": [
+          "damage",
+          "reload",
+          "rifle_overload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 16,
+        "choices": [
+          "critical_chance",
+          "rifle_overload",
+          "rate"
+        ],
+        "selected": "critical_chance"
+      }
+    ],
+    "resources": {
+      "effects": 0,
+      "sceneChildren": 86,
+      "geometries": 52,
+      "textures": 6
+    }
+  },
+  "comparison": {
+    "criticalHits": [
+      269,
+      269
+    ],
+    "criticalHeadHits": [
+      101,
+      101
+    ],
+    "accuracy": [
+      0.6953235710911667,
+      0.6953235710911667
+    ],
+    "headShare": [
+      0.43546195652173914,
+      0.43546195652173914
+    ],
+    "skillActivations": [
+      18,
+      18
+    ],
+    "skillTime": [
+      97.98333333332927,
+      97.98333333332927
+    ],
+    "spawned": [
+      {
+        "normal": 310,
+        "cone": 93,
+        "bucket": 70,
+        "football": 30,
+        "giant": 13,
+        "wizard": 22,
+        "skitter": 15,
+        "charger": 8,
+        "howler": 3,
+        "berserker": 0
+      },
+      {
+        "normal": 310,
+        "cone": 93,
+        "bucket": 70,
+        "football": 30,
+        "giant": 13,
+        "wizard": 22,
+        "skitter": 15,
+        "charger": 8,
+        "howler": 3,
+        "berserker": 0
+      }
+    ],
+    "enemyEventCounts": [
+      {
+        "skitter-turn": 69,
+        "charger-windup": 7,
+        "charger-charge": 6,
+        "charger-impact": 0,
+        "charger-interrupted": 1,
+        "howler-windup": 6,
+        "howler-command": 6,
+        "howler-interrupted": 0,
+        "command-ended": 10,
+        "berserker-rage": 0
+      },
+      {
+        "skitter-turn": 69,
+        "charger-windup": 7,
+        "charger-charge": 6,
+        "charger-impact": 0,
+        "charger-interrupted": 1,
+        "howler-windup": 6,
+        "howler-command": 6,
+        "howler-interrupted": 0,
+        "command-ended": 10,
+        "berserker-rage": 0
+      }
+    ],
+    "teleportCount": [
+      89,
+      89
+    ]
+  },
+  "completedDifference": 0,
+  "entered50Agrees": true
+}

@@ -1,0 +1,11 @@
+{
+  "task": "expert-profile-all-weapons-20260907",
+  "status": "FAIL",
+  "criteria": { "AC1": "PASS", "AC2": "PASS", "AC3": "FAIL", "AC4": "PASS" },
+  "checks": [
+    { "command": "npm.cmd run test:rogue:replay -- --output ...", "status": "FAIL", "summary": "12 real-scene runs completed; rifle expert model 50 vs replay 48 causes entered-wave-50 disagreement" },
+    { "command": "npm.cmd run test -- --maxWorkers=1", "status": "PASS", "summary": "20 files / 177 tests passed" },
+    { "command": "npm.cmd run build", "status": "PASS", "summary": "TypeScript and Vite production build passed" }
+  ],
+  "notRun": ["E2E", "full rogue balance matrix", "portable packaging"]
+}

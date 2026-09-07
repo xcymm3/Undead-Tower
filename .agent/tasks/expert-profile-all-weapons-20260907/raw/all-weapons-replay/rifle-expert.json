@@ -1,0 +1,1075 @@
+{
+  "options": {
+    "weapon": "rifle",
+    "profile": "expert",
+    "seed": 42208,
+    "seedIndex": 1,
+    "fps": 60,
+    "maxWaves": 60,
+    "maxSeconds": 3600
+  },
+  "model": {
+    "weapon": "rifle",
+    "profile": "expert",
+    "seed": 42208,
+    "seedIndex": 1,
+    "fps": 60,
+    "maxWaves": 60,
+    "maxSeconds": 3600,
+    "strategy": "rarity",
+    "completed": 50,
+    "failedWave": 51,
+    "seconds": 2025.1735850867215,
+    "clearTime": 1976.8166666651975,
+    "failed": true,
+    "censored": false,
+    "censorReason": null,
+    "shots": 12264,
+    "hits": 10739,
+    "headHits": 8932,
+    "criticalHits": 2397,
+    "criticalHeadHits": 1978,
+    "requestedShots": 12264,
+    "requestedHits": 11052,
+    "requestedHeads": 9900,
+    "kills": 4301,
+    "waveKills": 148,
+    "skillActivations": 113,
+    "skillTime": 970.8666666661115,
+    "maxAlive": 61,
+    "spawned": {
+      "normal": 1381,
+      "cone": 586,
+      "bucket": 486,
+      "football": 355,
+      "giant": 253,
+      "wizard": 302,
+      "skitter": 307,
+      "charger": 261,
+      "howler": 213,
+      "berserker": 201
+    },
+    "killedKinds": {
+      "normal": 1372,
+      "cone": 583,
+      "bucket": 482,
+      "football": 354,
+      "giant": 240,
+      "wizard": 298,
+      "skitter": 307,
+      "charger": 259,
+      "howler": 210,
+      "berserker": 196
+    },
+    "enemyEventCounts": {
+      "skitter-turn": 1162,
+      "charger-windup": 188,
+      "charger-charge": 105,
+      "charger-impact": 0,
+      "charger-interrupted": 81,
+      "howler-windup": 310,
+      "howler-command": 293,
+      "howler-interrupted": 0,
+      "command-ended": 456,
+      "berserker-rage": 196
+    },
+    "teleportCount": 382,
+    "levels": {
+      "damage": 5,
+      "rate": 5,
+      "magazine": 4,
+      "reload": 4,
+      "critical_chance": 5,
+      "critical_damage": 4,
+      "duration": 4,
+      "cooldown": 4,
+      "rifle_velocity": 3,
+      "rifle_overload": 3,
+      "p90_dense": 0,
+      "p90_frost": 0,
+      "pistol_match": 0,
+      "pistol_partner": 0,
+      "revolver_cylinder": 0,
+      "revolver_deadeye": 0,
+      "shotgun_choke": 0,
+      "shotgun_impact": 0,
+      "sniper_caliber": 0,
+      "sniper_pierce": 0
+    },
+    "upgradeHistory": [
+      {
+        "wave": 1,
+        "choices": [
+          "rifle_overload",
+          "reload",
+          "duration"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 2,
+        "choices": [
+          "rifle_velocity",
+          "rifle_overload",
+          "critical_chance"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 3,
+        "choices": [
+          "magazine",
+          "rate",
+          "reload"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 4,
+        "choices": [
+          "damage",
+          "cooldown",
+          "rate"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 5,
+        "choices": [
+          "rifle_overload",
+          "damage",
+          "magazine"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 6,
+        "choices": [
+          "reload",
+          "magazine",
+          "critical_chance"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 7,
+        "choices": [
+          "rate",
+          "duration",
+          "damage"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 8,
+        "choices": [
+          "magazine",
+          "reload",
+          "damage"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 9,
+        "choices": [
+          "rate",
+          "rifle_velocity",
+          "duration"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 10,
+        "choices": [
+          "magazine",
+          "duration",
+          "damage"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 11,
+        "choices": [
+          "critical_damage",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 12,
+        "choices": [
+          "critical_damage",
+          "critical_chance",
+          "magazine"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 13,
+        "choices": [
+          "duration",
+          "magazine",
+          "damage"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 14,
+        "choices": [
+          "cooldown",
+          "magazine",
+          "rate"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 15,
+        "choices": [
+          "rate",
+          "reload",
+          "damage"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 16,
+        "choices": [
+          "critical_chance",
+          "cooldown",
+          "reload"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 17,
+        "choices": [
+          "rate",
+          "reload",
+          "damage"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 18,
+        "choices": [
+          "rifle_velocity",
+          "damage",
+          "cooldown"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 19,
+        "choices": [
+          "rifle_velocity",
+          "magazine",
+          "critical_damage"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 20,
+        "choices": [
+          "damage",
+          "magazine",
+          "critical_damage"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 21,
+        "choices": [
+          "damage",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 22,
+        "choices": [
+          "damage",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 23,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "rifle_velocity"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 24,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "reload"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 25,
+        "choices": [
+          "reload",
+          "magazine",
+          "rifle_velocity"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 26,
+        "choices": [
+          "rifle_velocity",
+          "reload",
+          "rate"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 27,
+        "choices": [
+          "critical_chance",
+          "rate",
+          "reload"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 28,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "rate"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 29,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "reload"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 30,
+        "choices": [
+          "rate",
+          "magazine",
+          "reload"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 31,
+        "choices": [
+          "rate",
+          "reload",
+          "magazine"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 32,
+        "choices": [
+          "critical_chance",
+          "reload",
+          "magazine"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 33,
+        "choices": [
+          "critical_chance",
+          "reload",
+          "magazine"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 34,
+        "choices": [
+          "reload",
+          "magazine"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 35,
+        "choices": [
+          "magazine",
+          "reload"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 36,
+        "choices": [
+          "reload",
+          "magazine"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 37,
+        "choices": [
+          "reload",
+          "magazine"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 38,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 39,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 40,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 41,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 42,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 43,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 44,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 45,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 46,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 47,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 48,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 49,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 50,
+        "choices": [],
+        "selected": null
+      }
+    ]
+  },
+  "replay": {
+    "weapon": "rifle",
+    "profile": "expert",
+    "seed": 42208,
+    "seedIndex": 1,
+    "fps": 60,
+    "maxWaves": 60,
+    "maxSeconds": 3600,
+    "strategy": "rarity",
+    "completed": 48,
+    "failedWave": 49,
+    "seconds": 1865.814413604106,
+    "clearTime": 1818.8499999986745,
+    "failed": true,
+    "censored": false,
+    "shots": 11086,
+    "hits": 9682,
+    "headHits": 8065,
+    "criticalHits": 2092,
+    "criticalHeadHits": 1721,
+    "requestedShots": 11086,
+    "requestedHits": 9988,
+    "requestedHeads": 8956,
+    "kills": 3927,
+    "skillActivations": 105,
+    "skillTime": 896.0333333328463,
+    "maxAlive": 57,
+    "spawned": {
+      "normal": 1302,
+      "cone": 547,
+      "bucket": 454,
+      "football": 318,
+      "giant": 221,
+      "wizard": 267,
+      "skitter": 274,
+      "charger": 228,
+      "howler": 182,
+      "berserker": 172
+    },
+    "killedKinds": {
+      "normal": 1294,
+      "cone": 545,
+      "bucket": 450,
+      "football": 317,
+      "giant": 210,
+      "wizard": 266,
+      "skitter": 273,
+      "charger": 225,
+      "howler": 178,
+      "berserker": 169
+    },
+    "enemyEventCounts": {
+      "skitter-turn": 992,
+      "charger-windup": 163,
+      "charger-charge": 94,
+      "charger-impact": 0,
+      "charger-interrupted": 67,
+      "howler-windup": 228,
+      "howler-command": 216,
+      "howler-interrupted": 0,
+      "command-ended": 364,
+      "berserker-rage": 170
+    },
+    "teleportCount": 356,
+    "levels": {
+      "damage": 5,
+      "rate": 5,
+      "magazine": 4,
+      "reload": 4,
+      "critical_chance": 5,
+      "critical_damage": 4,
+      "duration": 4,
+      "cooldown": 4,
+      "rifle_velocity": 3,
+      "rifle_overload": 3,
+      "p90_dense": 0,
+      "p90_frost": 0,
+      "pistol_match": 0,
+      "pistol_partner": 0,
+      "revolver_cylinder": 0,
+      "revolver_deadeye": 0,
+      "shotgun_choke": 0,
+      "shotgun_impact": 0,
+      "sniper_caliber": 0,
+      "sniper_pierce": 0
+    },
+    "upgradeHistory": [
+      {
+        "wave": 1,
+        "choices": [
+          "rifle_overload",
+          "reload",
+          "duration"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 2,
+        "choices": [
+          "rifle_velocity",
+          "rifle_overload",
+          "critical_chance"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 3,
+        "choices": [
+          "magazine",
+          "rate",
+          "reload"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 4,
+        "choices": [
+          "damage",
+          "cooldown",
+          "rate"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 5,
+        "choices": [
+          "rifle_overload",
+          "damage",
+          "magazine"
+        ],
+        "selected": "rifle_overload"
+      },
+      {
+        "wave": 6,
+        "choices": [
+          "reload",
+          "magazine",
+          "critical_chance"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 7,
+        "choices": [
+          "rate",
+          "duration",
+          "damage"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 8,
+        "choices": [
+          "magazine",
+          "reload",
+          "damage"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 9,
+        "choices": [
+          "rate",
+          "rifle_velocity",
+          "duration"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 10,
+        "choices": [
+          "magazine",
+          "duration",
+          "damage"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 11,
+        "choices": [
+          "critical_damage",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 12,
+        "choices": [
+          "critical_damage",
+          "critical_chance",
+          "magazine"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 13,
+        "choices": [
+          "duration",
+          "magazine",
+          "damage"
+        ],
+        "selected": "duration"
+      },
+      {
+        "wave": 14,
+        "choices": [
+          "cooldown",
+          "magazine",
+          "rate"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 15,
+        "choices": [
+          "rate",
+          "reload",
+          "damage"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 16,
+        "choices": [
+          "critical_chance",
+          "cooldown",
+          "reload"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 17,
+        "choices": [
+          "rate",
+          "reload",
+          "damage"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 18,
+        "choices": [
+          "rifle_velocity",
+          "damage",
+          "cooldown"
+        ],
+        "selected": "cooldown"
+      },
+      {
+        "wave": 19,
+        "choices": [
+          "rifle_velocity",
+          "magazine",
+          "critical_damage"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 20,
+        "choices": [
+          "damage",
+          "magazine",
+          "critical_damage"
+        ],
+        "selected": "critical_damage"
+      },
+      {
+        "wave": 21,
+        "choices": [
+          "damage",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 22,
+        "choices": [
+          "damage",
+          "reload",
+          "critical_chance"
+        ],
+        "selected": "damage"
+      },
+      {
+        "wave": 23,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "rifle_velocity"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 24,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "reload"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 25,
+        "choices": [
+          "reload",
+          "magazine",
+          "rifle_velocity"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 26,
+        "choices": [
+          "rifle_velocity",
+          "reload",
+          "rate"
+        ],
+        "selected": "rifle_velocity"
+      },
+      {
+        "wave": 27,
+        "choices": [
+          "critical_chance",
+          "rate",
+          "reload"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 28,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "rate"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 29,
+        "choices": [
+          "critical_chance",
+          "magazine",
+          "reload"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 30,
+        "choices": [
+          "rate",
+          "magazine",
+          "reload"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 31,
+        "choices": [
+          "rate",
+          "reload",
+          "magazine"
+        ],
+        "selected": "rate"
+      },
+      {
+        "wave": 32,
+        "choices": [
+          "critical_chance",
+          "reload",
+          "magazine"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 33,
+        "choices": [
+          "critical_chance",
+          "reload",
+          "magazine"
+        ],
+        "selected": "critical_chance"
+      },
+      {
+        "wave": 34,
+        "choices": [
+          "reload",
+          "magazine"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 35,
+        "choices": [
+          "magazine",
+          "reload"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 36,
+        "choices": [
+          "reload",
+          "magazine"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 37,
+        "choices": [
+          "reload",
+          "magazine"
+        ],
+        "selected": "magazine"
+      },
+      {
+        "wave": 38,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 39,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 40,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 41,
+        "choices": [
+          "reload"
+        ],
+        "selected": "reload"
+      },
+      {
+        "wave": 42,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 43,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 44,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 45,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 46,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 47,
+        "choices": [],
+        "selected": null
+      },
+      {
+        "wave": 48,
+        "choices": [],
+        "selected": null
+      }
+    ],
+    "resources": {
+      "effects": 0,
+      "sceneChildren": 86,
+      "geometries": 52,
+      "textures": 6
+    }
+  },
+  "comparison": {
+    "criticalHits": [
+      2397,
+      2092
+    ],
+    "criticalHeadHits": [
+      1978,
+      1721
+    ],
+    "accuracy": [
+      0.8756523157208089,
+      0.8733537795417644
+    ],
+    "headShare": [
+      0.8317347983983611,
+      0.8329890518487916
+    ],
+    "skillActivations": [
+      113,
+      105
+    ],
+    "skillTime": [
+      970.8666666661115,
+      896.0333333328463
+    ],
+    "spawned": [
+      {
+        "normal": 1381,
+        "cone": 586,
+        "bucket": 486,
+        "football": 355,
+        "giant": 253,
+        "wizard": 302,
+        "skitter": 307,
+        "charger": 261,
+        "howler": 213,
+        "berserker": 201
+      },
+      {
+        "normal": 1302,
+        "cone": 547,
+        "bucket": 454,
+        "football": 318,
+        "giant": 221,
+        "wizard": 267,
+        "skitter": 274,
+        "charger": 228,
+        "howler": 182,
+        "berserker": 172
+      }
+    ],
+    "enemyEventCounts": [
+      {
+        "skitter-turn": 1162,
+        "charger-windup": 188,
+        "charger-charge": 105,
+        "charger-impact": 0,
+        "charger-interrupted": 81,
+        "howler-windup": 310,
+        "howler-command": 293,
+        "howler-interrupted": 0,
+        "command-ended": 456,
+        "berserker-rage": 196
+      },
+      {
+        "skitter-turn": 992,
+        "charger-windup": 163,
+        "charger-charge": 94,
+        "charger-impact": 0,
+        "charger-interrupted": 67,
+        "howler-windup": 228,
+        "howler-command": 216,
+        "howler-interrupted": 0,
+        "command-ended": 364,
+        "berserker-rage": 170
+      }
+    ],
+    "teleportCount": [
+      382,
+      356
+    ]
+  },
+  "completedDifference": 2,
+  "entered50Agrees": false
+}
