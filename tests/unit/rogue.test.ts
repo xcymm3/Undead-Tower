@@ -65,13 +65,13 @@ describe('肉鸽波次与升级', () => {
   });
   it('升级公式、满级池与动画时长保持一致，不修改全局配置', () => {
     const levels = freshLevels(), base = pistolStats(levels);
-    levels.damage=2; expect(pistolStats(levels).damage * 2).toBeCloseTo(238);
+    levels.damage=2; expect(pistolStats(levels).damage * 2).toBeCloseTo(126);
     for (const id of ['damage','rate','magazine','reload','critical_chance'] as const) levels[id]=UPGRADES[id].max;
-    const max = pistolStats(levels); expect(max.damage).toBe(170); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(22);
+    const max = pistolStats(levels); expect(max.damage).toBe(90); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(22);
     expect(max.fireDuration).toBeLessThanOrEqual(max.interval); expect(max.reloadDuration).toBeCloseTo(1.0625);
     for (const id of Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]) levels[id]=UPGRADES[id].max;
     expect(upgradeChoices(levels, seededRandom(1))).toEqual([]);
-    expect(new Set(upgradeChoices(freshLevels(), seededRandom(1))).size).toBe(3); expect(base.damage).toBe(85);
+    expect(new Set(upgradeChoices(freshLevels(), seededRandom(1))).size).toBe(3); expect(base.damage).toBe(45);
   });
 });
 describe('高级僵尸', () => {

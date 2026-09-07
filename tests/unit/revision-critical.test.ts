@@ -37,8 +37,8 @@ describe('独立暴击成长', () => {
   it('左轮只在技能生效期间增加概率且封顶100%，旧head字段不参与计算', () => {
     const l = { ...freshLevels(), critical_chance: 5, revolver_deadeye: 3 };
     expect(criticalStats('revolver', l).chance).toBe(.3);
-    expect(criticalStats('revolver', l, true).chance).toBeCloseTo(.75);
-    expect(skillStats('revolver', l).criticalChanceBonus).toBeCloseTo(.45);
+    expect(criticalStats('revolver', l, true).chance).toBe(1);
+    expect(skillStats('revolver', l).criticalChanceBonus).toBeCloseTo(1.05);
     expect(criticalStats('pistol', l, true).chance).toBe(.3);
     expect(criticalStats('revolver', { ...l, revolver_deadeye: 99 }, true).chance).toBe(1);
     const old = { ...freshLevels(), head: 5 } as Record<string, number>; delete old.critical_chance; delete old.critical_damage;
@@ -72,7 +72,7 @@ describe('真实弹丸判定粒度与碰撞', () => {
       hits.forEach((hit, depth) => { const target = field.decode(hit)!; expect(hitWithShot(e, shot, target.id, target.head, 0, depth)?.critical).toBe(true); });
       expect(random).toHaveBeenCalledTimes(1);
       expect(10000 - e.zombies[0].health).toBe(shot.weapon.damage * 1.5);
-      expect(10000 - e.zombies[1].health).toBeCloseTo(shot.weapon.damage * 1.5 * .7);
+      expect(10000 - e.zombies[1].health).toBeCloseTo(shot.weapon.damage * 1.5 * .8);
       expect(hitWithShot(e, shot, 999, true)).toBeNull(); e.hit(0, false, 99999); expect(hitWithShot(e, shot, 0, true)).toBeNull();
       const missed = createShot(weaponStats('shotgun', levels), levels, false, random);
       expect(random).toHaveBeenCalledTimes(8); expect(missed.impacted.size).toBe(0);
@@ -81,7 +81,7 @@ describe('真实弹丸判定粒度与碰撞', () => {
   it('霰弹冲击伤害每目标仅一次，技能基础伤害先相加再应用爆头/暴击', () => {
     const e = arena(), l = { ...freshLevels(), shotgun_impact: 1 }, shot = createShot(weaponStats('shotgun', l), l, true, () => 0);
     hitWithShot(e, shot, 0, true, 0, 0, 0); hitWithShot(e, shot, 0, true, 0, 0, 1);
-    expect(10000 - e.zombies[0].health).toBeCloseTo((shot.weapon.damage * 2 + 40) * 2 * 1.5);
+    expect(10000 - e.zombies[0].health).toBeCloseTo((shot.weapon.damage * 2 + 400) * 2 * 1.5);
   });
   it('独立随机流可重放，刷怪/升级/命中决策采样不改变暴击序列', () => {
     const a = criticalRandom(42031), b = criticalRandom(42031), unrelated = seededRandom(42031);

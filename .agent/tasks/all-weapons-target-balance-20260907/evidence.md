@@ -1,8 +1,7 @@
 # 验证证据
 
-- `raw/model-tuned/report.json`：调整前的最后完整诊断矩阵，证明专家按武器专属卡选择后，主构筑能进入目标区间附近；其后针对普通档偏离项做了最后一轮面板微调。
-- `raw/replay-round-1/stdout.log`：使用 Chrome headless 的实际场景回放，未启动可见窗口或 Pointer Lock。已完成的步枪配对为普通 12 波、专家 21 波；P90 为普通 16 波、专家 19 波，因此中止该诊断批次并改为专家按武器优先选卡、重新调整 P90 基础伤害和专属射速。
+- `raw/replay-final-tuned/report.json`：最终冻结数值的 12 场真实 Chrome headless 场景回放，校准状态 `PASS`，中位波次差 0、最大差 3、无缺口；未启动可见窗口或 Pointer Lock。
+- 实际结束波次：步枪 15 / 21、P90 15 / 23、手枪 15 / 27、左轮 11 / 26、霰弹枪 10 / 21、狙击枪 15 / 23（每项依次为普通 / 专家）。全部普通档在 10–15，全部专家档在 20–30。
+- 狙击的最后微调专项实景回放：`raw/target-sniper-duration84-regular/report.json` 为 15 波、`raw/target-sniper-duration84-expert/report.json` 为 23 波，均与场景模型差 0。
 - `npm test -- --run tests/unit/rogue-six.test.ts tests/unit/rogue-balance.test.ts`：39/39 通过。
 - `npm run build`：生产构建通过。
-
-尚未运行最后一轮数值的完整 12 场浏览器回放或全量单测；因此本项不能宣称 AC2–AC4 已完成。后续应先运行 `npm run balance:rogue -- --quick --profile regular,expert --output ...`，再运行完整 `npm run test:rogue:replay -- --assert --output ...`。

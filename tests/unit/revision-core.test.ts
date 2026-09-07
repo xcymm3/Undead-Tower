@@ -96,7 +96,7 @@ describe('准备时钟边界',()=>{
           expect(frameClocks('upgrade',countdown,10).player).toBe(0);
         }
       }
-      expect(countdown).toBe(0);expect(gun.ammo).toBe(12);expect(skill.remaining).toBeCloseTo(2);expect(skill.cooldownRemaining).toBeCloseTo(19);
+      expect(countdown).toBe(0);expect(gun.ammo).toBe(12);expect(skill.remaining).toBeCloseTo(5);expect(skill.cooldownRemaining).toBeCloseTo(13);
       expect(e.elapsed).toBe(before);expect(e.waveSpawned).toBe(0);
       e.update(frameClocks('playing',0,1/fps).enemy,()=>({x:0,z:-58}));expect(e.waveSpawned).toBe(1);expect(e.elapsed-before).toBeCloseTo(1/fps);
     }
