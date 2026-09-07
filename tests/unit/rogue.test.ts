@@ -29,12 +29,16 @@ describe('肉鸽波次与升级', () => {
     expect(waveEnemies(6, seededRandom(1))[0]).toBe('wizard'); expect(waveEnemies(8, seededRandom(1))[0]).toBe('giant');
     expect(waveEnemies(10, seededRandom(1))[0]).toBe('skitter'); expect(waveEnemies(13, seededRandom(1))[0]).toBe('charger');
     expect(waveEnemies(15, seededRandom(1))[0]).toBe('howler'); expect(waveEnemies(18, seededRandom(1))[0]).toBe('berserker');
-    expect(Object.values(waveCounts(24)).reduce((a, b) => a + b)).toBe(23);
-    expect(Object.values(waveCounts(50)).reduce((a, b) => a + b)).toBe(218);
-    expect(Object.values(waveCounts(60)).reduce((a, b) => a + b)).toBe(383);
+    expect(waveCounts(1).normal).toBe(10); expect(waveCounts(10).normal).toBe(20);
+    expect(Object.values(waveCounts(10)).reduce((a, b) => a + b)).toBe(38);
+    expect(Object.values(waveCounts(15)).reduce((a, b) => a + b)).toBe(49);
+    expect(Object.values(waveCounts(20)).reduce((a, b) => a + b)).toBe(66);
+    expect(Object.values(waveCounts(24)).reduce((a, b) => a + b)).toBe(74);
+    expect(Object.values(waveCounts(50)).reduce((a, b) => a + b)).toBe(188);
+    expect(Object.values(waveCounts(60)).reduce((a, b) => a + b)).toBe(277);
     const late = waveCounts(30);
-    expect(late.berserker + late.giant + late.charger + late.howler).toBeGreaterThan(late.football + late.wizard + late.skitter);
-    expect(late.berserker).toBeGreaterThan(Object.values(late).reduce((sum, count) => sum + count, 0) / 2);
+    expect(late.normal).toBeGreaterThanOrEqual(waveCounts(20).normal);
+    expect(late.berserker + late.giant + late.charger + late.howler).toBeGreaterThan(0);
   });
   it('暂时全歼不提前过波，失败出生重试不丢名额，最终只生成固定总数', () => {
     const encounter = new Encounter(); encounter.reset('survival', 'hard'); encounter.startWave(['normal','cone'], 1);
@@ -125,7 +129,7 @@ describe('高级僵尸', () => {
   },20000);
 });
 describe('波数榜', () => {
-  const result=(id:string,completed:number,waveKills:number,clearTime:number,duration=100):RunResult=>({id,difficulty:'hard',duration,kills:100,shots:100,hits:100,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon:'pistol',seed:1,completed,failedWave:completed+1,waveKills,waveTotal:6+2*completed,clearTime,levels:{...freshLevels(),damage:completed}}});
+  const result=(id:string,completed:number,waveKills:number,clearTime:number,duration=100):RunResult=>({id,difficulty:'hard',duration,kills:100,shots:100,hits:100,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon:'pistol',seed:1,completed,failedWave:completed+1,waveKills,waveTotal:Object.values(waveCounts(completed + 1)).reduce((sum, count) => sum + count),clearTime,levels:{...freshLevels(),damage:completed}}});
   it('按通过波数、末波击杀、清波速度排序，拖延不加分，个人纪录按波数',()=>{
     const a=result('a',2,3,50,100), b=result('b',2,4,60), c=result('c',3,0,70), d=result('d',2,4,40);
     expect(rankResults([a,b,c,d]).map(r=>r.id)).toEqual(['c','d','b','a']);

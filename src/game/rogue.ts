@@ -23,34 +23,58 @@ export const ENEMY_INTEL: Partial<Record<ZombieKind, { wave: number; tip: string
   berserker: { wave: 18, tip: '狂暴者：生命降至40%后永久狂暴，保留爆发火力完成击杀' },
 };
 export const waveIntel = (wave: number) => Object.values(ENEMY_INTEL).filter(intel => intel.wave === wave).map(intel => intel.tip);
+
+/**
+ * The opening twenty waves are hand-authored pressure checkpoints rather than
+ * a formula that accidentally trades the horde away for armoured targets.
+ * Normal zombies remain the readable baseline; role enemies add decisions.
+ */
+const WAVE_COMPOSITIONS: Partial<Record<ZombieKind, number>>[] = [
+  { normal: 10 },
+  { normal: 12 },
+  { normal: 14, cone: 2 },
+  { normal: 15, cone: 3, football: 1 },
+  { normal: 16, cone: 4, bucket: 2, football: 1 },
+  { normal: 17, cone: 4, bucket: 3, football: 1, wizard: 1 },
+  { normal: 18, cone: 5, bucket: 4, football: 1, wizard: 1 },
+  { normal: 18, cone: 6, bucket: 4, football: 2, giant: 1, wizard: 1 },
+  { normal: 19, cone: 6, bucket: 5, football: 2, giant: 1, wizard: 1 },
+  { normal: 20, cone: 7, bucket: 5, football: 2, giant: 1, wizard: 2, skitter: 1 },
+  { normal: 20, cone: 7, bucket: 6, football: 2, giant: 1, wizard: 2, skitter: 1 },
+  { normal: 21, cone: 7, bucket: 6, football: 2, giant: 1, wizard: 2, skitter: 2 },
+  { normal: 21, cone: 8, bucket: 6, football: 3, giant: 1, wizard: 2, skitter: 2, charger: 1 },
+  { normal: 22, cone: 8, bucket: 7, football: 3, giant: 1, wizard: 2, skitter: 2, charger: 1 },
+  { normal: 22, cone: 8, bucket: 7, football: 3, giant: 2, wizard: 2, skitter: 2, charger: 2, howler: 1 },
+  { normal: 22, cone: 9, bucket: 7, football: 3, giant: 2, wizard: 3, skitter: 2, charger: 2, howler: 1 },
+  { normal: 23, cone: 9, bucket: 8, football: 4, giant: 2, wizard: 3, skitter: 3, charger: 2, howler: 1 },
+  { normal: 23, cone: 9, bucket: 8, football: 4, giant: 2, wizard: 3, skitter: 3, charger: 3, howler: 1, berserker: 1 },
+  { normal: 24, cone: 10, bucket: 8, football: 4, giant: 3, wizard: 3, skitter: 3, charger: 3, howler: 2, berserker: 1 },
+  { normal: 24, cone: 10, bucket: 9, football: 5, giant: 3, wizard: 4, skitter: 4, charger: 3, howler: 2, berserker: 2 },
+];
 export function waveCounts(wave: number) {
   if (!Number.isSafeInteger(wave) || wave < 1) throw new Error('Invalid wave');
   const counts = Object.fromEntries(KINDS.map(kind => [kind, 0])) as Record<ZombieKind, number>;
-  const earlyWeak = [6, 8, 10, 9, 9, 9, 10, 10, 11, 10];
-  const weakTotal = wave <= 10 ? earlyWeak[wave - 1] : Math.max(0, 10 - Math.floor((wave - 9) * 2 / 3));
-  counts.normal = Math.ceil(weakTotal * .4);
-  counts.cone = Math.ceil((weakTotal - counts.normal) / 2);
-  counts.bucket = weakTotal - counts.normal - counts.cone;
-  const unlocked = (Object.entries(ENEMY_INTEL) as [ZombieKind, { wave: number; tip: string }][]).filter(([, intel]) => intel.wave <= wave).map(([kind]) => kind);
-  if (unlocked.length) {
-    // Once builds approach their upgrade ceiling, linear quotas let the strongest
-    // weapons settle into an endless throughput equilibrium. Keep the target
-    // regular-player window unchanged, then make late waves progressively denser.
-    const latePressure = Math.floor(Math.max(0, wave - 24) ** 2 / 4);
-    const strongTotal = Math.max(unlocked.length, wave - 1 + latePressure);
-    for (const kind of unlocked) counts[kind] = 1;
-    const rotation: ZombieKind[] = wave <= 24
-      ? ['skitter', 'football', 'charger', 'wizard', 'skitter', 'howler', 'football', 'berserker', 'giant']
-      : ['berserker'];
-    for (let index = unlocked.length; index < strongTotal; index++) {
-      const available = rotation.filter(kind => unlocked.includes(kind));
-      counts[available[(index - unlocked.length) % available.length]]++;
-    }
+  const authored = WAVE_COMPOSITIONS[wave - 1];
+  if (authored) {
+    for (const kind of KINDS) counts[kind] = authored[kind] ?? 0;
+    return counts;
   }
+  const afterCheckpoint = wave - WAVE_COMPOSITIONS.length;
+  const checkpoint = WAVE_COMPOSITIONS[WAVE_COMPOSITIONS.length - 1];
+  for (const kind of KINDS) counts[kind] = checkpoint[kind] ?? 0;
+  // Post-20 is intentionally open-ended: the horde continues to grow while a
+  // rotating role quota rewards a coherent build instead of a single DPS check.
+  counts.normal += Math.floor((afterCheckpoint + 1) / 2);
+  counts.cone += Math.floor(afterCheckpoint / 3);
+  counts.bucket += Math.floor(afterCheckpoint / 4);
+  const unlocked = (Object.entries(ENEMY_INTEL) as [ZombieKind, { wave: number; tip: string }][]).filter(([, intel]) => intel.wave <= wave).map(([kind]) => kind);
+  const rotation: ZombieKind[] = ['skitter', 'football', 'charger', 'wizard', 'howler', 'giant', 'berserker'];
+  const addedRoles = afterCheckpoint + Math.floor(Math.max(0, afterCheckpoint - 8) ** 2 / 8);
+  for (let index = 0; index < addedRoles; index++) counts[rotation[index % unlocked.length]]++;
   return counts;
 }
-// 前段给逐发武器建立构筑的时间，后段持续增压；没有指定波数强制失败。
-export const waveRate = (wave: number) => Math.min(10, .5 + .06 * (wave - 1) + .015 * Math.max(0, wave - 15) ** 2);
+// 波内恒定速率：前十波允许新手建立构筑，之后用稳定斜率收紧清场窗口。
+export const waveRate = (wave: number) => Math.min(10, .75 + .09 * (wave - 1) + .025 * Math.max(0, wave - 10));
 export function waveEnemies(wave: number, random: () => number) {
   const counts = waveCounts(wave);
   const enemies = shuffle(KINDS.flatMap(kind => Array<ZombieKind>(counts[kind]).fill(kind)), random);
