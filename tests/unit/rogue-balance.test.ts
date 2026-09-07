@@ -93,6 +93,7 @@ describe('固定六枪平衡代理', () => {
   });
   it('普通种子一半随机/一半优先，高水平先稀有度；空池可继续', () => {
     expect(Array.from({ length: 24 }, (_, i) => strategyFor('regular', i)).filter(s => s === 'random')).toHaveLength(12);
+    expect(strategyFor('expert', 0)).toBe('expert');
     expect(chooseAgentUpgrade(['rifle_overload', 'damage', 'cooldown'], 'priority', () => 0)).toBe('damage');
     expect(chooseAgentUpgrade(['rifle_overload', 'damage', 'cooldown'], 'rarity', () => 0)).toBe('rifle_overload');
     expect(chooseAgentUpgrade(['cooldown', 'critical_damage', 'rifle_velocity'], 'rarity', () => 0)).toBe('critical_damage');

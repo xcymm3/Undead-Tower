@@ -76,7 +76,7 @@ export function simulateRogueRun(options: RunOptions, trace?: (frame: { time: nu
       if (encounter.waveCleared) {
         completed = wave; clearTime = encounter.elapsed; skill.end(); lockedId = null; encounter.clearStatuses(); agent.break();
         if (completed >= maxWaves) break;
-        const choices = upgradeChoices(levels, upgrades, weapon), selected = chooseAgentUpgrade(choices, strategy, decisions);
+        const choices = upgradeChoices(levels, upgrades, weapon), selected = chooseAgentUpgrade(choices, strategy, decisions, weapon);
         upgradeHistory.push({ wave, choices, selected });
         if (selected) levels = applyUpgrade(weapon, levels, choices, selected)!;
         const shots = gun.shots; gun.definition = weaponStats(weapon, levels); gun.reset(); gun.shots = shots; arsenal.reloadQueued = false;

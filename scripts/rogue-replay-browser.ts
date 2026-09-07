@@ -47,7 +47,7 @@ export function startReplay(options: RunOptions, presentation?: { pauseOnUpgrade
         if (o.phase === 'failed' || o.completed >= (options.maxWaves ?? 60) || o.time >= (options.maxSeconds ?? 3600)) { done = true; break; }
         if (o.phase === 'upgrade') {
           if (presentation?.pauseOnUpgrade) break;
-          const selected = chooseAgentUpgrade(o.choices, strategy, decisions);
+          const selected = chooseAgentUpgrade(o.choices, strategy, decisions, options.weapon);
           history.push({ wave: o.wave, choices: o.choices, selected }); agent.break(); control.choose(selected); continue;
         }
 

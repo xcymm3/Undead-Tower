@@ -17,18 +17,18 @@ export const UPGRADES = {
   critical_damage: { name: '致命冲击', detail: '暴击伤害倍率每层 +0.25', max: 4, rarity: 'rare' },
   duration: { name: '持久战术', detail: '技能持续每层 +0.8 秒，最多不超过冷却', max: 4, rarity: 'rare' },
   cooldown: { name: '快速整备', detail: '技能冷却恢复速度每层 +16%', max: 4, rarity: 'rare' },
-  rifle_velocity: { name: '重型弹芯', detail: '步枪基础伤害每层 +30%', max: 3, rarity: 'rare', weapon: 'rifle' },
-  rifle_overload: { name: '过载导轨', detail: '超载期间最终伤害每层 +45%', max: 3, rarity: 'epic', weapon: 'rifle' },
-  p90_dense: { name: '疾风枪机', detail: 'P90 基础射速每层 +24%', max: 3, rarity: 'rare', weapon: 'p90' },
-  p90_frost: { name: '深度冻结', detail: '霜冻减速每层 +12 个百分点；余效每层 +1 秒', max: 3, rarity: 'epic', weapon: 'p90' },
-  pistol_match: { name: '竞赛弹药', detail: '手枪基础伤害每层 +30%', max: 3, rarity: 'rare', weapon: 'pistol' },
-  pistol_partner: { name: '镜像火力', detail: '副手伤害倍率每层 +0.45', max: 3, rarity: 'epic', weapon: 'pistol' },
+  rifle_velocity: { name: '重型弹芯', detail: '步枪基础伤害每层 +25%', max: 3, rarity: 'rare', weapon: 'rifle' },
+  rifle_overload: { name: '过载导轨', detail: '超载期间最终伤害每层 +50%', max: 3, rarity: 'epic', weapon: 'rifle' },
+  p90_dense: { name: '疾风枪机', detail: 'P90 基础射速每层 +75%', max: 3, rarity: 'rare', weapon: 'p90' },
+  p90_frost: { name: '深度冻结', detail: '霜冻减速每层 +10 个百分点；余效每层 +1 秒', max: 3, rarity: 'epic', weapon: 'p90' },
+  pistol_match: { name: '竞赛弹药', detail: '手枪基础伤害每层 +35%', max: 3, rarity: 'rare', weapon: 'pistol' },
+  pistol_partner: { name: '镜像火力', detail: '副手伤害倍率每层 +0.40', max: 3, rarity: 'epic', weapon: 'pistol' },
   revolver_cylinder: { name: '长弹巢', detail: '左轮基础弹容每层 +25%，装填速度每层 +10%', max: 3, rarity: 'rare', weapon: 'revolver' },
-  revolver_deadeye: { name: '致命锁定', detail: '死眼期间暴击率每层 +15 个百分点', max: 3, rarity: 'epic', weapon: 'revolver' },
-  shotgun_choke: { name: '猎群喉缩', detail: '每层增加 1 颗弹丸，并缩紧散布', max: 3, rarity: 'rare', weapon: 'shotgun' },
-  shotgun_impact: { name: '破阵装药', detail: '每层击退距离 +1 米，每次扳机附加 40 点冲击伤害', max: 3, rarity: 'epic', weapon: 'shotgun' },
-  sniper_caliber: { name: '重径枪管', detail: '狙击基础伤害每层 +35%', max: 3, rarity: 'rare', weapon: 'sniper' },
-  sniper_pierce: { name: '纵深贯穿', detail: '每层额外贯穿 1 名敌人，后续目标保留伤害 +10 个百分点', max: 3, rarity: 'epic', weapon: 'sniper' },
+  revolver_deadeye: { name: '致命锁定', detail: '死眼期间暴击率每层 +35 个百分点，并提高最终伤害', max: 3, rarity: 'epic', weapon: 'revolver' },
+  shotgun_choke: { name: '猎群喉缩', detail: '每层增加 2 颗弹丸，并缩紧散布', max: 3, rarity: 'rare', weapon: 'shotgun' },
+  shotgun_impact: { name: '破阵装药', detail: '每层击退距离 +1 米，每次扳机附加 400 点冲击伤害', max: 3, rarity: 'epic', weapon: 'shotgun' },
+  sniper_caliber: { name: '重径枪管', detail: '狙击基础伤害每层 +200%', max: 3, rarity: 'rare', weapon: 'sniper' },
+  sniper_pierce: { name: '纵深贯穿', detail: '每层额外贯穿 2 名敌人，后续目标保留伤害 +7 个百分点', max: 3, rarity: 'epic', weapon: 'sniper' },
 } as const satisfies Record<string, UpgradeDefinition>;
 export type UpgradeId = keyof typeof UPGRADES;
 export type UpgradeLevels = Record<UpgradeId, number>;
@@ -42,14 +42,14 @@ export function maxUpgradeCount(weapon: WeaponId) { return eligibleUpgrades(weap
 /** All growth is computed from immutable base definitions; previews and combat use this function. */
 export function weaponStats(weapon: WeaponId, levels: UpgradeLevels): WeaponDefinition {
   const base = WEAPONS.find(gun => gun.id === weapon)!;
-  const damageBonus = weapon === 'rifle' ? .3 * levels.rifle_velocity : weapon === 'pistol' ? .3 * levels.pistol_match : weapon === 'sniper' ? .35 * levels.sniper_caliber : 0;
-  const speed = 1 + .12 * levels.rate + (weapon === 'p90' ? .24 * levels.p90_dense : 0);
+  const damageBonus = weapon === 'rifle' ? .25 * levels.rifle_velocity : weapon === 'pistol' ? .35 * levels.pistol_match : weapon === 'sniper' ? 2 * levels.sniper_caliber : 0;
+  const speed = 1 + .12 * levels.rate + (weapon === 'p90' ? .75 * levels.p90_dense : 0);
   const reloadSpeed = 1 + .15 * levels.reload + (weapon === 'revolver' ? .1 * levels.revolver_cylinder : 0);
   return { ...base, damage: base.damage * (1 + .2 * levels.damage + damageBonus), headMultiplier: base.headMultiplier ?? 2,
     interval: base.interval / speed, fireDuration: base.fireDuration / speed,
     capacity: Math.round(base.capacity * (1 + .2 * levels.magazine + (weapon === 'revolver' ? .25 * levels.revolver_cylinder : 0))),
     reloadDuration: base.reloadDuration / reloadSpeed,
-    pellets: base.pellets + (weapon === 'shotgun' ? levels.shotgun_choke : 0),
+    pellets: base.pellets + (weapon === 'shotgun' ? 2 * levels.shotgun_choke : 0),
     spread: base.spread / (1 + (weapon === 'shotgun' ? .2 * levels.shotgun_choke : 0)),
   };
 }
@@ -58,11 +58,11 @@ export const pistolStats = (levels: UpgradeLevels) => weaponStats('pistol', leve
 
 export const SKILLS = {
   rifle: { name: '弹药超载', detail: '限时不消耗弹匣，空匣也可激活', duration: 6, cooldown: 24, color: '#e8b260' },
-  p90: { name: '霜冻弹幕', detail: '命中减速，连续命中刷新余效', duration: 6, cooldown: 22, color: '#82cdd2' },
-  pistol: { name: '双持齐射', detail: '左右枪口同时射击，每对消耗 1 发', duration: 5, cooldown: 22, color: '#e2c58d' },
-  revolver: { name: '死眼锁定', detail: '辅助锁定可见目标，左键开火', duration: 6, cooldown: 24, color: '#df9674' },
+  p90: { name: '霜冻弹幕', detail: '命中减速，连续命中刷新余效', duration: 8, cooldown: 18, color: '#82cdd2' },
+  pistol: { name: '双持齐射', detail: '左右枪口同时射击，每对消耗 1 发', duration: 8, cooldown: 16, color: '#e2c58d' },
+  revolver: { name: '死眼锁定', detail: '辅助锁定可见目标，左键开火', duration: 8, cooldown: 20, color: '#df9674' },
   shotgun: { name: '震退装药', detail: '散弹命中击退，每个目标每次扳机一次', duration: 5, cooldown: 20, color: '#bed08c' },
-  sniper: { name: '贯穿弹', detail: '一条弹道穿过多个敌人，无法穿墙', duration: 6, cooldown: 26, color: '#adbbe5' },
+  sniper: { name: '贯穿弹', detail: '一条弹道穿过多个敌人，无法穿墙', duration: 8, cooldown: 18, color: '#adbbe5' },
 } as const;
 export interface SkillStats {
   duration: number; cooldown: number; damageMultiplier: number; criticalChanceBonus: number;
@@ -72,12 +72,12 @@ export interface SkillStats {
 export function skillStats(weapon: WeaponId, levels: UpgradeLevels): SkillStats {
   const base = SKILLS[weapon], cooldown = Math.max(8, base.cooldown / (1 + .16 * levels.cooldown));
   return { cooldown, duration: Math.min(cooldown, base.duration + .8 * levels.duration),
-    damageMultiplier: weapon === 'rifle' ? 1 + .45 * levels.rifle_overload : 1,
-    criticalChanceBonus: weapon === 'revolver' ? .15 * levels.revolver_deadeye : 0,
-    slowFraction: Math.min(.8, .35 + .12 * levels.p90_frost), slowDuration: 2 + levels.p90_frost,
-    offhandMultiplier: .65 + .45 * levels.pistol_partner,
-    knockback: 2 + levels.shotgun_impact, impactDamage: 40 * levels.shotgun_impact,
-    pierceTargets: 2 + levels.sniper_pierce, pierceRetention: Math.min(1, .7 + .1 * levels.sniper_pierce),
+    damageMultiplier: weapon === 'rifle' ? 1 + .5 * levels.rifle_overload : weapon === 'revolver' ? 1 + .5 * levels.revolver_deadeye : 1,
+    criticalChanceBonus: weapon === 'revolver' ? .35 * levels.revolver_deadeye : 0,
+    slowFraction: Math.min(.8, .5 + .1 * levels.p90_frost), slowDuration: 2 + levels.p90_frost,
+    offhandMultiplier: .65 + .4 * levels.pistol_partner,
+    knockback: 2 + levels.shotgun_impact, impactDamage: 400 * levels.shotgun_impact,
+    pierceTargets: 3 + 2 * levels.sniper_pierce, pierceRetention: Math.min(1, .8 + .07 * levels.sniper_pierce),
   };
 }
 

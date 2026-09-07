@@ -67,13 +67,13 @@ describe('六枪成长与稀有度', () => {
     expect(weaponStats('pistol',{...l,pistol_match:1}).damage).toBeGreaterThan(weaponStats('pistol',{...l,damage:1}).damage);
     expect(weaponStats('sniper',{...l,sniper_caliber:1}).damage).toBeGreaterThan(weaponStats('sniper',{...l,damage:1}).damage);
     expect(weaponStats('revolver',{...l,revolver_cylinder:1}).reloadDuration).toBeLessThan(weaponStats('revolver',l).reloadDuration);
-    expect(weaponStats('shotgun',{...l,shotgun_choke:1}).pellets).toBe(8);
-    expect(skillStats('rifle',{...l,rifle_overload:1}).damageMultiplier).toBe(1.45);
-    expect(skillStats('p90',{...l,p90_frost:1}).slowFraction).toBeCloseTo(.47);
-    expect(skillStats('pistol',{...l,pistol_partner:1}).offhandMultiplier).toBeCloseTo(1.1);
-    expect(skillStats('revolver',{...l,revolver_deadeye:1}).criticalChanceBonus).toBe(.15);
-    expect(skillStats('shotgun',{...l,shotgun_impact:1}).impactDamage).toBe(40);
-    expect(skillStats('sniper',{...l,sniper_pierce:1}).pierceTargets).toBe(3);
+    expect(weaponStats('shotgun',{...l,shotgun_choke:1}).pellets).toBe(9);
+    expect(skillStats('rifle',{...l,rifle_overload:1}).damageMultiplier).toBe(1.5);
+    expect(skillStats('p90',{...l,p90_frost:1}).slowFraction).toBeCloseTo(.6);
+    expect(skillStats('pistol',{...l,pistol_partner:1}).offhandMultiplier).toBeCloseTo(1.05);
+    expect(skillStats('revolver',{...l,revolver_deadeye:1}).criticalChanceBonus).toBe(.35);
+    expect(skillStats('shotgun',{...l,shotgun_impact:1}).impactDamage).toBe(400);
+    expect(skillStats('sniper',{...l,sniper_pierce:1}).pierceTargets).toBe(5);
   });
 });
 
@@ -94,20 +94,20 @@ describe('技能计时与战斗', () => {
     const gun = new Firearm(); gun.ammo = 0;
     expect(gun.fire()).toBe(false); expect(gun.fire(true)).toBe(true); expect(gun.fire(true)).toBe(false);
     gun.update(1); expect(gun.ammo).toBe(0); expect(gun.fire()).toBe(false);
-    const arsenal = new Arsenal(); arsenal.guns[0].definition.damage = 999; arsenal.reset(); expect(arsenal.guns[0].definition.damage).toBe(50);
+    const arsenal = new Arsenal(); arsenal.guns[0].definition.damage = 999; arsenal.reset(); expect(arsenal.guns[0].definition.damage).toBe(30);
   });
   it('双持独立弹丸伤害、P90 减速到期、死者不受状态；死眼提高独立暴击概率', () => {
     const e = new Encounter(); const id=e.zombies[0].id;
     e.zombies[0].health=1000; e.zombies[0].maxHealth=1000;
     const pistol = createShot(weaponStats('pistol',freshLevels()),freshLevels(),true, () => .99);
     expect(projectileCount('pistol',true)).toBe(2); expect(projectileCount('pistol',false)).toBe(1);
-    hitWithShot(e,pistol,id,false); hitWithShot(e,pistol,id,false,1); expect(e.zombies[0].health).toBeCloseTo(1000-85*1.65);
+    hitWithShot(e,pistol,id,false); hitWithShot(e,pistol,id,false,1); expect(e.zombies[0].health).toBeCloseTo(1000-45*1.65);
     const frost=createShot(weaponStats('p90',freshLevels()),freshLevels(),true, () => .99);
-    hitWithShot(e,frost,id,false); expect(e.zombies[0].slowFraction).toBe(.35); expect(e.zombies[0].slowRemaining).toBe(2);
+    hitWithShot(e,frost,id,false); expect(e.zombies[0].slowFraction).toBe(.5); expect(e.zombies[0].slowRemaining).toBe(2);
     e.mode='survival'; e.startWave([],1); e.zombies=[{id:9,kind:'giant',health:2000,maxHealth:2000,armorHealth:0,x:0,z:-100,bornAt:0,downTime:0}];
-    e.slow(9,.35,.1); e.update(.15,()=>null); expect(e.zombies[0].slowRemaining).toBe(0);
+    e.slow(9,.5,.1); e.update(.15,()=>null); expect(e.zombies[0].slowRemaining).toBe(0);
     const levels={...freshLevels(),revolver_deadeye:1}; hitWithShot(e,createShot(weaponStats('revolver',levels),levels,true, () => .1),9,true);
-    expect(e.zombies[0].health).toBe(1475); e.hit(9,false,99999); expect(e.slow(9,.5,2)).toBe(false); expect(e.knockback(9,2)).toBe(0);
+    expect(e.zombies[0].health).toBe(1190); e.hit(9,false,99999); expect(e.slow(9,.5,2)).toBe(false); expect(e.knockback(9,2)).toBe(0);
   });
   it('散弹同次扳机只击退一次，位移在障碍前停止', () => {
     const e=new Encounter();e.mode='survival'; e.zombies=[{id:1,kind:'normal',health:1000,maxHealth:1000,armorHealth:0,x:0,z:-10,bornAt:0,downTime:0}];
