@@ -13,8 +13,11 @@
 | 命令 | 结果 |
 | --- | --- |
 | `npm.cmd run test -- tests/unit/enemy-roles.test.ts tests/unit/rogue.test.ts tests/unit/rogue-six.test.ts --maxWorkers=1` | PASS，3 文件 / 60 测试 |
+| `npm.cmd run test -- --maxWorkers=1` | PASS，20 文件 / 176 测试 |
 | `npm.cmd run build` | PASS，TypeScript 与 Vite 生产构建成功 |
+| 静默实景回放，步枪 / 普通策略 / 21 波上限 | PASS，浏览器实景通过 16 波，死于第 17 波；与模型差异为 0 |
+| 静默实景回放，步枪 / 专家策略 / 21 波上限 | PASS，浏览器实景通过 21 波上限后截断，未自然失败；与模型差异为 0 |
 
 ## 限制
 
-未运行全量单测、E2E、平衡矩阵、真实回放或便携包构建。强化后的数值仍应在后续全量平衡验证和人工试玩中校准。
+未运行 E2E、完整平衡矩阵或便携包构建。回放是实际浏览器场景中的固定策略输入，不等同于真人手动试玩；强化后的数值仍应在后续完整平衡矩阵和人工试玩中校准。

@@ -131,7 +131,7 @@ describe('固定六枪平衡代理', () => {
     expect(Object.values(first.spawned).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   }, 30000);
   it('生产模型输出十类组成、特殊行为事件、暴击与巫师瞬移诊断', () => {
-    const run = simulateRogueRun({ weapon: 'rifle', profile: 'regular', seed: 42031, seedIndex: 0, fps: 60, maxSeconds: 600, maxWaves: 24 });
+    const run = simulateRogueRun({ weapon: 'rifle', profile: 'expert', seed: 42031, seedIndex: 0, fps: 60, maxSeconds: 600, maxWaves: 24 });
     expect(Object.keys(run.spawned)).toEqual(ZOMBIE_KINDS);
     expect(Object.keys(run.enemyEventCounts)).toEqual(ENEMY_EVENT_TYPES);
     expect(run.spawned.charger).toBeGreaterThan(0);
