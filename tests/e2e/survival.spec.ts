@@ -4,7 +4,6 @@ import { ROGUE_KEY, UPGRADES, freshLevels } from '../../src/game/rogue';
 const snapshot = (page: Page) => page.evaluate(() => window.__undeadTower!.snapshot());
 async function start(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: '正式模式' }).click();
   await page.getByRole('button', { name: '选择半自动手枪' }).click();
   await page.getByRole('button', { name: '开始坚守' }).click();
 }
@@ -55,9 +54,9 @@ test('肉鸽清波、三选一、高级僵尸、自然失败及独立波数榜',
   await expect(page.getByRole('table')).toContainText('8 波'); expect(errors).toEqual([]);
 });
 
-test('手枪肉鸽选择页在窄屏可操作，返回练习仍保留六枪',async({page})=>{
+test('手枪肉鸽选择页在窄屏可操作，返回练习仍保留五枪',async({page})=>{
   await page.setViewportSize({width:375,height:844}); await page.goto('/');
-  await page.getByRole('button',{name:'正式模式'}).click(); await page.getByRole('button',{name:'开始坚守'}).scrollIntoViewIfNeeded();
+  await page.getByRole('button',{name:'开始坚守'}).scrollIntoViewIfNeeded();
   await page.screenshot({path:test.info().outputPath('rogue-menu-mobile.png')});
   await page.setViewportSize({width:1440,height:900}); await start(page); await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'返回主菜单',exact:true}).click(); await page.getByRole('button',{name:'练习模式'}).click();

@@ -3,7 +3,7 @@ import { CONFIG, CROWD, ENEMY_RULES, PRESSURE, SURVIVAL, ZOMBIE_TYPES, emptyZomb
 import { Encounter, distanceToBreach, emptyEnemyEventCounts } from '../src/game/encounter';
 import { Arsenal } from '../src/game/arsenal';
 import { ActiveSkill } from '../src/game/skills';
-import { createShot, hitWithShot, pelletDirection, projectileCount, projectileHits, criticalRandom } from '../src/game/combat';
+import { finishShot, createShot, hitWithShot, projectileCount, projectileHits, criticalRandom } from '../src/game/combat';
 import { seededRandom } from '../src/game/geometry';
 import { Navigation, NAV_RADIUS } from '../src/game/navigation';
 import { createWorld } from '../src/game/world';
@@ -11,11 +11,10 @@ import { spawnEnemy, visiblePoint } from '../src/game/sceneRules';
 import { frameClocks, PREPARATION_SECONDS } from '../src/game/timing';
 import { SpawnDirector } from '../src/game/spawn';
 import { ZombieField } from '../src/game/zombies';
-import { finishShotTeleports } from '../src/game/teleport';
+import { resolveWizardTeleports } from '../src/game/teleport';
 import { WEAPONS, type WeaponId } from '../src/game/weapons';
 import { applyUpgrade, freshLevels, skillStats, weaponStats, upgradeChoices, SKILLS, UPGRADES } from '../src/game/upgrades';
-import { waveCounts, waveEnemies, waveRate } from '../src/game/rogue';
-import { dampView } from '../src/game/aim';
+import { rollQualities, waveCounts, waveEnemies, waveRate } from '../src/game/rogue';
 import { RogueAgent, chooseAgentUpgrade, strategyFor, type ProfileId, type Strategy } from './rogue-agent';
 import { StaticCollision } from './static-collision';
 
@@ -30,7 +29,7 @@ export function simulateRogueRun(options: RunOptions, trace?: (frame: { time: nu
   if (![30, 60].includes(fps)) throw new Error('FPS must be 30 or 60');
   const arena = shared ??= createArena();
   const camera = new PerspectiveCamera(CONFIG.camera.fov, 1440 / 900, .025, 220);
-  camera.position.set(0, CONFIG.camera.height, 9); camera.rotation.set(-.105, 0, 0, 'YXZ'); camera.updateMatrixWorld(true);
+  camera.position.set(0, CONFIG.camera.height, 9); camera.rotation.set(CONFIG.camera.pitch, 0, 0, 'YXZ'); camera.updateMatrixWorld(true);
   const encounter = new Encounter(); encounter.reset('survival', 'hard'); encounter.setNavigation(arena.navigation, arena.giant);
   const field = new ZombieField(), arsenal = new Arsenal(), skill = new ActiveSkill();
   arsenal.active = arsenal.requested = WEAPONS.findIndex(w => w.id === weapon);
@@ -46,7 +45,7 @@ export function simulateRogueRun(options: RunOptions, trace?: (frame: { time: nu
   let observedSpawns = 0, lockedId: number | null = null, preparation = PREPARATION_SECONDS;
   const spawned = emptyZombieCounts(), killedKinds = emptyZombieCounts(), originalKinds = new Map<number, keyof typeof spawned>();
   const upgradeHistory: { wave: number; choices: string[]; selected: string | null }[] = [];
-  const dt = 1 / fps, view = new Vector2(), aim = new Vector2();
+  const dt = 1 / fps, aim = new Vector2();
   gun.definition = weaponStats(weapon, levels); gun.reset();
   encounter.startWave(waveEnemies(wave, waves), waveRate(wave));
   const maxSeconds = options.maxSeconds ?? 3600, maxWaves = options.maxWaves ?? 60;
@@ -61,11 +60,12 @@ export function simulateRogueRun(options: RunOptions, trace?: (frame: { time: nu
     while (!encounter.failed && completed < maxWaves && encounter.elapsed < maxSeconds) {
       if (preparation > 0) {
         const clocks = frameClocks('countdown', preparation, dt);
-        arsenal.update(clocks.player); skill.update(clocks.player); preparation = clocks.countdown;
+        arsenal.update(clocks.player, weapon === 'rifle' && skill.active); skill.update(clocks.player); preparation = clocks.countdown;
         continue;
       }
-      arsenal.update(dt); skillTime += Math.min(dt, skill.remaining); skill.update(dt);
+      arsenal.update(dt, weapon === 'rifle' && skill.active); skillTime += Math.min(dt, skill.remaining); skill.update(dt);
       encounter.update(dt, kind => spawnEnemy(kind ?? 'normal', encounter, camera, spawns, arena.navigation, arena.giant));
+      if (!encounter.failed) teleportCount += resolveWizardTeleports(encounter.elapsed, encounter.zombies, arena.navigation, p => visiblePoint(camera, p, 1, arena.collision.blocked), teleports).length;
       for (const event of encounter.drainEnemyEvents()) enemyEventCounts[event.type]++;
       if (observedSpawns !== encounter.totalSpawned) {
         for (const z of encounter.zombies) if (!originalKinds.has(z.id)) { originalKinds.set(z.id, z.kind); spawned[z.kind]++; }
@@ -76,21 +76,22 @@ export function simulateRogueRun(options: RunOptions, trace?: (frame: { time: nu
       if (encounter.waveCleared) {
         completed = wave; clearTime = encounter.elapsed; skill.end(); lockedId = null; encounter.clearStatuses(); agent.break();
         if (completed >= maxWaves) break;
-        const choices = upgradeChoices(levels, upgrades, weapon), selected = chooseAgentUpgrade(choices, strategy, decisions, weapon);
+        const choices = upgradeChoices(levels, upgrades, weapon), qualities = rollQualities(choices, upgrades), selected = chooseAgentUpgrade(choices, strategy, decisions, weapon, qualities);
         upgradeHistory.push({ wave, choices, selected });
-        if (selected) levels = applyUpgrade(weapon, levels, choices, selected)!;
+        if (selected) levels = applyUpgrade(weapon, levels, choices, selected, qualities)!;
         const shots = gun.shots; gun.definition = weaponStats(weapon, levels); gun.reset(); gun.shots = shots; arsenal.reloadQueued = false;
         wave++; preparation = PREPARATION_SECONDS; encounter.startWave(waveEnemies(wave, waves), waveRate(wave)); continue;
       }
-      // Game advances bounded view from the preceding pointer position before new input.
-      view.copy(dampView(view, aim, dt)); camera.rotation.set(-.105 + view.y, view.x, 0, 'YXZ'); camera.updateMatrixWorld(true);
       const visible = encounter.zombies.filter(z => z.health > 0 && visiblePoint(camera, z, zombieScale(z.kind), arena.collision.blocked));
       const infinite = skill.active && weapon === 'rifle';
       const action = agent.decide({ time: encounter.elapsed, targets: visible.map(z => ({ id: z.id, distance: distanceToBreach(z), eta: distanceToBreach(z) / (PRESSURE.speed * zombieSpeed(z.kind) * (z.enraged ? ENEMY_RULES.berserker.speedMultiplier : 1) * (1 - (z.slowRemaining ? z.slowFraction ?? 0 : 0))) })),
         ammo: gun.ammo, reloading: gun.reloading, blocked: arsenal.blocked, automatic: gun.definition.automatic,
         canFire: !arsenal.blocked && !gun.reloading && gun.cooldown <= 1e-8 && (infinite || gun.ammo > 0), skillActive: skill.active, skillCooldown: skill.cooldownRemaining, infiniteAmmo: infinite });
       trace?.({ time: encounter.elapsed, wave, shots: gun.shots, target: action.targetId, visible: visible.map(z => z.id), zombies: encounter.zombies.filter(z => z.health > 0).map(({ id, kind, health, x, z }) => ({ id, kind, health, x, z })) });
-      if (action.skill) { skill.press(skillStats(weapon, levels), !gun.reloading && !arsenal.blocked); skill.release(); }
+      if (action.skill) {
+        if (skill.press(skillStats(weapon, levels), gun.canActivateSkill && !arsenal.blocked)) gun.startAmmoOverload();
+        skill.release();
+      }
       if (action.reload && !(skill.active && weapon === 'rifle')) arsenal.reload();
       const target = encounter.zombies.find(z => z.id === action.targetId && z.health > 0);
       if (!target) { lockedId = null; continue; }
@@ -120,22 +121,19 @@ export function simulateRogueRun(options: RunOptions, trace?: (frame: { time: nu
       const shot = createShot(gun.definition, levels, skill.active, critical);
       let landed = false, headed = false;
       for (let hand = 0; hand < projectileCount(weapon, skill.active); hand++) {
-        const muzzle = muzzleFor(hand, aimPoint), center = aimPoint.clone().sub(muzzle).normalize();
-        for (let pellet = 0; pellet < gun.definition.pellets; pellet++) {
-          const direction = pelletDirection(center, camera.up, gun.definition, pellet);
-          const selected = contacts(muzzle, muzzle.clone().add(direction), skill.active && weapon === 'sniper' ? shot.skill.pierceTargets : 1);
-          for (let depth = 0; depth < selected.length; depth++) {
-            const hit = field.decode(selected[depth]); if (!hit) break;
-            const damage = hitWithShot(encounter, shot, hit.id, hit.head, hand, depth, pellet); if (!damage) continue;
-            if (damage.critical) { criticalHits++; if (hit.head) criticalHeadHits++; }
-            landed = true; headed ||= hit.head;
-            const zombie = encounter.zombies.find(z => z.id === hit.id)!;
-            if (damage.killed) killedKinds[originalKinds.get(zombie.id) ?? zombie.kind]++;
-            sync();
-          }
+        const muzzle = muzzleFor(hand, aimPoint), direction = aimPoint.clone().sub(muzzle).normalize();
+        const selected = contacts(muzzle, muzzle.clone().add(direction), shot.targetLimit);
+        for (const contact of selected) {
+          const hit = field.decode(contact); if (!hit) break;
+          const damage = hitWithShot(encounter, shot, hit.id, hit.head, hand); if (!damage) continue;
+          if (damage.critical) { criticalHits++; if (hit.head) criticalHeadHits++; }
+          landed = true; headed ||= hit.head;
+          const zombie = encounter.zombies.find(z => z.id === hit.id)!;
+          if (damage.killed) killedKinds[originalKinds.get(zombie.id) ?? zombie.kind]++;
+          sync();
         }
       }
-      teleportCount += finishShotTeleports(shot, encounter.zombies, arena.navigation, p => visiblePoint(camera, p, 1, arena.collision.blocked), teleports).length;
+      finishShot(shot, gun, critical);
       if (landed) hits++; if (headed) headHits++;
     }
     return { ...options, strategy, completed, failedWave: encounter.failed ? wave : null, seconds: encounter.elapsed, clearTime,

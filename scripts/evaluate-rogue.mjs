@@ -1,10 +1,7 @@
 import { mkdir, writeFile, readFile, appendFile, readdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
-import { spawn } from 'node:child_process';
-import { availableParallelism } from 'node:os';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build, createServer } from 'vite';
+import { createServer } from 'vite';
 
 const args = process.argv.slice(2);
 const argument = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
@@ -75,58 +72,19 @@ try {
     if (tasks.length >= maxRuns) break matrix;
     tasks.push({ weapon, profile, seed: seeds[i], seedIndex: i, fps });
   }
-  if (tasks.length > 1 && !args.includes('--serial')) {
-    // Keep the CPU-only matrix bounded and leave capacity for the host/supervisor.
-    // Filtered diagnostic matrices use the same worker path so balance tuning does
-    // not spend several supervised iterations waiting on serial long-run samples.
-    const workerCount = Math.min(10, Math.max(1, availableParallelism() - 2), tasks.length);
-    await mkdir(workerDirectory, { recursive: true });
-    const bundleDirectory = resolve(workerDirectory, 'bundle');
-    await build({ configFile: false, logLevel: 'error', build: { ssr: 'scripts/rogue-model.ts', outDir: bundleDirectory, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'rogue-model.mjs' } } } });
-    const moduleUrl = pathToFileURL(resolve(bundleDirectory, 'rogue-model.mjs')).href;
-    const chunks = Array.from({ length: workerCount }, () => []);
-    tasks.forEach((task, index) => chunks[index % workerCount].push({ index, options: task }));
-    const workerScript = fileURLToPath(new URL('./rogue-matrix-worker.mjs', import.meta.url));
-    const workerResults = await Promise.all(chunks.map(async (chunk, index) => {
-      const taskFile = resolve(workerDirectory, `tasks-${index}.json`);
-      const resultFile = resolve(workerDirectory, `results-${index}.json`);
-      const progressFile = resolve(workerDirectory, `progress-${index}.jsonl`);
-      await writeFile(taskFile, JSON.stringify(chunk) + '\n');
-      if (!args.includes('--resume')) await writeFile(progressFile, '');
-      await new Promise((resolveWorker, rejectWorker) => {
-        const childArgs = [workerScript, '--tasks', taskFile, '--output', resultFile, '--progress', progressFile, '--worker-index', String(index), '--module', moduleUrl];
-        if (sliceDeadline !== null) childArgs.push('--deadline', String(sliceDeadline));
-        const child = spawn(process.execPath, childArgs, {
-          cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
-        });
-        let stderr = '';
-        child.stdout.on('data', data => process.stdout.write(data));
-        child.stderr.on('data', data => { stderr += data; process.stderr.write(data); });
-        child.on('error', rejectWorker);
-        child.on('close', code => code === 0 ? resolveWorker() : rejectWorker(new Error(`Matrix worker ${index} exited ${code}: ${stderr}`)));
-      });
-      return JSON.parse(await readFile(resultFile, 'utf8'));
-    }));
-    const indexedRuns = workerResults.flat().sort((a, b) => a.index - b.index);
-    if (new Set(indexedRuns.map(entry => entry.index)).size !== indexedRuns.length || indexedRuns.some(entry => !Number.isSafeInteger(entry.index) || entry.index < 0 || entry.index >= tasks.length)) throw new Error('Parallel matrix returned duplicate or invalid sample indexes');
-    for (const entry of indexedRuns) addLoadedRun(entry.run);
-    await writeFile(checkpoint, runs.map(run => JSON.stringify(run)).join('\n') + '\n');
-    added = indexedRuns.length;
-    console.log(`Parallel matrix completed ${added} fresh runs with ${workerCount} bounded workers`);
-  } else {
-    for (const task of tasks) {
-      const runStart = performance.now();
-      const run = simulateRogueRun(task); runs.push(run);
-      await appendFile(checkpoint, JSON.stringify(run) + '\n'); added++;
-      console.log(`${runs.length} ${task.weapon}/${task.profile}/${task.fps}/${run.seed}: completed=${run.completed}, seconds=${run.seconds.toFixed(1)}, censored=${run.censored}, wallSeconds=${((performance.now() - runStart) / 1000).toFixed(2)}`);
-    }
+  for (const task of tasks) {
+    if (sliceDeadline !== null && Date.now() >= sliceDeadline) break;
+    const runStart = performance.now();
+    const run = simulateRogueRun(task); runs.push(run);
+    await appendFile(checkpoint, JSON.stringify(run) + '\n'); added++;
+    console.log(`${runs.length} ${task.weapon}/${task.profile}/${task.fps}/${run.seed}: completed=${run.completed}, seconds=${run.seconds.toFixed(1)}, censored=${run.censored}, wallSeconds=${((performance.now() - runStart) / 1000).toFixed(2)}`);
   }
   const expectedRunCount = fpsValues.length * (profiles.length ? profiles.length : Object.keys(PROFILES).length) * (weapons.length ? weapons.length : WEAPON_IDS.length) * seeds.length;
   if (runs.length !== expectedRunCount) throw new Error(`Matrix slice preserved ${runs.length}/${expectedRunCount} diagnostic samples; rerun with --resume (non-formal)`);
   const gaps = balanceFailures(runs, formal);
   const report = { schemaVersion: 1, formal, generatedAt: new Date().toISOString(), elapsedSeconds: (performance.now() - start) / 1000, profiles: PROFILES, configuration,
     configurationSha256, sourceHashes,
-    limitations: ['代理概率是假设，未收集真人样本；均值区间为正态近似，进入50波率为Wilson 95%区间。', '实际生产场景几何/敌人方块碰撞、导航和战斗规则；省略渲染与枪械动画，使用无后坐枪口姿态。', '瞄准延迟后直接瞄准头/身体中心，失误弹射向上方；死眼按实际技能覆盖失误。镜头使用有限阻尼。', '目标ETA使用剩余直线距离/当前速度下界；12局真实回放误差须单独验证，此输出不证明AC10。'],
+    limitations: ['代理概率是假设，未收集真人样本；均值区间为正态近似，进入50波率为Wilson 95%区间。', '实际生产场景几何/敌人方块碰撞、导航和战斗规则；省略渲染与枪械动画，使用无后坐枪口姿态。', '瞄准延迟后直接瞄准头/身体中心，失误弹射向上方；死眼按实际技能覆盖失误。正常游玩时镜头朝向固定。', '目标ETA使用剩余直线距离/当前速度下界；12局真实回放误差须单独验证，此输出不证明AC10。'],
     groups: balanceGroups(runs), runs, status: gaps.length ? 'FAIL' : 'PASS', gaps };
   await mkdir(dirname(resolve(output)), { recursive: true }); await writeFile(output, JSON.stringify(report, null, 2) + '\n');
   console.table(report.groups.filter(g => g.strategy === 'all').map(({ weapon, profile, fps, n, mean, p10, entered50Rate, censored }) => ({ weapon, profile, fps, n, mean, p10, entered50Rate, censored })));

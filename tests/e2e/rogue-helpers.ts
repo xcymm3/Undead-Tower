@@ -19,7 +19,7 @@ export async function clearWave(page: Page) {
             .sort((a,b) => Math.hypot(a.x,a.z-9)/(a.kind==='football'?2:a.kind==='giant'?.5:1)-Math.hypot(b.x,b.z-9)/(b.kind==='football'?2:b.kind==='giant'?.5:1))[0];
           if (target) {
             const rect = canvas.getBoundingClientRect();
-            const input = {clientX:target.head.x+rect.x,clientY:target.head.y+rect.y,button:0,bubbles:true};
+            const input = { pointerType: 'mouse', clientX:target.head.x+rect.x,clientY:target.head.y+rect.y,button:0,bubbles:true};
             canvas.dispatchEvent(new PointerEvent('pointermove',input)); canvas.dispatchEvent(new PointerEvent('pointerdown',input));
             window.dispatchEvent(new PointerEvent('pointerup',input));
             lastTarget = target.id; next = now + state.rogue!.stats.interval * 1000 + 70;

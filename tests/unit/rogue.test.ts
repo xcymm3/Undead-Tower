@@ -5,7 +5,7 @@ import { seededRandom } from '../../src/game/geometry';
 import { Encounter, type Zombie } from '../../src/game/encounter';
 import { Navigation, NAV_RADIUS } from '../../src/game/navigation';
 import { CrowdMovement } from '../../src/game/movement';
-import { teleportPoint, finishShotTeleports } from '../../src/game/teleport';
+import { teleportPoint, resolveWizardTeleports } from '../../src/game/teleport';
 import { createShot, hitWithShot } from '../../src/game/combat';
 import { WEAPONS } from '../../src/game/weapons';
 import { ZOMBIE_TYPES, type ZombieKind, type RunResult } from '../../src/game/config';
@@ -25,17 +25,13 @@ describe('肉鸽波次与升级', () => {
       expect(waveEnemies(wave, seededRandom(31))).toEqual(waveEnemies(wave, seededRandom(31)));
       expect(waveRate(wave)).toBeLessThanOrEqual(10);
     }
-    expect(waveCounts(3).football).toBe(0); expect(waveEnemies(4, seededRandom(1))[0]).toBe('football');
-    expect(waveEnemies(6, seededRandom(1))[0]).toBe('wizard'); expect(waveEnemies(8, seededRandom(1))[0]).toBe('giant');
-    expect(waveEnemies(10, seededRandom(1))[0]).toBe('skitter'); expect(waveEnemies(13, seededRandom(1))[0]).toBe('charger');
-    expect(waveEnemies(15, seededRandom(1))[0]).toBe('howler'); expect(waveEnemies(18, seededRandom(1))[0]).toBe('berserker');
-    expect(waveCounts(1).normal).toBe(10); expect(waveCounts(10).normal).toBe(20);
-    expect(Object.values(waveCounts(10)).reduce((a, b) => a + b)).toBe(38);
-    expect(Object.values(waveCounts(15)).reduce((a, b) => a + b)).toBe(49);
-    expect(Object.values(waveCounts(20)).reduce((a, b) => a + b)).toBe(66);
-    expect(Object.values(waveCounts(24)).reduce((a, b) => a + b)).toBe(74);
-    expect(Object.values(waveCounts(50)).reduce((a, b) => a + b)).toBe(188);
-    expect(Object.values(waveCounts(60)).reduce((a, b) => a + b)).toBe(277);
+    expect(waveCounts(1).football).toBe(0);
+    expect(waveEnemies(2, seededRandom(1))[0]).toBe('football');
+    expect(waveEnemies(3, seededRandom(1))[0]).toBe('wizard');
+    const totals = [1,2,3,4].map(wave => Object.values(waveCounts(wave)).reduce((a,b) => a+b));
+    expect(totals).toEqual([10,19,29,37]);
+    expect(waveRate(1)).toBe(1.6);
+    expect((totals[3] - 1) / waveRate(4)).toBeCloseTo(11);
     const late = waveCounts(30);
     expect(late.normal).toBeGreaterThanOrEqual(waveCounts(20).normal);
     expect(late.berserker + late.giant + late.charger + late.howler).toBeGreaterThan(0);
@@ -66,30 +62,31 @@ describe('肉鸽波次与升级', () => {
   it('升级公式、满级池与动画时长保持一致，不修改全局配置', () => {
     const levels = freshLevels(), base = pistolStats(levels);
     levels.damage=2; expect(pistolStats(levels).damage * 2).toBeCloseTo(126);
-    for (const id of ['damage','rate','magazine','reload','critical_chance'] as const) levels[id]=UPGRADES[id].max;
-    const max = pistolStats(levels); expect(max.damage).toBe(90); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(22);
-    expect(max.fireDuration).toBeLessThanOrEqual(max.interval); expect(max.reloadDuration).toBeCloseTo(1.0625);
-    for (const id of Object.keys(UPGRADES) as (keyof typeof UPGRADES)[]) levels[id]=UPGRADES[id].max;
-    expect(upgradeChoices(levels, seededRandom(1))).toEqual([]);
+    for (const id of ['damage','rate','magazine','reload','critical_chance'] as const) levels[id]=Math.min(5,UPGRADES[id].max);
+    const max = pistolStats(levels); expect(max.damage).toBe(90); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(24);
+    expect(max.fireDuration).toBeLessThanOrEqual(max.interval); expect(max.reloadDuration).toBeCloseTo(1.7/1.8);
+    expect(upgradeChoices(levels, seededRandom(1))).not.toContain('reload');
     expect(new Set(upgradeChoices(freshLevels(), seededRandom(1))).size).toBe(3); expect(base.damage).toBe(45);
   });
 });
 describe('高级僵尸', () => {
-  it('一发散弹先结算全部真实命中，存活巫师只反应一次，死亡者不瞬移', () => {
+  it('连续步枪命中，存活巫师只反应一次，死亡者不瞬移', () => {
     const nav = new Navigation([]), e = new Encounter(); e.reset('survival', 'hard');
     const z = actor('wizard'); e.zombies = [z];
-    const shot = createShot(WEAPONS.find(w => w.id === 'shotgun')!, freshLevels(), false, () => .99);
+    const shot = createShot(WEAPONS.find(w => w.id === 'rifle')!, freshLevels(), false, () => .99);
     for (let i = 0; i < 3; i++) hitWithShot(e, shot, z.id, false);
     expect(z.x).toBe(0); expect(z.z).toBe(-30);
     expect(z.health).toBe(ZOMBIE_TYPES.wizard.health - shot.weapon.damage * 3);
-    const events = finishShotTeleports(shot, e.zombies, nav, () => true, seededRandom(77));
+    expect(resolveWizardTeleports(.49, e.zombies, nav, () => true, seededRandom(77))).toEqual([]);
+    e.elapsed = .49; e.hit(z.id, false, 1);
+    const events = resolveWizardTeleports(.5, e.zombies, nav, () => true, seededRandom(77));
     expect(events).toHaveLength(1);
     expect(Math.hypot(z.x, z.z - 9)).toBeCloseTo(39, 10);
-    e.hit(z.id, true, 10000);
+    e.hit(z.id, false, 1); e.hit(z.id, true, 10000);
     const random = vi.fn(() => .5);
-    expect(finishShotTeleports(shot, e.zombies, nav, () => true, random)).toEqual([]);
+    expect(resolveWizardTeleports(1, e.zombies, nav, () => true, random)).toEqual([]);
     expect(random).not.toHaveBeenCalled();
-    expect(finishShotTeleports(createShot(shot.weapon, freshLevels(), false, () => .99), [actor('wizard')], nav, () => true, random)).toEqual([]);
+    expect(resolveWizardTeleports(1, [actor('wizard')], nav, () => true, random)).toEqual([]);
   });
   it('速度倍率、掉护甲后物种与总生命保持正确', () => {
     for (const [kind,speed] of [['normal',1.4],['football',2.8],['giant',.7],['wizard',1.4]] as const) {

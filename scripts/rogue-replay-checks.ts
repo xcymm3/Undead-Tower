@@ -4,7 +4,7 @@ import { WEAPON_IDS } from '../src/game/weapons';
 export function replayLifecycleChecks() {
   const c = window.__undeadReplay!;
   const canvas = document.querySelector('canvas')!;
-  const pointer = (type: string, button: number) => (type === 'pointerup' ? window : canvas).dispatchEvent(new PointerEvent(type, { button, bubbles: true, clientX: 720, clientY: 50 }));
+  const pointer = (type: string, button: number) => (type === 'pointerup' ? window : canvas).dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', button, bubbles: true, clientX: 720, clientY: 50 }));
   const key = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
   const step = (count: number) => { for (let n = 0; n < count; n++) c.step(1 / 60); };
   const assert = (value: boolean, message: string) => { if (!value) throw new Error(message); };
@@ -44,7 +44,7 @@ export function replayLifecycleChecks() {
       const o = c.observe(), target = o.targets.filter(z => z.distance < 8).sort((a, b) => a.eta - b.eta)[0];
       if (o.ammo === 0 && !o.reloading && !o.blocked && !o.infiniteAmmo) key('KeyR');
       if (!target || !o.canFire) return;
-      const input = { button: 0, bubbles: true, clientX: target.head.x, clientY: target.head.y };
+      const input = { pointerType: 'mouse', button: 0, bubbles: true, clientX: target.head.x, clientY: target.head.y };
       canvas.dispatchEvent(new PointerEvent('pointermove', input));
       canvas.dispatchEvent(new PointerEvent('pointerdown', input));
       window.dispatchEvent(new PointerEvent('pointerup', input));

@@ -85,10 +85,10 @@ export async function captureRogueVisuals(page, output, weapons) {
     console.log(`Visual ${weapon}: ${captures.length} captures, ${icons.size} icons, ${enemies.size} enemies`);
   }
   if (enemies.size !== 10) gaps.push(`Only ${enemies.size}/10 enemy types captured`);
-  for (const type of ['skitter-turn', 'charger-windup', 'charger-charge', 'howler-windup', 'howler-command', 'command-ended', 'berserker-rage']) if (!enemyEvents.has(type)) gaps.push(`Missing ${type} production feedback capture`);
+  for (const type of ['charger-windup', 'charger-charge', 'howler-windup', 'howler-command', 'command-ended', 'berserker-rage']) if (!enemyEvents.has(type)) gaps.push(`Missing ${type} production feedback capture`);
   if (!captures.some(capture => capture.name === 'feedback-wizard-teleport')) gaps.push('Missing wizard teleport production feedback capture');
   if (icons.size !== 20) gaps.push(`Only ${icons.size}/20 upgrade icons captured`);
-  if (rarities.size !== 3) gaps.push(`Only ${rarities.size}/3 rarity classes captured`);
+  if (rarities.size !== 4) gaps.push(`Only ${rarities.size}/4 rarity classes captured`);
   const report = { status: gaps.length ? 'FAIL' : 'READY_FOR_REVIEW', gaps, captures, icons: [...icons], rarities: [...rarities], enemies: [...enemies], enemyEvents: [...enemyEvents],
     limitations: ['Real input and production scene; fixed clock, first displayed upgrade chosen. These are visual fixtures, not the frozen probabilistic balance samples.', 'Screenshots require human/model visual inspection; capture coverage is not an AC6 verdict.'] };
   await writeFile(resolve(output, 'visual-captures.json'), JSON.stringify(report, null, 2) + '\n');

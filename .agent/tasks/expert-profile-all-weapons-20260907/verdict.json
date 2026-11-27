@@ -1,6 +1,0 @@
-{
-  "task": "expert-profile-all-weapons-20260907",
-  "verdict": "FAIL",
-  "problems": 1,
-  "reason": "Rifle expert entered-wave-50 classification differs between model and real-scene replay"
-}

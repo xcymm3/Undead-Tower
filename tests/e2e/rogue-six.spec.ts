@@ -8,7 +8,6 @@ for (const [index, weapon] of WEAPONS.entries()) test(`${weapon.id} 正式选择
   await page.addInitScript(() => localStorage.setItem('undead-tower.audio.v1', JSON.stringify({ enabled: false, volume: 0 })));
   await page.goto('/');
   expect(await page.evaluate(() => window.__undeadReplay)).toBeUndefined();
-  await page.getByRole('button', { name: '正式模式' }).click();
   await page.getByRole('button', { name: `选择${weapon.label}`, exact: true }).click();
   await page.getByRole('button', { name: '开始坚守' }).click();
   await expect.poll(() => page.evaluate(() => window.__undeadTower!.snapshot().phase)).toBe('playing');
@@ -16,13 +15,13 @@ for (const [index, weapon] of WEAPONS.entries()) test(`${weapon.id} 正式选择
   expect((await state()).weaponIndex).toBe(index);
   await page.keyboard.press('1'); expect((await state()).weaponIndex).toBe(index);
   const canvas = page.getByTestId('game-canvas');
-  await canvas.dispatchEvent('pointerdown', { button: 2, buttons: 2 });
+  await canvas.dispatchEvent('pointerdown', { pointerType: 'mouse', button: 2, buttons: 2 });
   await expect.poll(async () => (await state()).rogue!.skill.active).toBe(true);
-  await canvas.dispatchEvent('pointerdown', { button: 2, buttons: 2 });
+  await canvas.dispatchEvent('pointerdown', { pointerType: 'mouse', button: 2, buttons: 2 });
   expect((await state()).rogue!.skill.activations).toBe(1);
   // Real game input, with a deterministic empty-sky point; no direct state mutation.
-  await canvas.dispatchEvent('pointerdown', { button: 0, buttons: 3, clientX: 720, clientY: 270 });
-  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', {button:0})));
+  await canvas.dispatchEvent('pointerdown', { pointerType: 'mouse', button: 0, buttons: 3, clientX: 720, clientY: 270 });
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', button:0})));
   expect((await state()).shots).toBeGreaterThanOrEqual(1);
   if (weapon.id === 'rifle') expect((await state()).ammo).toBe(weapon.capacity);
   if (weapon.id === 'pistol') {

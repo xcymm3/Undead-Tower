@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { loadGlbModel } from '../../runtime/lightgame/1.1.0/tools/glb.mjs';
+import assets from '../../configs/assets.json';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { WEAPONS } from './weapons';
 import type { WeaponDefinition } from './weapons';
@@ -34,8 +35,8 @@ export function prepareWeapon(model: THREE.Group, definition: WeaponDefinition) 
   const clip = (source: THREE.AnimationClip, firing: boolean) => new THREE.AnimationClip(source.name, source.duration,
     source.tracks.filter(track => { const name = track.name.slice(0, track.name.lastIndexOf('.')); return boneNames.has(name) && (!firing || name !== 'Control'); }).map(track => track.clone()));
   const clips = { fire: clip(fireSource, true), reload: clip(reloadSource, false) };
-  // 原包把泵柄/枪栓运动放在 Reload 中；射击后也复用这些局部轨迹，不带动弹匣。
-  const cycleBone = definition.id === 'shotgun' ? 'Reload' : definition.id === 'sniper' ? 'Handle' : null;
+  // 原包把狙击枪的枪栓运动放在 Reload 中；射击后也复用这些局部轨迹，不带动弹匣。
+  const cycleBone = definition.id === 'sniper' ? 'Handle' : null;
   if (cycleBone) for (const track of reloadSource.tracks.filter(track => track.name.startsWith(`${cycleBone}.`))) {
     const cycle = track.clone();
     cycle.times = Float32Array.from(track.times, t => clips.fire.duration * (0.18 + 0.72 * t / reloadSource.duration));
@@ -61,6 +62,7 @@ export function prepareWeapon(model: THREE.Group, definition: WeaponDefinition) 
       points.push(node.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(node.matrixWorld).applyMatrix4(axisRotation));
     }
     const convert = (material: THREE.Material) => {
+      if (material instanceof THREE.MeshStandardMaterial && material.vertexColors) return material;
       oldMaterials.add(material);
       const result = new THREE.MeshStandardMaterial({ name: material.name, color: MATERIAL_COLORS[material.name] ?? 0x59636a,
         roughness: /Wood|Green|Material/.test(material.name) ? 0.9 : 0.55,
@@ -117,15 +119,17 @@ export class WeaponView {
   private active = 0;
   private disposed = false;
   loaded = false;
-  constructor() {
+  constructor(renderer: THREE.WebGLRenderer) {
     this.root.add(this.muzzle); this.muzzle.add(this.flash, this.light);
     const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: 0xffdd86, depthWrite: false }));
     flame.scale.set(0.75, 0.75, 2.6); flame.position.z = -0.065; this.flash.add(flame); this.flash.visible = false;
     this.offhand.add(this.offhandMuzzle); this.offhandMuzzle.add(this.offhandFlash);
     this.offhandFlash.add(flame.clone()); this.offhand.visible = false;
-    const loader = new FBXLoader();
     this.ready = Promise.all(WEAPONS.map(async definition => {
-      const model = await loader.loadAsync(`${import.meta.env.BASE_URL}models/weapons/${definition.model}.fbx`);
+      const url = new URL(assets[definition.id], document.baseURI).href;
+      const gltf = await loadGlbModel(THREE, renderer, url);
+      const model = gltf.scene;
+      model.animations = gltf.animations;
       if (definition.id === 'pistol') {
         const copy = clone(model) as THREE.Group; copy.animations = model.animations;
         const offhand = prepareWeapon(copy, definition);

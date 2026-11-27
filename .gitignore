@@ -1,16 +1,31 @@
 node_modules/
 dist/
-release/
-recordings/
-Undead Tower Data/
+coverage/
 test-results/
 playwright-report/
+recordings/
 *.log
 *.tsbuildinfo
 .DS_Store
+.env
+.env.*
+!.env.example
 
-# deadline-carl:local-state:start
-/.agent/durable-loop/
-/.agent/deadline-carl-scratch/
-/.agent/tasks/*/.init-in-progress
-# deadline-carl:local-state:end
+# Craft restores managed IDE context from the project installation manifest.
+/.agents/
+/.claude/
+/.codebuddy/
+/.comate/
+/.cursor/
+/.dsh/
+/.kimi-code/
+/.opencode/
+/.qoder/
+/.qoder-cn/
+/.qwen/
+/.trae/
+/.workbuddy/
+/.zcode/
+/.craft/*
+!/.craft/project-install.json
+!/.craft/user-rules.md

@@ -61,8 +61,8 @@ it('实际场景障碍占地与八区域出生共用导航，所有入口均可�
   try {
     const scene = new Scene(), world = createWorld(scene), nav = new Navigation(world.obstacles);
     scene.updateMatrixWorld(true);
-    expect(world.obstacles.length).toBeGreaterThan(180);
-    for (const id of ['station', 'pickup', 'fence', 'barrier-near', 'gate-west', 'tree-0', 'rock-0']) expect(world.obstacles.some(o => o.id === id)).toBe(true);
+    expect(nav.clear({ x: 23, z: -42 }, { x: 23, z: -39 })).toBe(false);
+    for (const id of ['station', 'pickup', 'seawall', 'barrier-near', 'bay-wayfinding', 'palm--13--7', 'bench--39']) expect(world.obstacles.some(o => o.id === id)).toBe(true);
     const camera = new PerspectiveCamera(61, 1.6, 0.025, 220); camera.position.set(0, 4.8, 9); camera.rotation.x = -0.105; camera.updateMatrixWorld();
     const director = new SpawnDirector(seededRandom(42));
     const actor = new ZombieField(), encounter = new Encounter(); encounter.mode = 'survival';

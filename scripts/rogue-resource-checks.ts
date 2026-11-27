@@ -30,7 +30,7 @@ export function replayResourceChecks() {
   check(Object.values(final.enemyEventCounts).some(count => count > 0), 'No special-enemy feedback event reached the production renderer');
   check(final.failed, 'Resource playthrough did not finish naturally');
   check(samples.at(-1)!.effects === 0, 'Effects remain after natural failure');
-  const pointer = (type: string, button: number) => (type === 'pointerup' ? window : canvas).dispatchEvent(new PointerEvent(type, { button, bubbles: true, clientX: 720, clientY: 20 }));
+  const pointer = (type: string, button: number) => (type === 'pointerup' ? window : canvas).dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', button, bubbles: true, clientX: 720, clientY: 20 }));
   const step = (count: number) => { for (let n = 0; n < count; n++) control.step(1 / 60, n % 60 === 0); };
   const restarts = [];
   for (let run = 0; run < 12; run++) {

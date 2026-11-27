@@ -27,15 +27,15 @@ describe('练习与正式模式', () => {
       expect(pressureAt('easy', time)).toEqual(pressureAt('normal', time));
       expect(pressureAt('normal', time)).toEqual(pressureAt('hard', time));
     }
-    expect(pressureAt('easy', 0)).toEqual({ spawnRate: 0.65, speed: 1.4 });
-    expect(pressureAt('hard', 60)).toEqual({ spawnRate: 2.75, speed: 1.4 });
+    expect(pressureAt('easy', 0)).toEqual({ spawnRate: 0.65, speed: 2.1 });
+    expect(pressureAt('hard', 60)).toEqual({ spawnRate: 2.75, speed: 2.1 });
   });
 
   for (const difficulty of Object.keys(DIFFICULTIES) as Difficulty[]) {
-    it(`${difficulty} 刷新逐渐增多并封顶每秒 10 只，移速始终为 1.4 米每秒`, () => {
+    it(`${difficulty} 刷新逐渐增多并封顶每秒 10 只，移速始终为 2.1 米每秒`, () => {
       expect(pressureAt(difficulty, 60).spawnRate).toBeGreaterThan(pressureAt(difficulty, 0).spawnRate);
       expect(pressureAt(difficulty, 1000).spawnRate).toBe(10);
-      for (const time of [0, 60, 180, 1000, 2000]) expect(pressureAt(difficulty, time).speed).toBe(1.4);
+      for (const time of [0, 60, 180, 1000, 2000]) expect(pressureAt(difficulty, time).speed).toBe(2.1);
       for (const start of [0, 50, 100, 150, 260, 480, 1000]) expect(spawnIntegral(difficulty, start, start + 1)).toBeLessThanOrEqual(10 + 1e-9);
       const encounter = new Encounter();
       encounter.reset('survival', difficulty);
@@ -95,7 +95,7 @@ describe('练习与正式模式', () => {
     encounter.update(1, farSpawn);
     expect(encounter.zombies[0].x).toBeLessThan(10);
     expect(encounter.zombies[0].z).toBeGreaterThan(-12);
-    encounter.update(8, farSpawn);
+    encounter.update(5, farSpawn);
     expect(encounter.zombies[0].x).toBeLessThan(6);
     expect(encounter.failed).toBe(false);
     encounter.update(20, farSpawn);

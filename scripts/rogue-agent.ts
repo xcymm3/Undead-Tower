@@ -1,5 +1,5 @@
 import { seededRandom } from '../src/game/geometry';
-import { RARITIES, UPGRADES, type UpgradeId } from '../src/game/upgrades';
+import { RARITIES, UPGRADES, type ChoiceQualities, type UpgradeId } from '../src/game/upgrades';
 import type { WeaponId } from '../src/game/weapons';
 
 export const PROFILES = {
@@ -22,11 +22,11 @@ const PRIORITY: Partial<Record<UpgradeId, number>> = {
   reload: 8,
 };
 const priority = (id: UpgradeId) => PRIORITY[id] ?? ('weapon' in UPGRADES[id] ? 6 : 9);
-export function chooseAgentUpgrade(choices: readonly UpgradeId[], strategy: Strategy, random: () => number, weapon?: WeaponId): UpgradeId | null {
+export function chooseAgentUpgrade(choices: readonly UpgradeId[], strategy: Strategy, random: () => number, weapon?: WeaponId, qualities: ChoiceQualities = {}): UpgradeId | null {
   if (!choices.length) return null;
   if (strategy === 'random') return choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))];
   const expertPriority = (id: UpgradeId) => ('weapon' in UPGRADES[id] && UPGRADES[id].weapon === weapon ? 0 : priority(id) + 2);
-  return [...choices].sort((a, b) => (strategy === 'rarity' ? RARITIES[UPGRADES[a].rarity].weight - RARITIES[UPGRADES[b].rarity].weight : 0) || (strategy === 'expert' ? expertPriority(a) - expertPriority(b) : priority(a) - priority(b)) || a.localeCompare(b))[0];
+  return [...choices].sort((a, b) => (strategy === 'rarity' ? RARITIES[qualities[a] ?? 'common'].weight - RARITIES[qualities[b] ?? 'common'].weight : 0) || (strategy === 'expert' ? expertPriority(a) - expertPriority(b) : priority(a) - priority(b)) || a.localeCompare(b))[0];
 }
 export interface AgentTarget { id: number; eta: number; distance: number; }
 export interface AgentObservation {

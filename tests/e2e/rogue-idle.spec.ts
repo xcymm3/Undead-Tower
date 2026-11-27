@@ -7,10 +7,9 @@ test('标题和暂停按需绘制，后台停止绘制且不增加成绩或技�
   await expect.poll(async () => (await snapshot()).weaponAnimation.loaded).toBe(true);
   await page.waitForTimeout(300); const title = await snapshot();
   await page.waitForTimeout(500); expect((await snapshot()).renderCount).toBe(title.renderCount);
-  await page.getByRole('button', { name: '正式模式' }).click();
   await page.getByRole('button', { name: '开始坚守' }).click();
   await expect.poll(async () => (await snapshot()).phase).toBe('playing');
-  await page.getByTestId('game-canvas').dispatchEvent('pointerdown', { button: 2 });
+  await page.getByTestId('game-canvas').dispatchEvent('pointerdown', { pointerType: 'mouse', button: 2 });
   await page.keyboard.press('Escape'); await page.waitForTimeout(150);
   const paused = await snapshot(); await page.waitForTimeout(500);
   const afterPause = await snapshot();

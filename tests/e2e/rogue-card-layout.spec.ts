@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 
 test('长说明和双指标预览在三视口完整换行', async ({ page }, info) => {
   await page.goto('/');
-  await page.getByRole('button', { name: '正式模式' }).click();
   await page.getByRole('button', { name: '开始坚守' }).click();
   await page.keyboard.press('Escape');
   // Production component fixture on a paused scene; never writes game progression.
@@ -15,12 +14,12 @@ test('长说明和双指标预览在三视口完整换行', async ({ page }, inf
     const host = document.createElement('div'); host.style.cssText = 'position:fixed;inset:0;z-index:100'; document.body.appendChild(host);
     const root = createRoot(host), state = window.__undeadTower!.snapshot().rogue!;
     window.__cardFixture = weapon => {
-      const choices = { revolver: ['revolver_deadeye', 'damage', 'revolver_cylinder'], shotgun: ['shotgun_impact', 'damage', 'shotgun_choke'], sniper: ['sniper_pierce', 'damage', 'sniper_caliber'] }[weapon] as import('../../src/game/rogue').UpgradeId[];
+      const choices = { revolver: ['revolver_deadeye', 'damage', 'revolver_cylinder'], sniper: ['sniper_pierce', 'damage', 'sniper_caliber'] }[weapon] as import('../../src/game/rogue').UpgradeId[];
       const levels = freshLevels(); for (const id of choices) levels[id] = 2;
       root.render(React.createElement(UpgradePanel, { key: weapon, state: { ...state, weapon, choices, levels, stats: weaponStats(weapon, levels) }, onConfirm: () => {} }));
     };
   });
-  for (const weapon of ['revolver', 'shotgun', 'sniper'] as const) {
+  for (const weapon of ['revolver', 'sniper'] as const) {
     await page.evaluate(weapon => window.__cardFixture(weapon), weapon);
     await expect(page.locator('.upgrade-card')).toHaveCount(3);
     await page.waitForTimeout(220);
@@ -35,4 +34,4 @@ test('长说明和双指标预览在三视口完整换行', async ({ page }, inf
     }
   }
 });
-declare global { interface Window { __cardFixture: (weapon: 'revolver' | 'shotgun' | 'sniper') => void; } }
+declare global { interface Window { __cardFixture: (weapon: 'revolver' | 'sniper') => void; } }

@@ -18,8 +18,6 @@ const paths: Record<UpgradeId, string> = {
   pistol_partner: 'M5 14h16v8h-6v17H8V22H5zM47 14H31v8h6v17h7V22h3zM23 26h6M26 22v8',
   revolver_cylinder: 'M26 7l16 9v20l-16 9-16-9V16zM21 15h10v7H21zM16 28h7v8h-7zM29 28h7v8h-7z',
   revolver_deadeye: 'M6 19v-9h9M37 10h9v9M46 33v9h-9M15 42H6v-9M28 14L18 28h9l-3 11 12-17h-9z',
-  shotgun_choke: 'M8 18h19l9 5v6l-9 5H8zM27 18v16M40 15h4M42 25h5M40 35h4M11 23h12M11 29h12',
-  shotgun_impact: 'M7 16l10 10L7 36M19 12l14 14-14 14M33 7l13 19-13 19M8 26h16',
   sniper_caliber: 'M7 23h27l11 3-11 3H7zM12 18h21v16H12zM17 12h11M22 8v10M6 38h29',
   sniper_pierce: 'M10 12h6v28h-6M23 12h6v28h-6M36 12h6v28h-6M5 26h42l-6-6M47 26l-6 6',
 };

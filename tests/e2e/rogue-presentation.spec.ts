@@ -5,12 +5,11 @@ test('实际清波图案、三视口、淡出单次确认和持续构筑详情',
   test.setTimeout(120000);
   await page.addInitScript(() => localStorage.setItem('undead-tower.audio.v1', JSON.stringify({ enabled: false, volume: 0 })));
   await page.goto('/');
-  await page.getByRole('button', { name: '正式模式' }).click();
   await page.getByRole('button', { name: '选择半自动手枪', exact: true }).click();
   await page.getByRole('button', { name: '开始坚守' }).click();
   await expect.poll(() => page.evaluate(() => window.__undeadTower!.snapshot().phase)).toBe('playing');
-  await page.getByTestId('game-canvas').dispatchEvent('pointerdown', { button: 2 });
-  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { button: 2 })));
+  await page.getByTestId('game-canvas').dispatchEvent('pointerdown', { pointerType: 'mouse', button: 2 });
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', button: 2 })));
   await clearWave(page);
   const before = await page.evaluate(() => window.__undeadTower!.snapshot());
   expect(before.rogue!.skill.cooldownRemaining).toBeGreaterThan(0);

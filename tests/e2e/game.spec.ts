@@ -38,16 +38,16 @@ test('首屏加载、真实开火、枪口火光和装填', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
-test('视角小幅阻尼跟随、不会累积转身，枪管与瞄准点一致', async ({ page }) => {
+test('移动鼠标时视角固定，枪管与瞄准点一致', async ({ page }) => {
   await start(page);
   await page.mouse.move(1250, 140);
-  await expect.poll(async () => Math.abs((await snapshot(page)).yaw)).toBeGreaterThan(0.025);
+  await expect.poll(async () => Math.abs((await snapshot(page)).yaw)).toBe(0);
   for (const [x, y] of [[1350, 250], [80, 650], [1320, 700], [240, 80], [720, 450]]) {
     await page.mouse.move(x, y);
     await page.waitForTimeout(140);
     const s = await snapshot(page);
-    expect(Math.abs(s.yaw)).toBeLessThanOrEqual(4 * Math.PI / 180 + 1e-8);
-    expect(Math.abs(s.pitch)).toBeLessThanOrEqual(2.5 * Math.PI / 180 + 1e-8);
+    expect(Math.abs(s.yaw)).toBe(0);
+    expect(Math.abs(s.pitch)).toBe(0);
     const direction = s.aimPoint.map((v, i) => v - s.muzzle[i]);
     const length = Math.hypot(...direction);
     expect(direction.reduce((sum, v, i) => sum + v / length * s.barrelDirection[i], 0)).toBeCloseTo(1, 7);
@@ -56,12 +56,6 @@ test('视角小幅阻尼跟随、不会累积转身，枪管与瞄准点一致',
 
 test('瞄准人形靶头部可命中，倒下后自动复位', async ({ page }) => {
   await start(page);
-  // 镜头在缓慢跟随，迭代屏幕投影直至鼠标与当前头部位置收敛。
-  for (let i = 0; i < 8; i++) {
-    const target = (await snapshot(page)).targets[1];
-    await page.mouse.move(target.head.x, target.head.y);
-    await page.waitForTimeout(120);
-  }
   const head = (await snapshot(page)).targets[1].head;
   // 在页面渲染循环内采样短效，避免 CPU 忙时跨进程轮询错过 0.65 秒血滴窗口。
   const bloodBecameVisible = page.evaluate(async () => {

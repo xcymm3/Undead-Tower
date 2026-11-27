@@ -14,7 +14,7 @@ async function freezeAt(page: Page, progress: number) {
   }, progress);
 }
 
-test('六种悬浮枪械数字键切换、独立弹量、换弹动画与暂停协调', async ({ page }) => {
+test('五种悬浮枪械数字键切换、独立弹量、换弹动画与暂停协调', async ({ page }) => {
   test.setTimeout(90000);
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.goto('/'); await page.getByRole('button', { name: '进入哨站' }).click();
@@ -65,13 +65,13 @@ test('半自动不连发，换弹排队切枪、快速改选与切枪暂停不�
   await page.keyboard.press('r');
   await page.evaluate(async () => {
     while (!window.__undeadTower!.snapshot().reloading) await new Promise(requestAnimationFrame);
-    for (const code of ['Digit2', 'Digit4', 'Digit6']) window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+    for (const code of ['Digit2', 'Digit4', 'Digit5']) window.dispatchEvent(new KeyboardEvent('keydown', { code }));
   });
   await freezeAt(page, 0.4);
   const queued = await snapshot(page);
-  expect(queued.weaponIndex).toBe(2); expect(queued.requestedWeapon).toBe(5); expect(queued.switching).toBe(false);
+  expect(queued.weaponIndex).toBe(2); expect(queued.requestedWeapon).toBe(4); expect(queued.switching).toBe(false);
   await page.keyboard.press('Escape');
-  await expect.poll(async () => { const s = await snapshot(page); return s.weaponIndex === 5 && !s.switching; }).toBe(true);
+  await expect.poll(async () => { const s = await snapshot(page); return s.weaponIndex === 4 && !s.switching; }).toBe(true);
   expect((await snapshot(page)).inventory[2]).toBe(12);
   await page.mouse.wheel(0, -300);
   await page.evaluate(async () => {

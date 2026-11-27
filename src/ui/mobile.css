@@ -1,0 +1,297 @@
+/* Mobile HUD uses the same unscaled canvas bounds as aiming. */
+.game-shell[data-platform="mobile"] {
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  container-type: size;
+  --edge-left: max(12px, env(safe-area-inset-left));
+  --edge-right: max(12px, env(safe-area-inset-right));
+  --edge-bottom: max(10px, env(safe-area-inset-bottom));
+  --host-band: max(120px, env(safe-area-inset-top));
+  --panel-y: var(--host-band);
+}
+[data-platform="mobile"] button, [data-platform="mobile"] select {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+[data-platform="mobile"] .topbar {
+  top: var(--host-band);
+  padding: 0 var(--edge-right);
+  justify-content: flex-end;
+}
+[data-platform="mobile"] .top-actions { gap: 4px; }
+[data-platform="mobile"] :is(.brand,.compass,.build-label,.sound-button,.intro-foot,.intro-controls),
+[data-platform="mobile"] .hud > :is(.objective,.survival-clock,.horde-status,.proximity,.skill-hud,.build-inventory,.station,.ammo-panel,.weapon-slots,.play-footer,.reload-progress) {
+  display: none;
+}
+[data-platform="mobile"] .top-actions button[title="切换全屏"] { display: none; }
+[data-platform="mobile"]:is(.phase-upgrade,.phase-paused,.phase-failed,.phase-breaching) .topbar { display: none; }
+[data-platform="mobile"] .touch-status {
+  position: absolute;
+  top: var(--host-band);
+  left: var(--edge-left);
+  max-width: calc(100% - 125px);
+  padding: 7px 9px;
+  color: var(--color-ink);
+  background: var(--color-overlay);
+  font-size: 1rem;
+}
+.touch-actions {
+  position: absolute;
+  inset: auto var(--edge-right) var(--edge-bottom) var(--edge-left);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+.touch-actions :is(button,select) {
+  pointer-events: auto;
+  max-width: 48%;
+  padding: 7px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+  background: var(--color-panel-raised);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.125rem;
+}
+.touch-actions strong,.touch-actions small { display: block; }
+.touch-actions small { color: var(--color-accent); font-size: 1rem; }
+.touch-actions button:disabled { opacity: .8; }
+.touch-instructions { color: var(--color-accent); line-height: 1.5; font-size: 1rem; margin-top: 10px; }
+[data-platform="mobile"] .mode-menu,
+[data-platform="mobile"] :is(.result-screen,.upgrade-screen,.pause-screen) {
+  padding: 0 var(--edge-right) var(--edge-bottom) var(--edge-left);
+  top: var(--panel-y);
+  bottom: 0;
+  height: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  align-items: start;
+}
+[data-platform="mobile"] .mode-menu .intro-copy {
+  position: static;
+  margin: 8px auto 12px;
+  padding-right: 62px;
+  width: min(100%, 460px);
+  transform: none;
+}
+[data-platform="mobile"] .intro-copy :is(.field-tag,.intro-line,.intro-description) { display: none; }
+[data-platform="mobile"] .mode-menu h1 { font-size: 35px; line-height: 1; }
+[data-platform="mobile"] .mode-menu h1 br { display: none; }
+[data-platform="mobile"] .mode-menu h1 span { margin-left: 6px; }
+[data-platform="mobile"] .deployment-panel {
+  position: static;
+  width: min(100%, 460px);
+  margin: 0 auto;
+  transform: none;
+  padding: 16px;
+}
+[data-platform="mobile"] .deployment-panel :is(.mode-options,.deployment-detail,.start-button) { margin-top: 8px; }
+[data-platform="mobile"] .deployment-detail { padding-top: 4px; min-height: 0; }
+[data-platform="mobile"] .deployment-panel .rogue-weapons { grid-template-columns: repeat(2,minmax(0,1fr)); }
+[data-platform="mobile"] .weapon-loading { position: static; margin: 10px auto; text-align: center; }
+[data-platform="mobile"] .settings-dialog {
+  inset: var(--panel-y) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  margin: auto;
+  max-height: calc(100% - var(--panel-y) - var(--edge-bottom));
+  max-width: calc(100% - var(--edge-left) - var(--edge-right));
+  overflow: auto;
+  padding: 18px;
+}
+[data-platform="mobile"] .settings-dialog select { max-width: 100%; }
+[data-platform="mobile"] .pause-content { margin: auto; padding: 12px; }
+[data-platform="mobile"] .pause-content > svg { display: none; }
+[data-platform="mobile"] .wave-countdown { top: calc(var(--host-band) + 47px); }
+[data-platform="mobile"] .hit-feedback { bottom: calc(var(--edge-bottom) + 58px); top: auto; }
+[data-platform="mobile"] .result-panel,[data-platform="mobile"] .upgrade-panel { margin: auto; min-width: 0; }
+[data-platform="mobile"] .viewport canvas { -webkit-touch-callout: none; user-select: none; }
+/* Reserve only the host's floating controls. Captured drags may cross these areas. */
+[data-platform="mobile"] .touch-hud::before,
+[data-platform="mobile"] .touch-hud::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+[data-platform="mobile"] .touch-hud::before { left: 0; width: 100%; height: var(--host-band); }
+@container (orientation: landscape) {
+  [data-platform="mobile"] .viewport {
+    --host-band: max(96px, env(safe-area-inset-top));
+    --panel-y: var(--host-band);
+  }
+  [data-platform="mobile"] .topbar {
+    top: max(4px, env(safe-area-inset-top));
+    left: 96px;
+    right: 240px;
+    padding: 0;
+    justify-content: center;
+  }
+  [data-platform="mobile"] .touch-hud::before { width: 96px; }
+  [data-platform="mobile"] .touch-hud::after { right: 0; width: 240px; height: var(--host-band); }
+  [data-platform="mobile"] .touch-status { top: var(--host-band); }
+  [data-platform="mobile"] .wave-countdown { top: 50px; max-width: calc(100% - 350px); }
+  [data-platform="mobile"] .mode-menu .intro-copy { display: none; }
+  [data-platform="mobile"] .deployment-panel { margin-bottom: 4px; }
+  [data-platform="mobile"] .pause-screen { display: block; }
+}
+@container (orientation: landscape) and (max-width: 460px) {
+  [data-platform="mobile"] .topbar { top: var(--host-band); left: auto; right: var(--edge-right); }
+  [data-platform="mobile"] .wave-countdown { top: calc(var(--host-band) + 44px); max-width: 90%; }
+}
+
+@container (orientation: landscape) and (min-width: 600px) {
+  [data-platform="mobile"] .deployment-panel {
+    width: min(100%, 680px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 8px 20px;
+    grid-template-areas: "title hint" "modes detail" "rank start";
+    align-items: start;
+  }
+  [data-platform="mobile"] .deployment-panel > .label { display: none; }
+  [data-platform="mobile"] .deployment-panel > h2 { grid-area: title; margin: 0; }
+  [data-platform="mobile"] .deployment-panel .mode-options { grid-area: modes; margin: 0; }
+  [data-platform="mobile"] .touch-instructions { grid-area: hint; margin: 0; }
+  [data-platform="mobile"] .deployment-detail { grid-area: detail; margin: 0; }
+  [data-platform="mobile"] .deployment-panel .start-button { grid-area: start; margin: 0; min-height: 48px; }
+  [data-platform="mobile"] .deployment-panel .leaderboard-link { grid-area: rank; margin: 0; }
+}
+
+
+[data-platform="mobile"] .deployment-panel .mode-option { font-size: 1.125rem; padding-inline: .35rem; }
+[data-platform="mobile"] .mode-menu h1 { font-size: 2.25rem; }
+[data-platform="mobile"] .pause-screen { display: grid; align-content: safe center; justify-items: center; }
+[data-platform="mobile"] .pause-content { margin: 0; }
+@container (orientation: landscape) and (min-width: 600px) {
+  [data-platform="mobile"] .deployment-panel .mode-options { display: grid; }
+}
+
+/* Keep the primary action in view; only the loadout and card lists scroll. */
+[data-platform="mobile"] .armory-screen .armory {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: var(--host-band) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  gap: 8px;
+}
+[data-platform="mobile"] .armory-header { min-height: 44px; padding-right: 52px; align-items: center; gap: 4px 14px; }
+[data-platform="mobile"] .armory-content {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  align-content: start; padding: 4px 2px 8px;
+}
+[data-platform="mobile"] .armory-showcase::before { inset-inline: 0; }
+[data-platform="mobile"] .armory-list button { min-height: 46px; }
+[data-platform="mobile"] .armory-footer { padding-top: 5px; gap: 4px 12px; }
+[data-platform="mobile"] .armory-controls { font-size: 15px; }
+[data-platform="mobile"] .armory-footer .armory-start { min-height: 48px; }
+[data-platform="mobile"] .upgrade-screen {
+  display: block;
+  overflow: hidden;
+}
+[data-platform="mobile"] .upgrade-panel {
+  width: min(100%, 54rem);
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 4px 0;
+}
+[data-platform="mobile"] .upgrade-panel h2 { font-size: clamp(21px, 3.8cqw, 28px); margin: 0; line-height: 1.25; }
+[data-platform="mobile"] .upgrade-scroll { min-height: 0; display: block; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+[data-platform="mobile"] .upgrade-cards { margin: 0; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+[data-platform="mobile"] .upgrade-card { min-height: 0; gap: 4px; padding: 8px 12px; }
+[data-platform="mobile"] .upgrade-card .card-title { margin: 0; gap: 8px; }
+[data-platform="mobile"] .upgrade-card h3 { font-size: clamp(18px, 3.8cqw, 22px); margin: 0; line-height: 1.2; }
+[data-platform="mobile"] .upgrade-card .card-index small { font-size: 14px; line-height: 1.25; }
+[data-platform="mobile"] .upgrade-card .upgrade-icon { width: 24px; height: 24px; }
+[data-platform="mobile"] .upgrade-card strong { margin: 0; padding-top: 4px; font-size: 16px; line-height: 1.35; }
+[data-platform="mobile"] .upgrade-panel > .start-button { min-height: 46px; width: 100%; margin: 0; padding: 8px 16px; }
+[data-platform="mobile"] .touch-aim-hint {
+  position: absolute; left: var(--edge-left); bottom: calc(var(--edge-bottom) + 15px);
+  font-size: 14px; color: var(--color-ink); opacity: .72; pointer-events: none;
+}
+[data-platform="mobile"] .touch-actions {
+  left: auto; width: min(calc(50% - var(--edge-right)), 184px);
+  display: grid; grid-template-columns: minmax(0, 1fr) 64px;
+  grid-template-areas: "skill skill" "reload fire";
+  align-items: end; gap: 6px;
+}
+[data-platform="mobile"] .touch-actions button { min-height: 48px; max-width: none; padding: 4px; font-size: 16px; line-height: 1.25; }
+[data-platform="mobile"] .touch-actions small { font-size: 14px; font-variant-numeric: tabular-nums; }
+[data-platform="mobile"] .touch-skill { grid-area: skill; justify-self: end; min-width: 100px; }
+[data-platform="mobile"] .touch-reload { grid-area: reload; }
+[data-platform="mobile"] .touch-actions .touch-fire {
+  grid-area: fire; width: 64px; height: 64px; padding: 0;
+  border: 2px solid var(--color-accent); border-radius: 50%;
+  color: var(--color-accent); touch-action: none; user-select: none; -webkit-touch-callout: none;
+}
+[data-platform="mobile"] .touch-fire:active { background: var(--color-accent); color: var(--color-accent-ink); }
+@container (orientation: portrait) {
+  [data-platform="mobile"] .upgrade-screen {
+    display: grid; grid-template-rows: minmax(0, 1fr); align-items: safe center;
+  }
+  [data-platform="mobile"] .upgrade-panel {
+    max-width: 34rem; height: auto; max-height: 100%; margin: 0 auto;
+  }
+  [data-platform="mobile"] .upgrade-card { padding-block: 6px; gap: 2px; }
+  [data-platform="mobile"] .upgrade-card strong { padding-top: 3px; }
+  [data-platform="mobile"] .armory-content { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  [data-platform="mobile"] .armory-content > * { flex: none; }
+  [data-platform="mobile"] .armory-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-platform="mobile"] .armory-art { height: clamp(90px, 17cqh, 170px); }
+}
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-screen .armory { padding-top: max(4px, env(safe-area-inset-top)); }
+  [data-platform="mobile"] .armory-header {
+    margin-left: 96px; margin-right: 240px; padding-right: 52px; min-height: 44px;
+    display: flex; flex-wrap: nowrap;
+  }
+  [data-platform="mobile"] .armory-header h1 { font-size: 24px; }
+  [data-platform="mobile"] .armory-location { display: none; }
+  [data-platform="mobile"].phase-ready .topbar { justify-content: flex-end; right: max(240px, var(--edge-right)); }
+  [data-platform="mobile"] .armory-content {
+    margin-top: max(0px, calc(96px - 52px - env(safe-area-inset-top)));
+    display: grid; grid-template-columns: minmax(155px, 30%) minmax(0, 1fr);
+    gap: 14px; align-items: start;
+  }
+  [data-platform="mobile"] .armory-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-platform="mobile"] .armory-list img { display: none; }
+  [data-platform="mobile"] .armory-list button { justify-content: center; padding: 3px; font-size: 16px; }
+  [data-platform="mobile"] .armory-heading h2 { font-size: 24px; }
+  [data-platform="mobile"] .armory-showcase { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  [data-platform="mobile"] .armory-art { grid-area: 1 / 2 / 3 / 3; height: 80px; }
+  [data-platform="mobile"] .armory-specs { flex-wrap: wrap; gap: 4px 8px; }
+  [data-platform="mobile"] .armory-skill { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; }
+  [data-platform="mobile"] .armory-footer { flex-wrap: nowrap; }
+  [data-platform="mobile"] .armory-controls { order: 0; flex-basis: auto; }
+  [data-platform="mobile"] .upgrade-screen { top: max(4px, env(safe-area-inset-top)); }
+  [data-platform="mobile"] .upgrade-panel h2 { margin-inline: 96px 240px; text-align: center; min-height: 40px; display: grid; align-content: center; }
+  [data-platform="mobile"] .upgrade-scroll { margin-top: max(0px, calc(96px - 44px - env(safe-area-inset-top))); }
+}
+
+@container (orientation: landscape) and (min-width: 500px) {
+  [data-platform="mobile"] .upgrade-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-platform="mobile"] .upgrade-card { justify-content: start; gap: 7px; padding: 9px; }
+  [data-platform="mobile"] .upgrade-card strong { margin-top: auto; }
+}
+@container (orientation: landscape) and (max-width: 499px) {
+  [data-platform="mobile"] .upgrade-screen { top: var(--host-band); }
+  [data-platform="mobile"] .upgrade-panel h2 { margin: 0; min-height: 0; text-align: left; }
+  [data-platform="mobile"] .upgrade-scroll { margin: 0; }
+}
+
+/* Short phones put the action below the title, inside the gap between host controls. */
+@container (orientation: landscape) and (min-width: 500px) and (max-height: 350px) {
+  [data-platform="mobile"] .upgrade-panel { grid-template-rows: 40px minmax(0, 1fr); }
+  [data-platform="mobile"] .upgrade-panel > .start-button {
+    position: absolute; inset: 44px 240px auto 96px; width: auto; min-height: 44px;
+    font-size: 18px; justify-content: center;
+  }
+  [data-platform="mobile"] .upgrade-card { gap: 3px; padding: 6px; }
+  [data-platform="mobile"] .upgrade-card .card-title { gap: 4px; }
+  [data-platform="mobile"] .upgrade-card strong { padding-top: 3px; }
+}

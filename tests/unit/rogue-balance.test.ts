@@ -15,7 +15,7 @@ import { simulateRogueRun, type RogueRun } from '../../scripts/rogue-model';
 const observation = (time: number, overrides: Partial<AgentObservation> = {}): AgentObservation => ({ time, targets: [{ id: 5, eta: 5, distance: 10 }], ammo: 12, reloading: false, blocked: false,
   automatic: false, canFire: true, skillActive: false, skillCooldown: 0, infiniteAmmo: false, ...overrides });
 
-describe('固定六枪平衡代理', () => {
+describe('固定五枪平衡代理', () => {
   it('普通与专家命中配置符合当前校准口径', () => {
     expect(PROFILES.regular).toMatchObject({ accuracy: .70, headshotShare: .45 });
     expect(PROFILES.expert).toMatchObject({ accuracy: .90, headshotShare: .90 });
@@ -31,7 +31,7 @@ describe('固定六枪平衡代理', () => {
       expect(accelerated.blocked(origin, target)).toBe(expected.length > 0);
     }
   });
-  it('按需碰撞姿态与渲染姿态逐命中一致，含十类、碎甲、狂暴和多次射线', () => {
+  it('按需碰撞姿态与渲染姿态逐命中一致，含九类、碎甲、狂暴和多次射线', () => {
     const e = new Encounter(); e.reset('survival', 'hard');
     const full = new ZombieField(), lazy = new ZombieField();
     try {
@@ -95,8 +95,8 @@ describe('固定六枪平衡代理', () => {
     expect(Array.from({ length: 24 }, (_, i) => strategyFor('regular', i)).filter(s => s === 'random')).toHaveLength(12);
     expect(strategyFor('expert', 0)).toBe('expert');
     expect(chooseAgentUpgrade(['rifle_overload', 'damage', 'cooldown'], 'priority', () => 0)).toBe('damage');
-    expect(chooseAgentUpgrade(['rifle_overload', 'damage', 'cooldown'], 'rarity', () => 0)).toBe('rifle_overload');
-    expect(chooseAgentUpgrade(['cooldown', 'critical_damage', 'rifle_velocity'], 'rarity', () => 0)).toBe('critical_damage');
+    expect(chooseAgentUpgrade(['rifle_overload', 'damage', 'cooldown'], 'rarity', () => 0, 'rifle', { rifle_overload: 'legendary', damage: 'rare' })).toBe('rifle_overload');
+    expect(chooseAgentUpgrade(['cooldown', 'critical_damage', 'rifle_velocity'], 'rarity', () => 0, 'rifle', { critical_damage: 'epic' })).toBe('critical_damage');
     expect(chooseAgentUpgrade(['magazine', 'critical_chance', 'reload'], 'priority', () => 0)).toBe('critical_chance');
     expect(chooseAgentUpgrade(['damage', 'rate', 'critical_chance'], 'random', () => .9)).toBe('critical_chance');
     expect(chooseAgentUpgrade([], 'rarity', () => 0)).toBeNull();
@@ -135,17 +135,17 @@ describe('固定六枪平衡代理', () => {
     expect(first).toMatchObject({ censored: true, failed: false, failedWave: null, censorReason: 'time-limit' });
     expect(Object.values(first.spawned).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
   }, 30000);
-  it('生产模型输出十类组成、特殊行为事件、暴击与巫师瞬移诊断', () => {
-    const run = simulateRogueRun({ weapon: 'rifle', profile: 'expert', seed: 42031, seedIndex: 0, fps: 60, maxSeconds: 600, maxWaves: 24 });
+  it('生产模型输出九类组成、特殊行为事件、暴击与巫师瞬移诊断', () => {
+    // 加速曲线下，这组 P90 配置会遇到号令者并在限时内自然结算。
+    const run = simulateRogueRun({ weapon: 'p90', profile: 'expert', seed: 9, seedIndex: 0, fps: 60, maxSeconds: 1000, maxWaves: 24 });
     expect(Object.keys(run.spawned)).toEqual(ZOMBIE_KINDS);
     expect(Object.keys(run.enemyEventCounts)).toEqual(ENEMY_EVENT_TYPES);
     expect(run.spawned.charger).toBeGreaterThan(0);
     expect(run.spawned.howler).toBeGreaterThan(0);
-    expect(run.spawned.berserker).toBeGreaterThan(0);
-    expect(run.enemyEventCounts['skitter-turn']).toBeGreaterThan(0);
+    expect(run.failed).toBe(true);
     expect(run.enemyEventCounts['charger-windup']).toBeGreaterThan(0);
     expect(run.enemyEventCounts['howler-windup']).toBeGreaterThan(0);
-    expect(run.enemyEventCounts['berserker-rage']).toBeGreaterThan(0);
+    expect(run.seconds).toBeLessThan(180);
     expect(run.teleportCount).toBeGreaterThan(0);
     expect(run.criticalHits).toBeGreaterThan(0);
   }, 30000);

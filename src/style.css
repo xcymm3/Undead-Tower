@@ -19,6 +19,9 @@ kbd { font: inherit; font-size: var(--text-xs); min-width: 20px; padding: 3px 5p
 .viewport { position: absolute; inset: 0; --aim-x: 50%; --aim-y: 50%; }
 .viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 .phase-playing .viewport canvas { cursor: none; }
+/* The Craft capture root spans the canvas; only interactive overlays receive pointer input. */
+#ui-root > :is(.intro, .pause-screen, .upgrade-screen, .result-screen, .settings-dialog, .error-notice) { pointer-events: auto; }
+#ui-root button, #ui-root select, #ui-root input { pointer-events: auto; }
 .pixelated canvas { image-rendering: pixelated; }
 .vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, var(--color-vignette), var(--color-clear) 20%, var(--color-clear) 70%, var(--color-vignette)), radial-gradient(ellipse at center, var(--color-clear) 40%, var(--color-vignette)); }
 .topbar { position: absolute; top: 0; left: 0; right: 0; padding: 28px 36px; display: flex; align-items: center; justify-content: space-between; z-index: 4; pointer-events: none; }
@@ -333,3 +336,41 @@ h1 b { color: var(--color-accent); font-weight: inherit; }
 .breach-culprit strong { display: block; margin: 9px 0; color: var(--color-ink); font-size: 24px; letter-spacing: 3px; }
 .breach-culprit small { color: var(--color-muted); font-size: 11px; }
 @keyframes breach-impact { from { box-shadow: inset 0 0 180px var(--color-danger); } to { box-shadow: inset 0 0 0 var(--color-clear); } }
+
+
+/* Give menu actions and in-game readings the same type hierarchy. */
+.game-shell .start-button { font-size: 1.375rem; line-height: 1.3; font-weight: 600; }
+.game-shell .text-button, .deployment-panel .leaderboard-link { font-size: 1.125rem; }
+.topbar { justify-content: flex-end; }
+.mode-menu h1 { font-size: clamp(3.5rem, 6.8vw, 7rem); line-height: 1.1; letter-spacing: .02em; }
+.mode-menu h1, .pause-content h2, .upgrade-panel h2, .card-title h3 { text-wrap: balance; }
+.mode-menu .deployment-panel h2, .settings-dialog h2 { font-size: 1.75rem; line-height: 1.25; margin: 0; }
+.deployment-panel .mode-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.deployment-panel .mode-option { padding: 12px 8px; justify-content: center; gap: 7px; font-size: 1.25rem; line-height: 1.3; }
+.deployment-panel .mode-option small { margin-top: 3px; font-size: 1rem; }
+.deployment-panel .touch-instructions, .deployment-panel .practice-note, .deployment-detail .deployment-skill { font-size: 1rem; line-height: 1.5; }
+.deployment-panel .deployment-detail { min-height: 0; }
+.deployment-panel .leaderboard-link { justify-content: center; min-height: 44px; padding: 8px 0 0; }
+@media (min-width: 901px) {
+  [data-platform="pc"] .mode-menu { display: flex; align-items: flex-start; overflow: auto; padding: 84px 6% 24px; gap: 4%; }
+  [data-platform="pc"] .mode-menu .intro-copy { position: static; flex: 1; margin: auto 0; }
+  [data-platform="pc"] .deployment-panel { position: static; transform: none; margin: auto 0; width: clamp(350px,38vw,520px); }
+}
+.pause-content { display: grid; width: min(100%, 22rem); gap: .5rem; padding: 1rem; }
+.pause-content h2 { margin: 0 0 1rem; font-size: clamp(2rem,4vw,3rem); line-height: 1.2; letter-spacing: .04em; }
+.pause-content .start-button, .pause-content .text-button { width: 100%; min-height: 48px; padding: 12px; margin: 0; text-align: center; justify-content: center; }
+.pause-content .text-button { background: var(--color-panel); border: 1px solid var(--color-rule); color: var(--color-ink); }
+.game-shell .objective-score { flex-wrap: wrap; gap: .6rem; border: 0; padding: 0; margin: 0; }
+.objective-score span, .horde-status p, .survival-clock small, .weapon-label span,
+.game-shell .reload-hint, .game-shell .proximity { font-size: 1rem; }
+.objective-score b { font-size: 1.25rem; }
+.game-shell .settings-intro, .settings-dialog label, .leaderboard-filter select,
+.result-summary > p, .result-stats span, .board-footnote, .empty-leaderboard p { font-size: 1rem; line-height: 1.5; }
+.game-shell .leaderboard-table :is(th, td), .game-shell .board-heading span { font-size: .9375rem; letter-spacing: normal; }
+.leaderboard-scroll { overflow-x: auto; }
+
+[data-platform="pc"] .weapon-slots { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); width: min(36rem,calc(100% - 48px)); bottom: 20px; }
+.weapon-slots button { width: 100%; grid-template-columns: auto minmax(0,1fr); }
+.weapon-slots :is(kbd,small), .weapon-slots p { font-size: .8125rem; }
+.weapon-slots span { font-size: .9375rem; white-space: normal; line-height: 1.2; }
+.weapon-slots p { bottom: -18px; }

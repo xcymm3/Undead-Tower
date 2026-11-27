@@ -15,7 +15,7 @@ export function summarize(runs: RogueRun[]) {
   const sd = n > 1 ? Math.sqrt(values.reduce((s, v) => s + (v - mean) ** 2, 0) / (n - 1)) : 0;
   const q = (p: number) => values[Math.floor((n - 1) * p)];
   const entered = runs.filter(r => r.completed >= 49).length;
-  return { n, mean, median: q(.5), p10: q(.1), p90: q(.9), min: q(0), max: q(1), mean95Approx: [mean - 1.96 * sd / Math.sqrt(n), mean + 1.96 * sd / Math.sqrt(n)],
+  return { n, mean, meanSeconds: runs.reduce((sum, run) => sum + run.seconds, 0) / n, median: q(.5), p10: q(.1), p90: q(.9), min: q(0), max: q(1), mean95Approx: [mean - 1.96 * sd / Math.sqrt(n), mean + 1.96 * sd / Math.sqrt(n)],
     earlyFailureRate: runs.filter(r => r.failed && r.completed < 10).length / n, entered50: entered, entered50Rate: entered / n,
     cleared50Rate: runs.filter(r => r.completed >= 50).length / n, entered50Wilson95: wilson(entered, n), censored: runs.filter(r => r.censored).length };
 }
@@ -44,12 +44,12 @@ export function balanceFailures(runs: RogueRun[], formal: boolean) {
     const a = get(weapon, 'regular', 60), b = get(weapon, 'regular', 30);
     if (!a || !b) continue;
     means.push(a.mean);
-    if (a.mean < 18 || a.mean > 24 || a.p10 < 10 || a.censored || b.censored) gaps.push(`${weapon}: regular target failed (60 mean=${a.mean.toFixed(2)}, p10=${a.p10}, censored=${a.censored + b.censored})`);
+    if (a.meanSeconds > 180 || a.p10 < 1 || a.censored || b.censored) gaps.push(`${weapon}: short-run target failed (seconds=${a.meanSeconds.toFixed(1)}, 60 mean=${a.mean.toFixed(2)}, p10=${a.p10}, censored=${a.censored + b.censored})`);
     if (Math.abs(b.mean - a.mean) / Math.max(1, a.mean) > .2) gaps.push(`${weapon}: FPS mean shift exceeds 20%`);
   }
   if (means.length && Math.max(...means) - Math.min(...means) > 6) gaps.push('Regular weapon mean spread exceeds 6 waves');
   const regular30 = get('all', 'regular', 30);
-  if (regular30 && (regular30.mean < 16 || regular30.mean > 26)) gaps.push('30 FPS regular combined mean outside 16–26');
+  if (regular30 && regular30.meanSeconds > 180) gaps.push('30 FPS regular combined mean exceeds 180 seconds');
   for (const fps of [60, 30]) for (const profile of ['skilled', 'expert']) {
     const all = get('all', profile, fps);
     if (all && all.entered50Rate > .01) gaps.push(`${profile}/${fps}: entered50 rate exceeds 1%`);

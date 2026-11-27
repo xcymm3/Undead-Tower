@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ZOMBIE_TYPES, zombieScale } from '../../src/game/config';
 
-test('十类僵尸模型、命中、护甲脱落与巨人体型', async ({ page }) => {
+test('九类僵尸模型、命中、护甲脱落与巨人体型', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button',{name:'进入哨站'})).toBeEnabled();
   // 独立视觉夹具使用正式模块，原游戏停在静态标题页，不修改正式对局。
@@ -48,7 +48,7 @@ test('十类僵尸模型、命中、护甲脱落与巨人体型', async ({ page 
   for (const [id, kind] of Object.keys(ZOMBIE_TYPES).entries()) {
     await page.evaluate(id=>window.__enemyPortrait(id,false),id);
     await page.screenshot({path:test.info().outputPath(`enemy-${kind}-front.png`)});
-    if (['skitter','charger','howler','berserker'].includes(kind)) {
+    if (['charger','howler','berserker'].includes(kind)) {
       await page.evaluate(id=>window.__enemyPortrait(id,true),id);
       await page.screenshot({path:test.info().outputPath(`enemy-${kind}-back.png`)});
     }

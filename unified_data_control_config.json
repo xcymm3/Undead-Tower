@@ -1,0 +1,20 @@
+[
+  {
+    "schema": "game.background",
+    "enabled": true,
+    "title": "背景颜色",
+    "description": "",
+    "locator": {
+      "tab": "场景",
+      "group": "画面",
+      "priority": 0
+    },
+    "control": {
+      "type": "color",
+      "default": "#233955",
+      "alpha": false,
+      "origin": "#233955",
+      "value": "#233955"
+    }
+  }
+]

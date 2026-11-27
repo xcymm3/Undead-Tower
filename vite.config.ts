@@ -1,8 +1,5 @@
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { lightgame } from './runtime/lightgame/1.1.0/tooling/vite.mjs';
+import { gameConfig } from './scripts/skill-modules/export-config/vite.mjs';
 
-export default defineConfig({
-  plugins: [react()],
-  server: { watch: { ignored: ['**/.agent/**', '**/test-results/**', '**/playwright-report/**'] } },
-  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three/ }] } } } },
-});
+export default defineConfig({ base: './', plugins: [lightgame(), gameConfig()] });

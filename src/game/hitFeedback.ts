@@ -1,5 +1,5 @@
 export interface HitFeedback { head: boolean; killed: boolean; armorBroken: boolean; critical: boolean; }
-// Keep a real hit's head/critical pair: different pellets cannot invent a critical headshot.
+// Keep a real hit's head/critical pair: different hits cannot invent a critical headshot.
 export function strongestFeedback(previous: HitFeedback | null, next: HitFeedback): HitFeedback {
   const rank = (hit: HitFeedback) => (hit.critical ? 4 : 0) + (hit.head ? 2 : 0) + (hit.armorBroken ? 1 : 0);
   return !previous || rank(next) > rank(previous) ? next : previous;

@@ -20,8 +20,8 @@ for (const head of [false, true]) test(`真实${head ? '头部' : '身体'}碰�
   await page.evaluate(head => {
     const p = window.__undeadTower!.snapshot().targets[1], target = head ? p.head : p.chest;
     const canvas = document.querySelector('canvas')!;
-    canvas.dispatchEvent(new PointerEvent('pointerdown', { button: 0, clientX: target.x, clientY: target.y, bubbles: true }));
-    window.dispatchEvent(new PointerEvent('pointerup', { button: 0 }));
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX: target.x, clientY: target.y, bubbles: true }));
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'mouse', button: 0 }));
   }, head);
   await expect(page.locator('.hit-feedback')).toHaveAttribute('data-critical', 'true');
   await expect(page.locator('.hit-feedback')).toContainText(head ? '暴击爆头' : '暴击');
@@ -40,7 +40,6 @@ for (const head of [false, true]) test(`真实${head ? '头部' : '身体'}碰�
 test('暴击卡图案、准确预览、键盘选择与构筑在七视口可读', async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem('undead-tower.audio.v1', JSON.stringify({ enabled: false, volume: 0 })));
   await page.goto('/');
-  await page.getByRole('button', { name: '正式模式' }).click();
   await page.getByRole('button', { name: '开始坚守' }).click();
   await page.keyboard.press('Escape');
   await page.evaluate(async () => {

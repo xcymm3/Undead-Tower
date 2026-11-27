@@ -12,8 +12,8 @@ export const SPAWN_ZONES: readonly SpawnZone[] = [
   { id: 'checkpoint-passage', label: '检查站通道', center: { x: -7.2, z: -34 }, spread: { x: 0.3, z: 1.5 } },
   { id: 'checkpoint-yard', label: '检查站前空地', center: { x: -11, z: -19.5 }, spread: { x: 0.5, z: 0.7 } },
   { id: 'fence-path', label: '围栏通路', center: { x: 13.6, z: -28 }, spread: { x: 0.2, z: 2 } },
-  { id: 'west-woods', label: '左侧林地', side: -1 },
-  { id: 'east-woods', label: '右侧林地', side: 1 },
+  { id: 'west-woods', label: '西侧滨水广场', side: -1 },
+  { id: 'east-woods', label: '东侧滨水广场', side: 1 },
 ];
 
 export function spawnAtScreenEdge(camera: PerspectiveCamera, random: () => number = Math.random, side?: -1 | 1) {

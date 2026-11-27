@@ -6,11 +6,11 @@ import type { Navigation } from './navigation';
 
 export interface Position { x: number; z: number; }
 export interface SpawnPosition extends Position { spawnZone?: string; }
-export type EnemyEventType = 'skitter-turn' | 'charger-windup' | 'charger-charge' | 'charger-impact' | 'charger-interrupted' | 'howler-windup' | 'howler-command' | 'howler-interrupted' | 'command-ended' | 'berserker-rage';
+export type EnemyEventType = 'charger-windup' | 'charger-charge' | 'charger-impact' | 'charger-interrupted' | 'howler-windup' | 'howler-command' | 'howler-interrupted' | 'command-ended' | 'berserker-rage';
 export interface EnemyEvent { type: EnemyEventType; sourceId: number; targetIds: number[]; x: number; z: number; }
-export const ENEMY_EVENT_TYPES: EnemyEventType[] = ['skitter-turn', 'charger-windup', 'charger-charge', 'charger-impact', 'charger-interrupted', 'howler-windup', 'howler-command', 'howler-interrupted', 'command-ended', 'berserker-rage'];
+export const ENEMY_EVENT_TYPES: EnemyEventType[] = ['charger-windup', 'charger-charge', 'charger-impact', 'charger-interrupted', 'howler-windup', 'howler-command', 'howler-interrupted', 'command-ended', 'berserker-rage'];
 export const emptyEnemyEventCounts = () => Object.fromEntries(ENEMY_EVENT_TYPES.map(type => [type, 0])) as Record<EnemyEventType, number>;
-export interface Zombie extends SpawnPosition { id: number; kind: ZombieKind; health: number; maxHealth: number; armorHealth: number; downTime: number; bornAt: number; avoidance?: number; heading?: number; slowRemaining?: number; slowFraction?: number; motionAge?: number; enraged?: boolean; specialState?: 'ready' | 'windup' | 'charging' | 'staggered'; specialRemaining?: number; specialCooldown?: number; commandRemaining?: number; weaveDirection?: number; previousWeaveDirection?: number; skitterRecoveryRemaining?: number; }
+export interface Zombie extends SpawnPosition { id: number; kind: ZombieKind; health: number; maxHealth: number; armorHealth: number; teleportAt?: number; downTime: number; bornAt: number; avoidance?: number; heading?: number; slowRemaining?: number; slowFraction?: number; enraged?: boolean; specialState?: 'ready' | 'windup' | 'charging' | 'staggered'; specialRemaining?: number; specialCooldown?: number; commandRemaining?: number; }
 export const PRACTICE_POSITIONS: Position[] = [{ x: -5.8, z: -9.5 }, { x: 0.15, z: -17 }, { x: 5.4, z: -21 }, { x: -1, z: -31 }];
 
 export function pressureAt(_difficulty: Difficulty, elapsed: number) {
@@ -58,7 +58,7 @@ export class Encounter {
   private giantNavigation?: Navigation;
   private enemyEvents: EnemyEvent[] = [];
 
-  constructor() { this.reset('practice', FIXED_DIFFICULTY); }
+  constructor(mode: GameMode = 'practice') { this.reset(mode, FIXED_DIFFICULTY); }
   setNavigation(navigation: Navigation, giant?: Navigation) { this.navigation = navigation; this.giantNavigation = giant; this.movement = new CrowdMovement(navigation, giant); }
   clearStatuses() { for (const z of this.zombies) { z.slowRemaining = 0; z.slowFraction = 0; z.commandRemaining = 0; } }
   drainEnemyEvents() { return this.enemyEvents.splice(0); }
@@ -68,22 +68,6 @@ export class Encounter {
     if (!z || this.failed) return false;
     z.slowFraction = Math.min(.8, Math.max(0, fraction)); z.slowRemaining = Math.max(0, duration); return true;
   }
-  knockback(id: number, distance: number) {
-    const z = this.zombies.find(zombie => zombie.id === id && zombie.health > 0);
-    if (!z || this.failed || !Number.isFinite(distance) || distance <= 0) return 0;
-    const nav = z.kind === 'giant' ? this.giantNavigation ?? this.navigation : this.navigation;
-    const dx = z.x - SURVIVAL.playerX, dz = z.z - SURVIVAL.playerZ, length = Math.hypot(dx, dz);
-    if (!length) return 0;
-    let moved = 0;
-    for (let remaining = Math.min(distance, 8); remaining > 1e-8;) {
-      const step = Math.min(remaining, .1), point = { x: z.x + dx / length * step, z: z.z + dz / length * step };
-      if (nav && !nav.clear(z, point)) break;
-      if (this.zombies.some(other => other !== z && other.health > 0 && Math.hypot(point.x - other.x, point.z - other.z) < .95 * (zombieScale(z.kind) + zombieScale(other.kind)))) break;
-      z.x = point.x; z.z = point.z; moved += step; remaining -= step;
-    }
-    z.avoidance = 0; return moved;
-  }
-
   startWave(kinds: ZombieKind[], rate: number) {
     this.zombies = []; this.waveQueue = [...kinds]; this.waveTotal = kinds.length;
     this.waveSpawned = 0; this.waveKills = 0; this.waveSpawnRate = Math.min(SURVIVAL.maxSpawnRate, Math.max(0, Number.isFinite(rate) ? rate : 0)); this.spawnCredit = 1; this.enemyEvents = [];
@@ -146,6 +130,7 @@ export class Encounter {
     const armorBroken = armorHit !== null && zombie.armorHealth === 0;
     if (armorBroken && (zombie.kind === 'cone' || zombie.kind === 'bucket')) zombie.kind = 'normal';
     const killed = zombie.health === 0;
+    if (zombie.kind === 'wizard' && !killed) zombie.teleportAt ??= this.elapsed + .5;
     if (killed) { this.kills++; this.waveKills++; zombie.downTime = this.mode === 'practice' ? CONFIG.target.respawn : 0.85; }
     return { killed, armorHit, armorBroken, enraged };
   }
@@ -215,10 +200,6 @@ export class Encounter {
         if (z) { z.specialState = 'ready'; z.specialRemaining = 0; z.specialCooldown = ENEMY_RULES.charger.cooldown; this.emit('charger-impact', z); }
       }
       this.advanceSpecials(movement.duration);
-      for (const z of this.zombies) if (z.health > 0 && z.kind === 'skitter' && z.weaveDirection !== undefined) {
-        if (z.previousWeaveDirection !== undefined && z.weaveDirection !== 0 && z.weaveDirection !== z.previousWeaveDirection) this.emit('skitter-turn', z);
-        z.previousWeaveDirection = z.weaveDirection;
-      }
       const previous = this.elapsed;
       this.elapsed += movement.duration;
       if (movement.failed) {

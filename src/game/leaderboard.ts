@@ -1,6 +1,8 @@
-import { UPGRADES, eligibleUpgrades, maxUpgradeCount, waveCounts } from './rogue';
+import { UPGRADES, UPGRADE_IDS, eligibleUpgrades, waveCounts } from './rogue';
+import type { UpgradeLevels } from './upgrades';
+import type { WeaponId } from './weapons';
 import { WEAPON_IDS } from './weapons';
-import type { Difficulty, RunResult } from './config';
+import { SURVIVAL, type Difficulty, type RunResult } from './config';
 
 // 开局护甲新比例单独记榜；旧 v1 与 armor-v2 数据保留在原键。
 export const LEADERBOARD_KEY = 'undead-tower.leaderboard.armor-v3';
@@ -21,6 +23,25 @@ export function personalRecord(result: RunResult, entries: RunResult[]): Persona
 }
 const difficulties: Difficulty[] = ['easy', 'normal', 'hard'];
 
+function validPickCount(weapon: WeaponId, levels: UpgradeLevels, completed: number) {
+  const total = UPGRADE_IDS.reduce((sum, id) => sum + levels[id], 0);
+  if (total === completed) return true;
+  // 旧版每枪共 41 级，全部升满后仍能继续清波。
+  const oldCaps = { damage: 5, rate: 5, magazine: 4, reload: 4, critical_chance: 5, critical_damage: 4, duration: 4, cooldown: 4 };
+  return completed > 41 && total === 41 && !levels.bonus && eligibleUpgrades(weapon).every(id =>
+    levels[id] === (Object.hasOwn(oldCaps, id) ? oldCaps[id as keyof typeof oldCaps] : 3));
+}
+
+function validWaveTotal(g: NonNullable<RunResult['rogue']>) {
+  const total = Object.values(waveCounts(g.failedWave)).reduce((sum, n) => sum + n, 0);
+  if (g.waveTotal === total) return true;
+  const retiredSlots = [0,0,0,0,1,2,2,3,5];
+  return !g.ruleset && g.waveTotal === total + (retiredSlots[g.failedWave] ?? 0);
+}
+
+// Older score sheets stored zeroes for every weapon, including retired upgrades.
+const retiredUpgradeKeys = new Set(['shotgun_choke', 'shotgun_impact']);
+
 function isResult(value: unknown): value is RunResult {
   if (!value || typeof value !== 'object') return false;
   const r = value as RunResult;
@@ -28,17 +49,18 @@ function isResult(value: unknown): value is RunResult {
     const g = r.rogue;
     if (!g || g.version !== 2 || !WEAPON_IDS.includes(g.weapon) || !Number.isSafeInteger(g.seed) || g.seed < 0 || g.seed > 0xffffffff
       || ![g.completed, g.failedWave, g.waveKills, g.waveTotal].every(n => Number.isSafeInteger(n) && n >= 0)
-      || g.failedWave !== g.completed + 1 || g.waveTotal !== Object.values(waveCounts(g.failedWave)).reduce((sum, n) => sum + n, 0) || g.waveKills >= g.waveTotal
+      || g.failedWave !== g.completed + 1 || !validWaveTotal(g) || g.waveKills >= g.waveTotal
       || !Number.isFinite(g.clearTime) || g.clearTime < 0 || g.clearTime > r.duration || g.waveKills > r.kills
-      || !g.levels || !Object.entries(UPGRADES).every(([id, upgrade]) => { const n = g.levels[id as keyof typeof UPGRADES]; return Number.isInteger(n) && n >= 0 && n <= upgrade.max; })
-      || Object.keys(g.levels).length !== Object.keys(UPGRADES).length
-      || Object.entries(g.levels).some(([id, n]) => n > 0 && !eligibleUpgrades(g.weapon).includes(id as keyof typeof UPGRADES))
-      || Object.values(g.levels).reduce((sum, n) => sum + n, 0) !== Math.min(g.completed, maxUpgradeCount(g.weapon))) return false;
+      || !g.levels || !Object.entries(UPGRADES).every(([id, upgrade]) => { const n = g.levels[id as keyof typeof UPGRADES]; return Number.isInteger(n) && n >= 0 && (n <= upgrade.max || (!g.ruleset && 'weapon' in upgrade)); })
+      || Object.entries(g.levels).some(([key, level]) => key !== 'bonus' && !Object.hasOwn(UPGRADES, key) && !(level === 0 && retiredUpgradeKeys.has(key)))
+      || (g.levels.bonus !== undefined && (!g.levels.bonus || typeof g.levels.bonus !== 'object' || Array.isArray(g.levels.bonus) || Object.entries(g.levels.bonus).some(([key, bonus]) => !Object.hasOwn(UPGRADES, key) || typeof bonus !== 'number' || !Number.isSafeInteger(bonus * 2) || bonus < 0 || bonus > 2 * g.levels[key as keyof typeof UPGRADES])))
+      || UPGRADE_IDS.some(id => g.levels[id] > 0 && !eligibleUpgrades(g.weapon).includes(id as keyof typeof UPGRADES))
+      || !validPickCount(g.weapon, g.levels, g.completed)) return false;
   }
   return typeof r.id === 'string' && r.id.length > 0 && difficulties.includes(r.difficulty)
     && Number.isFinite(r.duration) && r.duration >= 0
     && [r.kills, r.shots, r.hits].every(n => Number.isSafeInteger(n) && n >= 0)
-    && r.hits <= r.shots && (r.rogue ? r.kills <= r.hits * 10 : r.kills <= r.hits)
+    && r.hits <= r.shots && (r.rogue ? r.kills <= r.hits * (r.rogue.weapon === 'sniper' ? SURVIVAL.maxZombies : 10) : r.kills <= r.hits)
     && typeof r.endedAt === 'string' && Number.isFinite(Date.parse(r.endedAt));
 }
 

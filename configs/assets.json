@@ -1,0 +1,7 @@
+{
+  "rifle": "./models/rifle.glb",
+  "p90": "./models/p90.glb",
+  "pistol": "./models/pistol.glb",
+  "revolver": "./models/revolver.glb",
+  "sniper": "./models/sniper.glb"
+}

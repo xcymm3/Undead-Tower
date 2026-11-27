@@ -22,7 +22,6 @@
 .deployment-detail .deployment-skill{font-size:11px;line-height:1.5;margin:calc(var(--space-xs) + var(--space-sm)) 0 0;color:var(--color-rogue-muted)}.deployment-skill b{color:var(--color-rogue-paper)}
 .skill-hud{position:absolute;right:32px;bottom:272px;max-width:240px;padding:calc(var(--space-xs) + var(--space-sm)) var(--space-md);border-left:2px solid var(--color-rogue-line);background:var(--color-rogue-deep);color:var(--color-rogue-paper)}
 .skill-hud strong,.skill-hud small{display:block;margin-top:var(--space-xs)}.skill-hud strong{font-size:15px}.skill-hud small{font-size:10px;color:var(--color-rogue-muted)}.skill-hud.ready{border-color:var(--color-rogue-epic)}.skill-hud.active{border-color:var(--color-rogue-rare)}
-.upgrade-card.rarity-rare{border-top:3px solid var(--color-rogue-rare)}.upgrade-card.rarity-epic{border-top:3px solid var(--color-rogue-epic)}.upgrade-card.rarity-common{border-top:3px solid var(--color-rogue-common)}
 .leaderboard-filter{display:flex;align-items:center;gap:calc(var(--space-xs) + var(--space-sm));margin:var(--space-md) 0;color:var(--color-rogue-paper)}.leaderboard-filter select{background:var(--color-rogue-panel);color:var(--color-rogue-paper);border:1px solid var(--color-rogue-line);padding:var(--space-sm)}
 @media(max-height:850px) and (min-width:701px){.deployment-panel{padding-top:var(--space-md);padding-bottom:var(--space-md)}.deployment-panel h2{margin:var(--space-sm) 0}.deployment-panel .mode-option{padding:var(--space-sm)}.deployment-panel .deployment-detail{margin:calc(var(--space-xs) + var(--space-sm)) 0}.deployment-panel .start-button{min-height:52px}}
 @media(max-width:700px){.skill-hud{right:12px;bottom:236px;padding:var(--space-sm);max-width:190px}.skill-hud span,.skill-hud strong{font-size:12px}}
@@ -33,8 +32,11 @@
 .upgrade-screen.is-leaving{animation:upgrade-leave var(--dur-rogue) var(--ease-rogue) both;pointer-events:none}
 .upgrade-panel{max-width:960px}.upgrade-panel h2{font-weight:500;letter-spacing:.025em}
 .upgrade-cards{align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-md);margin:var(--space-lg) 0}
-.upgrade-card{display:flex;flex-direction:column;padding:calc(var(--space-xs) + var(--space-md));min-width:0;min-height:300px;border:1px solid var(--color-rogue-line);border-top:3px solid var(--rarity-color);background:var(--color-rogue-panel);color:var(--color-rogue-paper);transition:background var(--dur-rogue) var(--ease-rogue),border-color var(--dur-rogue) var(--ease-rogue),transform var(--dur-rogue) var(--ease-rogue),opacity var(--dur-rogue) var(--ease-rogue)}
-.rarity-common{--rarity-color:var(--color-rogue-common)}.rarity-rare{--rarity-color:var(--color-rogue-rare)}.rarity-epic{--rarity-color:var(--color-rogue-epic)}
+.upgrade-card{display:flex;flex-direction:column;padding:calc(var(--space-xs) + var(--space-md));min-width:0;min-height:300px;border:3px solid var(--rarity-color);background:var(--color-rogue-panel);color:var(--color-rogue-paper);transition:background var(--dur-rogue) var(--ease-rogue),border-color var(--dur-rogue) var(--ease-rogue),transform var(--dur-rogue) var(--ease-rogue),opacity var(--dur-rogue) var(--ease-rogue)}
+.rarity-common { --rarity-color: #ffffff; }
+.rarity-rare { --rarity-color: #58a7ff; }
+.rarity-epic { --rarity-color: #c781ff; }
+.rarity-legendary { --rarity-color: #ff922e; }
 .card-index{display:flex;justify-content:space-between;align-items:center;color:var(--rarity-color);font-size:12px}.card-index>span{font:20px var(--font-display);opacity:.65}
 .card-title{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-md);margin:var(--space-lg) 0 var(--space-sm)}.card-title>.upgrade-icon{color:var(--rarity-color)}.upgrade-card h3{margin:0;font-size:24px;font-weight:500;min-width:0;overflow-wrap:anywhere}
 .card-level{display:flex;justify-content:space-between;font-size:10px;color:var(--color-rogue-muted)}.card-level span{color:var(--rarity-color)}
@@ -52,7 +54,7 @@
 .build-inventory.compact{position:absolute;left:36px;bottom:180px;width:244px;pointer-events:auto;margin:0;background:var(--color-rogue-overlay);padding:var(--space-sm)}
 .compact .build-items{max-height:190px;gap:var(--space-xs)}.compact .build-item{flex:0 0 46px;position:static}.compact .build-item button{position:relative;padding:var(--space-xs);justify-content:center;min-height:43px}.compact .build-item button span{display:none}.compact .build-item button b{position:absolute;right:3px;bottom:2px}.compact .build-detail{position:absolute;left:0;bottom:100%;width:100%;z-index:3;box-sizing:border-box}
 .skill-hud{display:flex;align-items:center;gap:var(--space-sm);max-width:264px;min-width:235px;border-color:var(--skill-color,var(--color-rogue-line));padding-bottom:var(--space-md)}.skill-hud>.upgrade-icon{color:var(--skill-color)}.skill-copy>span{font-size:12px}.skill-hud strong{font-size:13px}.skill-hud.active{border-color:var(--skill-color);box-shadow:inset 0 -2px var(--skill-color)}.skill-hud.active strong{color:var(--skill-color)}.skill-hud.ready{border-color:var(--skill-color)}
-.skill-rifle{--skill-color:var(--color-skill-rifle)}.skill-p90{--skill-color:var(--color-skill-p90)}.skill-pistol{--skill-color:var(--color-skill-pistol)}.skill-revolver{--skill-color:var(--color-skill-revolver)}.skill-shotgun{--skill-color:var(--color-skill-shotgun)}.skill-sniper{--skill-color:var(--color-skill-sniper)}
+.skill-rifle{--skill-color:var(--color-skill-rifle)}.skill-p90{--skill-color:var(--color-skill-p90)}.skill-pistol{--skill-color:var(--color-skill-pistol)}.skill-revolver{--skill-color:var(--color-skill-revolver)}.skill-sniper{--skill-color:var(--color-skill-sniper)}
 .skill-meter{height:2px;position:absolute;left:16px;right:16px;bottom:8px;background:var(--color-rogue-line)}.skill-meter i{display:block;height:100%;background:var(--skill-color)}
 .deadeye-reticle{display:none;position:absolute;left:var(--aim-x);top:var(--aim-y);width:38px;height:38px;transform:translate(-50%,-50%);color:var(--color-skill-revolver);pointer-events:none}.viewport[data-locked=true] .deadeye-reticle{display:block}.deadeye-reticle i{position:absolute;width:9px;height:9px;border:1px solid currentColor}.deadeye-reticle i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0}.deadeye-reticle i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0}.deadeye-reticle i:nth-child(3){bottom:0;left:0;border-right:0;border-top:0}.deadeye-reticle i:nth-child(4){bottom:0;right:0;border-left:0;border-top:0}.deadeye-reticle span{position:absolute;top:42px;left:50%;transform:translateX(-50%);font-size:9px;white-space:nowrap;background:var(--color-rogue-deep);padding:var(--space-xs)}.phase-paused .deadeye-reticle{visibility:hidden}
 @media(max-height:780px) and (min-width:701px){.upgrade-screen{padding-top:calc(var(--space-3xl) + var(--space-lg))}.upgrade-panel h2{font-size:30px;margin:var(--space-sm) 0}.upgrade-card{min-height:270px;padding:var(--space-md)}.card-title{margin-top:var(--space-md)}.upgrade-cards{margin:var(--space-md) 0}.build-inventory.compact{width:210px;bottom:175px}.compact .build-items{max-height:95px}}
@@ -76,3 +78,32 @@
 .game-shell .hit-feedback{background:var(--color-rogue-deep);color:var(--color-rogue-paper);padding:var(--space-sm) var(--space-md);font-size:var(--text-md);letter-spacing:normal;pointer-events:none}
 .game-shell .hit-feedback.headshot{color:var(--color-accent)}
 .game-shell .hit-feedback small{color:var(--color-rogue-muted);font-size:var(--text-sm);letter-spacing:normal;margin-top:var(--space-xs)}
+
+
+.deployment-panel .rogue-weapons button { white-space: normal; }
+.deployment-panel .rogue-weapons strong { font-size: 1.125rem; line-height: 1.35; }
+.deployment-panel .rogue-weapons small { font-size: .9375rem; }
+.upgrade-panel { width: min(100%, 68rem); max-width: none; }
+.upgrade-panel h2 { font-size: clamp(1.875rem,3.5vw,2.75rem); margin: 0 0 .75rem; }
+.upgrade-cards { gap: clamp(.5rem,1.5vw,1rem); }
+.upgrade-card { min-height: 0; padding: clamp(.875rem,2vw,1.5rem); gap: .75rem; white-space: normal; }
+.upgrade-card .card-index { align-self: stretch; gap: .5rem; }
+.card-index small { font-size: 1rem; line-height: 1.4; }
+.upgrade-card .card-title { margin: 0; gap: .625rem; }
+.upgrade-card h3 { font-size: clamp(1.5rem,2.25vw,2rem); font-weight: 600; line-height: 1.25; }
+.upgrade-card strong { align-self: stretch; font-size: 1.125rem; line-height: 1.5; padding-top: .625rem; }
+.upgrade-card strong > span { display: block; }
+.upgrade-card[aria-pressed=true] .card-index small:first-child::after { content: " ✓"; }
+.game-shell .skill-copy > span, .game-shell .skill-copy strong, .build-heading .label,
+.build-heading small, .build-item button span, .build-detail { font-size: 1rem; line-height: 1.4; }
+@media (max-width: 700px) {
+  .upgrade-cards { grid-template-columns: minmax(0,1fr); }
+  .upgrade-card { gap: .35rem; }
+  .card-title > svg { width: 32px; height: 32px; }
+}
+
+.build-item { --rarity-color: var(--color-accent); }
+
+.upgrade-panel { display: flex; flex-direction: column; }
+.upgrade-scroll { display: contents; }
+.upgrade-scroll > .build-inventory { order: 1; }

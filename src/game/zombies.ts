@@ -58,9 +58,6 @@ const PARTS: Part[] = [
   { size: [.18, .18, .82], position: [-.42, 1.28, .48], color: 0xd59a45, kind: 'charger', decor: true },
   { size: [.18, .18, .82], position: [.42, 1.28, .48], color: 0xd59a45, kind: 'charger', decor: true },
   { size: [1.25, .055, .055], position: [0, .12, 0], color: 0xffb64f, kind: 'charger', decor: true, special: 'windup', visualOnly: true },
-  { size: [.38, .17, .45], position: [-.45, 1.53, .02], color: 0x407983, kind: 'skitter', decor: true },
-  { size: [.16, .5, .08], position: [-.23, 1.21, .22], color: 0x8fc1b7, kind: 'skitter', decor: true },
-  { size: [.22, .25, .36], position: [.20, .47, .05], color: 0x223e45, kind: 'skitter', decor: true, limb: -1 },
   { size: [.62, .14, .53], position: [0, 1.99, 0], color: 0xa33e30, kind: 'berserker', decor: true, head: true },
   { size: [.14, .75, .07], position: [-.20, 1.18, .22], color: 0x9a332b, kind: 'berserker', decor: true },
   { size: [.14, .75, .07], position: [.20, 1.18, .22], color: 0x9a332b, kind: 'berserker', decor: true },
@@ -137,7 +134,6 @@ export class ZombieField extends THREE.InstancedMesh {
       this.root.position.set(zombie.x, moving ? Math.abs(stride) * 0.025 : 0, zombie.z);
       const goal = { x: SURVIVAL.playerX, z: SURVIVAL.playerZ };
       this.root.rotation.set(-fall, encounter.mode === 'survival' ? zombie.heading ?? Math.atan2(goal.x - zombie.x, goal.z - zombie.z) : 0, 0, 'YXZ');
-      if (moving && zombie.kind === 'skitter') this.root.rotation.z = (zombie.weaveDirection ?? 0) * .18;
       if (moving && zombie.kind === 'charger' && zombie.specialState === 'windup') this.root.rotation.x = -.2;
       if (moving && zombie.kind === 'charger' && zombie.specialState === 'charging') this.root.rotation.x = .28;
       if (moving && zombie.kind === 'howler' && zombie.specialState === 'windup') this.root.rotation.x = -.26;
@@ -162,7 +158,7 @@ export class ZombieField extends THREE.InstancedMesh {
         if (part.special === 'command') {
           const sourceMarker = part.kind === 'howler';
           const active = sourceMarker ? zombie.specialState === 'windup' : (zombie.commandRemaining ?? 0) > 0;
-          const radius = sourceMarker ? 1 + Math.sin((zombie.motionAge ?? 0) * 10) * .15 : .7;
+          const radius = sourceMarker ? 1 + Math.sin((encounter.elapsed - zombie.bornAt) * 10) * .15 : .7;
           this.part.position.x *= radius; this.part.position.z *= radius; this.part.scale.x *= radius; this.part.scale.z *= radius;
           if (!active || zombie.health <= 0) this.part.scale.setScalar(0);
         }
@@ -176,7 +172,6 @@ export class ZombieField extends THREE.InstancedMesh {
           if (part.shirt && zombie.kind === 'football') color.setHex(0xa82f32);
           if (part.shirt && zombie.kind === 'wizard') color.setHex(0x644678);
           if (part.shirt && zombie.kind === 'giant') color.setHex(0x715c43);
-          if (part.shirt && zombie.kind === 'skitter') color.setHex(0x38606a);
           if (part.shirt && zombie.kind === 'charger') color.setHex(0x6b4a32);
           if (part.shirt && zombie.kind === 'howler') color.setHex(0x365367);
           if (part.rage && zombie.enraged) color.setHex(0xff794c);

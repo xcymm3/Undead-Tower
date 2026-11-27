@@ -2,7 +2,6 @@ import { SURVIVAL, zombieScale } from './config';
 import type { Position, Zombie } from './encounter';
 import type { Navigation } from './navigation';
 import { fairApproach } from './sceneRules';
-import type { ShotContext } from './combat';
 
 /** 落点保持水平半径，不能用导航投影修正后偷偷改变与玩家的距离。 */
 export function teleportPoint(zombie: Zombie, others: Zombie[], navigation: Navigation, visible: (p: Position) => boolean, random: () => number): Position | null {
@@ -19,16 +18,17 @@ export function teleportPoint(zombie: Zombie, others: Zombie[], navigation: Navi
   return null;
 }
 
-/** Simultaneous pellets/offhand finish their collisions before surviving wizards react. */
-export function finishShotTeleports(shot: ShotContext, zombies: Zombie[], navigation: Navigation, visible: (p: Position) => boolean, random: () => number) {
+export function resolveWizardTeleports(now: number, zombies: Zombie[], navigation: Navigation, visible: (p: Position) => boolean, random: () => number) {
   const events: { id: number; origin: Position; destination: Position }[] = [];
-  for (const id of shot.impacted) {
-    const zombie = zombies.find(z => z.id === id);
-    if (!zombie || zombie.kind !== 'wizard' || zombie.health <= 0) continue;
+  for (const zombie of zombies) {
+    if (zombie.teleportAt === undefined || now + 1e-9 < zombie.teleportAt) continue;
+    delete zombie.teleportAt;
+    if (zombie.health <= 0 || zombie.kind !== 'wizard') continue;
     const origin = { x: zombie.x, z: zombie.z };
     const point = teleportPoint(zombie, zombies, navigation, visible, random);
-    if (point) { zombie.x = point.x; zombie.z = point.z; zombie.avoidance = 0; zombie.heading = Math.atan2(-zombie.x, SURVIVAL.playerZ - zombie.z); }
-    events.push({ id, origin, destination: point ?? origin });
+    if (!point) continue;
+    zombie.x = point.x; zombie.z = point.z; zombie.avoidance = 0; zombie.heading = Math.atan2(-zombie.x, SURVIVAL.playerZ - zombie.z);
+    events.push({ id: zombie.id, origin, destination: point });
   }
   return events;
 }

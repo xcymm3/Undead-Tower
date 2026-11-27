@@ -8,11 +8,10 @@ import { SPAWN_ZONES, SpawnDirector } from '../../src/game/spawn';
 import { createWorld } from '../../src/game/world';
 import { seededRandom } from '../../src/game/geometry';
 import { Firearm } from '../../src/game/firearm';
-import { Arsenal } from '../../src/game/arsenal';
 import { WEAPONS } from '../../src/game/weapons';
 import { ActiveSkill } from '../../src/game/skills';
 import { freshLevels, skillStats, weaponStats, upgradePreview } from '../../src/game/upgrades';
-import { frameClocks } from '../../src/game/timing';
+import { frameClocks, nextFrameDeadline } from '../../src/game/timing';
 
 let nav: Navigation, giant: Navigation;
 const camera = new PerspectiveCamera(CONFIG.camera.fov, 1440 / 900, .025, 220);
@@ -65,20 +64,13 @@ describe('巨人完整生产路线', () => {
 });
 
 describe('双倍基础装填与机械边界', () => {
-  it.each(WEAPONS.map((weapon,i)=>({weapon,seconds:[1.55,1.8,1.7,2.4,.4,2][i]})))('$weapon.id 使用新值、成长、预览与逐发进度', ({weapon,seconds})=>{
+  it.each(WEAPONS.map((weapon,i)=>({weapon,seconds:[1.55,1.8,1.7,2.4,2][i]})))('$weapon.id 使用新值、成长、预览与装填进度', ({weapon,seconds})=>{
     const levels=freshLevels(), gun=new Firearm(weaponStats(weapon.id,levels));
     expect(gun.definition.reloadDuration).toBe(seconds);
     const grown=weaponStats(weapon.id,{...levels,reload:1}); expect(grown.reloadDuration).toBeLessThan(seconds);
     expect(upgradePreview(weapon.id,levels,'reload').some(m=>m.before===seconds&&m.after===grown.reloadDuration)).toBe(true);
     gun.ammo=0;gun.reload();gun.update(seconds-.001);expect(gun.ammo).toBe(0);
-    expect(gun.animationProgress).toBeGreaterThan(.9);gun.update(.0011);expect(gun.ammo).toBe(weapon.shellReload?1:weapon.capacity);
-    if(weapon.shellReload) { expect(gun.fire()).toBe(true); expect(gun.ammo).toBe(0); expect(gun.reloading).toBe(false); gun.update(5);expect(gun.ammo).toBe(0); }
-  });
-  it('霰弹切枪只保留已装好的整发，空膛不能靠中断伪造子弹',()=>{
-    const a=new Arsenal();a.active=a.requested=4;a.gun.ammo=0;a.reload();a.update(.2);
-    expect(a.fire()).toBe(false);expect(a.gun.reloading).toBe(true);
-    a.update(.4);expect(a.gun.ammo).toBe(1);a.request(2);expect(a.guns[4].reloading).toBe(false);
-    a.update(3);expect(a.active).toBe(2);expect(a.guns[4].ammo).toBe(1);
+    expect(gun.animationProgress).toBeGreaterThan(.9);gun.update(.0011);expect(gun.ammo).toBe(weapon.capacity);
   });
 });
 
@@ -100,5 +92,23 @@ describe('准备时钟边界',()=>{
       expect(e.elapsed).toBe(before);expect(e.waveSpawned).toBe(0);
       e.update(frameClocks('playing',0,1/fps).enemy,()=>({x:0,z:-58}));expect(e.waveSpawned).toBe(1);expect(e.elapsed-before).toBeCloseTo(1/fps);
     }
+  });
+});
+
+describe('显示器刷新与绘制节奏', () => {
+  it.each([30, 60, 75, 90, 120, 144, 165, 240])('%i Hz 刷新保持目标帧率', hz => {
+    let deadline = 0;
+    let frames = 0;
+    for (let tick = 0; tick < hz * 5; tick++) {
+      const next = nextFrameDeadline(tick * 1000 / hz, deadline);
+      if (next === null) continue;
+      deadline = next;
+      frames++;
+    }
+    expect(frames).toBe(Math.min(hz, 60) * 5);
+  });
+  it('长间断之后从新帧对齐', () => {
+    expect(nextFrameDeadline(5010, 85)).toBeCloseTo(5010 + 1000 / 60);
+    expect(nextFrameDeadline(5011, 5010 + 1000 / 60)).toBeNull();
   });
 });

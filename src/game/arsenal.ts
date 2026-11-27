@@ -18,7 +18,6 @@ export class Arsenal {
   request(index: number) {
     if (!Number.isInteger(index) || index < 0 || index >= this.guns.length) return;
     this.requested = index; this.reloadQueued = false;
-    if (index !== this.active) this.gun.interruptShellReload();
     this.update(0);
   }
   reload() {
@@ -26,7 +25,7 @@ export class Arsenal {
     this.reloadQueued = true; this.update(0); return true;
   }
   fire(infiniteAmmo = false) { return !this.blocked && this.gun.fire(infiniteAmmo); }
-  update(delta: number) {
+  update(delta: number, infiniteAmmo = false) {
     this.guns.forEach(gun => gun.update(delta));
     if (this.switchElapsed !== null) {
       this.switchElapsed += delta;
@@ -35,7 +34,7 @@ export class Arsenal {
     }
     if (this.switchElapsed === null && this.gun.fireRemaining === 0 && !this.gun.reloading) {
       if (this.pending) { this.switchElapsed = 0; this.swapped = false; }
-      else if (this.reloadQueued) { this.reloadQueued = false; this.gun.reload(); }
+      else if (this.reloadQueued || (!infiniteAmmo && this.gun.ammo === 0)) { this.reloadQueued = false; this.gun.reload(); }
     }
   }
   reset() {
