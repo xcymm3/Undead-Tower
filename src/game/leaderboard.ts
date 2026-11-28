@@ -1,4 +1,4 @@
-import { UPGRADES, UPGRADE_IDS, eligibleUpgrades, waveCounts } from './rogue';
+import { UPGRADES, UPGRADE_IDS, eligibleUpgrades, originalWaveCounts, waveCounts } from './rogue';
 import type { UpgradeLevels } from './upgrades';
 import type { WeaponId } from './weapons';
 import { WEAPON_IDS } from './weapons';
@@ -33,7 +33,8 @@ function validPickCount(weapon: WeaponId, levels: UpgradeLevels, completed: numb
 }
 
 function validWaveTotal(g: NonNullable<RunResult['rogue']>) {
-  const total = Object.values(waveCounts(g.failedWave)).reduce((sum, n) => sum + n, 0);
+  const counts = g.ruleset === 'waves-v3' ? waveCounts(g.failedWave) : originalWaveCounts(g.failedWave);
+  const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
   if (g.waveTotal === total) return true;
   const retiredSlots = [0,0,0,0,1,2,2,3,5];
   return !g.ruleset && g.waveTotal === total + (retiredSlots[g.failedWave] ?? 0);

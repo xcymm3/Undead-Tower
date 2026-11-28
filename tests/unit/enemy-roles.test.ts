@@ -23,7 +23,7 @@ describe('三类后期敌人规则', () => {
     expect(ZOMBIE_TYPES.charger.health).toBe(3500);
     expect(ZOMBIE_TYPES.howler.health).toBe(5000);
     expect(ZOMBIE_TYPES.berserker.health).toBe(10000);
-    expect([ENEMY_INTEL.charger!.wave, ENEMY_INTEL.howler!.wave, ENEMY_INTEL.berserker!.wave]).toEqual([5, 6, 7]);
+    expect([ENEMY_INTEL.charger!.wave, ENEMY_INTEL.howler!.wave, ENEMY_INTEL.berserker!.wave]).toEqual([7, 8, 9]);
   });
 
   it('狂暴阈值只触发一次，永久使用强化后的速度，致死攻击不触发', () => {
@@ -88,12 +88,14 @@ describe('九类阶段波池、实例和突破', () => {
       expect(waveIntel(intel.wave)).toContain(intel.tip);
     }
     expect(ZOMBIE_KINDS).not.toContain('skitter');
-    expect(Array.from({ length: 10 }, (_, i) => total(i + 1))).toEqual([10,19,29,37,42,49,58,64,76,82]);
-    const quotas = [[10,0,0], [15,3,0], [18,5,4], [18,9,5], [0,29,6], [0,29,9], [0,29,13], [0,29,15], [0,29,19], [0,0,51]];
+    expect(Array.from({ length: 12 }, (_, i) => total(i + 1))).toEqual([10,19,29,33,37,40,42,49,58,64,76,82]);
+    const quotas = [[10,0,0], [15,3,0], [18,5,4], [18,7,5], [18,9,5], [9,19,6], [0,29,6], [0,29,9], [0,29,13], [0,29,15], [0,29,19], [0,0,51]];
     quotas.forEach(([normal, cone, bucket], i) => {
       expect(waveCounts(i + 1)).toMatchObject({ normal, cone, bucket });
     });
-    expect(waveCounts(10)).toMatchObject({ football: 7, giant: 5, wizard: 6, charger: 5, howler: 4, berserker: 4 });
+    expect(waveCounts(4)).toMatchObject({ football: 2, wizard: 1, giant: 0 });
+    expect(waveCounts(6)).toMatchObject({ football: 3, wizard: 2, giant: 1, charger: 0 });
+    expect(waveCounts(12)).toMatchObject({ football: 7, giant: 5, wizard: 6, charger: 5, howler: 4, berserker: 4 });
     for (let wave = 1; wave < 60; wave++) {
       expect(total(wave + 1)).toBeGreaterThanOrEqual(total(wave));
       expect(weak(wave + 1)).toBeGreaterThanOrEqual(weak(wave));

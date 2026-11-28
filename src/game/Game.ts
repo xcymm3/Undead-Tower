@@ -429,7 +429,7 @@ export class Game {
     this.weapon.root.visible = false;
     this.audio.setPlaying(false);
     this.result = { id: crypto.randomUUID(), difficulty: this.encounter.difficulty, duration: this.encounter.elapsed, kills: this.kills, shots: this.arsenal.shots, hits: this.hitCount, endedAt: new Date().toISOString() };
-    this.result.rogue = { version: 2, ruleset: 'skills-v2', weapon: this.selectedWeapon, seed: this.seed, completed: this.completed, failedWave: this.wave, waveKills: this.encounter.waveKills, waveTotal: this.encounter.waveTotal, clearTime: this.clearTime, levels: { ...this.levels } };
+    this.result.rogue = { version: 2, ruleset: 'waves-v3', weapon: this.selectedWeapon, seed: this.seed, completed: this.completed, failedWave: this.wave, waveKills: this.encounter.waveKills, waveTotal: this.encounter.waveTotal, clearTime: this.clearTime, levels: { ...this.levels } };
     const culprit = this.encounter.zombies.find(z => z.id === this.encounter.breachedId)!;
     this.breachSequence.begin(this.camera, culprit, this.world.surfaces);
     this.audio.failure();

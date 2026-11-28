@@ -29,7 +29,7 @@ describe('肉鸽波次与升级', () => {
     expect(waveEnemies(2, seededRandom(1))[0]).toBe('football');
     expect(waveEnemies(3, seededRandom(1))[0]).toBe('wizard');
     const totals = [1,2,3,4].map(wave => Object.values(waveCounts(wave)).reduce((a,b) => a+b));
-    expect(totals).toEqual([10,19,29,37]);
+    expect(totals).toEqual([10,19,29,33]);
     expect(waveRate(1)).toBe(1.6);
     expect((totals[3] - 1) / waveRate(4)).toBeCloseTo(11);
     const late = waveCounts(30);
@@ -126,7 +126,7 @@ describe('高级僵尸', () => {
   },20000);
 });
 describe('波数榜', () => {
-  const result=(id:string,completed:number,waveKills:number,clearTime:number,duration=100):RunResult=>({id,difficulty:'hard',duration,kills:100,shots:100,hits:100,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon:'pistol',seed:1,completed,failedWave:completed+1,waveKills,waveTotal:Object.values(waveCounts(completed + 1)).reduce((sum, count) => sum + count),clearTime,levels:{...freshLevels(),damage:completed}}});
+  const result=(id:string,completed:number,waveKills:number,clearTime:number,duration=100):RunResult=>({id,difficulty:'hard',duration,kills:100,shots:100,hits:100,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,ruleset:'waves-v3',weapon:'pistol',seed:1,completed,failedWave:completed+1,waveKills,waveTotal:Object.values(waveCounts(completed + 1)).reduce((sum, count) => sum + count),clearTime,levels:{...freshLevels(),damage:completed}}});
   it('按通过波数、末波击杀、清波速度排序，拖延不加分，个人纪录按波数',()=>{
     const a=result('a',2,3,50,100), b=result('b',2,4,60), c=result('c',3,0,70), d=result('d',2,4,40);
     expect(rankResults([a,b,c,d]).map(r=>r.id)).toEqual(['c','d','b','a']);

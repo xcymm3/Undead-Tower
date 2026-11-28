@@ -16,14 +16,13 @@ const KINDS = ZOMBIE_KINDS;
 const DIFFICULTY_STEP = 3;
 // 玩家每清一波获得一次升级，敌群按旧曲线的 1、4、7、10 档取样。
 const difficultyTier = (wave: number) => 1 + (wave - 1) * DIFFICULTY_STEP;
-const debutWave = (tier: number) => 1 + Math.ceil((tier - 1) / DIFFICULTY_STEP);
 export const ENEMY_INTEL: Partial<Record<ZombieKind, { wave: number; tip: string }>> = {
-  football: { wave: debutWave(4), tip: '橄榄球僵尸：移动很快，优先拦截' },
-  wizard: { wave: debutWave(6), tip: '巫师：非致命受击后 0.5 秒瞬移，重新寻找目标' },
-  giant: { wave: debutWave(8), tip: '巨人：体型巨大但缓慢，集中火力并留意其他通路' },
-  charger: { wave: debutWave(13), tip: '突进者：蓄力时射击可打断，否则会沿通路高速突进' },
-  howler: { wave: debutWave(15), tip: '号令者：打断蓄势或优先击杀，避免附近尸群获得加速' },
-  berserker: { wave: debutWave(18), tip: `狂暴者：生命降至${Math.round(ENEMY_RULES.berserker.threshold * 100)}%后永久狂暴，保留爆发火力完成击杀` },
+  football: { wave: 2, tip: '橄榄球僵尸：移动很快，优先拦截' },
+  wizard: { wave: 3, tip: '巫师：非致命受击后 0.5 秒瞬移，重新寻找目标' },
+  giant: { wave: 5, tip: '巨人：体型巨大但缓慢，集中火力并留意其他通路' },
+  charger: { wave: 7, tip: '突进者：蓄力时射击可打断，否则会沿通路高速突进' },
+  howler: { wave: 8, tip: '号令者：举杖时优先击杀，避免附近尸群获得加速' },
+  berserker: { wave: 9, tip: `狂暴者：生命降至${Math.round(ENEMY_RULES.berserker.threshold * 100)}%后永久狂暴，保留爆发火力完成击杀` },
 };
 export const waveIntel = (wave: number) => Object.values(ENEMY_INTEL).filter(intel => intel.wave === wave).map(intel => intel.tip);
 
@@ -85,7 +84,7 @@ function baseWaveCounts(wave: number) {
 const fifthTier = WAVE_COMPOSITIONS[difficultyTier(5) - 1];
 const fixedConeCount = (fifthTier.normal ?? 0) + (fifthTier.cone ?? 0);
 
-export function waveCounts(wave: number) {
+export function originalWaveCounts(wave: number) {
   const counts = baseWaveCounts(wave);
   if (wave < 3) return counts;
   const normalAndCone = counts.normal + counts.cone;
@@ -97,6 +96,14 @@ export function waveCounts(wave: number) {
     counts.bucket += normalAndCone - counts.cone;
   }
   return counts;
+}
+
+/** 在原第 3、4 波后各加一次清波与升级，其余波次沿用原有配额。 */
+export function waveCounts(wave: number) {
+  if (wave === 4) return { ...originalWaveCounts(3), cone: 7, bucket: 5, football: 2 };
+  if (wave === 6) return { ...originalWaveCounts(4), normal: 9, cone: 19, bucket: 6, football: 3 };
+  const inserted = Number(wave > 4) + Number(wave > 6);
+  return originalWaveCounts(wave - inserted);
 }
 // 每波首只立即出现；常见波次把剩余出怪时间控制在约 11 秒内。
 export function waveRate(wave: number) {
@@ -111,7 +118,7 @@ export function waveEnemies(wave: number, random: () => number) {
   return [...debut, ...enemies];
 }
 export interface RogueResult {
-  version: 2; ruleset?: 'skills-v2'; weapon: WeaponId; seed: number; completed: number; failedWave: number; waveKills: number;
+  version: 2; ruleset?: 'skills-v2' | 'waves-v3'; weapon: WeaponId; seed: number; completed: number; failedWave: number; waveKills: number;
   waveTotal: number; clearTime: number; levels: UpgradeLevels;
 }
 export interface RogueSnapshot {

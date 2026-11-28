@@ -230,6 +230,7 @@ describe('武器成绩隔离', () => {
     }
     run.completed = 3;
     run.failedWave = 4;
+    run.ruleset = 'waves-v3';
     run.waveTotal = Object.values(waveCounts(4)).reduce((a,b) => a+b);
     new LeaderboardStore(storage, ROGUE_KEY).record(entry);
     const levels = new LeaderboardStore(storage, ROGUE_KEY).read()[0].rogue!.levels;
@@ -253,6 +254,10 @@ describe('武器成绩隔离', () => {
     run.waveTotal = 42;
     expect(rankResults([entry])).toHaveLength(0);
     run.levels.rifle_velocity = 3; run.levels.damage = 1;
+    expect(rankResults([entry])).toHaveLength(1);
+    run.ruleset = 'waves-v3';
+    expect(rankResults([entry])).toHaveLength(0);
+    run.waveTotal = 37;
     expect(rankResults([entry])).toHaveLength(1);
   });
   it('合法一发多杀、每枪 TOP10、个人最佳不混枪、旧键不动', () => {
