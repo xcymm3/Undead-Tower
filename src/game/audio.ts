@@ -18,6 +18,9 @@ export class GameAudio {
   private duckUntil = 0;
   private playing = false;
   private disposed = false;
+  private enemySamples = new Map<string, AudioBuffer>();
+  private loadingEnemySamples = false;
+  private attackSources = new Set<AudioBufferSourceNode>();
   private deaths = new Map<number, AudioBuffer>();
   private deathSources = new Set<AudioBufferSourceNode>();
   private deathCues = 0;
@@ -66,12 +69,23 @@ export class GameAudio {
         this.master.gain.value = this.muted ? 0 : this.level;
         this.master.connect(this.context.destination);
       }
+      if (!this.loadingEnemySamples && typeof this.context.decodeAudioData === 'function') {
+        this.loadingEnemySamples = true;
+        const ctx = this.context;
+        for (const name of ['enemy-impact', 'enemy-windup', ...Array.from({length:6},(_,i)=>'death-'+i)]) {
+          void fetch(import.meta.env.BASE_URL + 'audio/enemies/' + name + '.wav')
+            .then(response => { if (!response.ok) throw Error(name); return response.arrayBuffer(); })
+            .then(bytes => ctx.decodeAudioData(bytes))
+            .then(buffer => { if (!this.disposed) this.enemySamples.set(name, buffer); })
+            .catch(() => { /* Keep the synthesized fallback on devices that cannot decode WAV. */ });
+        }
+      }
       if (this.context.state === 'suspended') void this.context.resume().then(() => this.syncMusic()).catch(() => {});
       else this.syncMusic();
     } catch { /* 无音频设备时继续运行视觉原型。 */ }
   }
 
-  setPlaying(playing: boolean) { this.playing = playing; if (!playing) this.clearMetal(); this.syncMusic(); }
+  setPlaying(playing: boolean) { this.playing = playing; if (!playing) { this.clearMetal(); for (const source of this.attackSources) source.stop(); this.attackSources.clear(); } this.syncMusic(); }
   resetMusic() { this.setPlaying(false); this.musicOffset = 0; this.duckUntil = 0; this.clearMetal(); }
 
   private clearMetal() {
@@ -213,17 +227,30 @@ export class GameAudio {
     this.duckMusic(source.buffer.duration);
   }
 
+  enemyAttack(impact: boolean) {
+    const ctx=this.context;
+    if (!ctx || !this.master || !this.enabled || !this.level || ctx.state!=='running') return;
+    const buffer=this.enemySamples.get(impact?'enemy-impact':'enemy-windup');
+    if (!buffer) { this.tone(impact?140:210,65,.18,.06); return; }
+    if(this.attackSources.size>=3){const first=this.attackSources.values().next().value!;first.stop();this.attackSources.delete(first);}
+    const source=ctx.createBufferSource(), gain=ctx.createGain();
+    source.buffer=buffer; gain.gain.value=.25; source.connect(gain).connect(this.master);
+    source.onended=()=>{this.attackSources.delete(source);source.disconnect();gain.disconnect();};
+    this.attackSources.add(source);source.start();
+  }
+
   death() {
     const ctx = this.context;
     if (!ctx || !this.master || !this.enabled || this.level === 0 || ctx.state !== 'running') return;
-    const variant = this.deathCues++ % 3;
-    if (!this.deaths.has(variant)) this.deaths.set(variant, this.buffer(synthesizeDeath(ctx.sampleRate, variant)));
+    const variant = this.deathCues++ % 6;
+    const sample = this.enemySamples.get('death-' + variant);
+    if (!sample && !this.deaths.has(variant)) this.deaths.set(variant, this.buffer(synthesizeDeath(ctx.sampleRate, variant)));
     // 连续击杀时保留最新三声，避免低吼叠加盖住射击声。
     if (this.deathSources.size >= 3) {
       const oldest = this.deathSources.values().next().value!;
       oldest.stop(); this.deathSources.delete(oldest);
     }
-    const source = ctx.createBufferSource(); source.buffer = this.deaths.get(variant)!;
+    const source = ctx.createBufferSource(); source.buffer = sample ?? this.deaths.get(variant)!;
     const gain = ctx.createGain(); gain.gain.value = 0.12;
     source.connect(gain).connect(this.master);
     source.onended = () => { source.disconnect(); gain.disconnect(); this.deathSources.delete(source); };
@@ -232,5 +259,5 @@ export class GameAudio {
   }
 
   diagnostics() { return { enabled: this.enabled, volume: this.volume, gain: this.master?.gain.value ?? (this.muted ? 0 : this.level), armorCues: this.armorCues, lastArmorCue: this.lastArmorCue, metalCues: this.metalCues, activeMetal: this.metalSources.size, cachedMetal: this.metalBuffers.size, lastMetal: this.lastMetal, deathCues: this.deathCues, failureCues: this.failureCues, activeDeaths: this.deathSources.size, musicPlaying: Boolean(this.musicSource), musicLevel: MUSIC_LEVEL, musicDucked: Boolean(this.musicSource && this.context && this.context.currentTime < this.duckUntil), duckedMusicLevel: DUCKED_MUSIC_LEVEL }; }
-  dispose() { this.disposed = true; this.setPlaying(false); this.clearMetal(); this.metalGain?.disconnect(); this.metalBuffers.clear(); this.deathSources.clear(); void this.context?.close().catch(() => {}); }
+  dispose() { this.disposed = true; this.setPlaying(false); this.clearMetal(); this.metalGain?.disconnect(); this.metalBuffers.clear(); this.deathSources.clear(); this.enemySamples.clear(); void this.context?.close().catch(() => {}); }
 }

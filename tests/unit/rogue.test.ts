@@ -107,7 +107,7 @@ describe('高级僵尸', () => {
     const e=new Encounter(); e.reset('survival','hard'); e.zombies=[actor('giant')]; const field=new ZombieField(); field.sync(e);
     const ray=new Raycaster(new Vector3(0,1.83*2.5,10),new Vector3(0,0,-1));
     expect(field.decode(ray.intersectObject(field)[0])).toEqual({id:1,head:true});
-    e.hit(1,false,1000); field.sync(e); expect(field.captureArmor(1,'giant')).toHaveLength(3); field.dispose();
+    e.hit(1,false,1000); field.sync(e); expect(field.captureArmor(1,'giant')).toHaveLength(1); field.dispose();
   });
   it('真实场景存在巨人宽通道，整个身体一路无碰撞抵达', () => {
     vi.stubGlobal('document',{createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})});

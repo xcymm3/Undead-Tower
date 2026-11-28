@@ -105,16 +105,19 @@ export class CrowdMovement {
     }
     for (const motion of motions) {
       const zombie = motion.zombie;
-      let remaining = duration;
+      let remaining = duration, traveled = 0;
       for (const leg of motion.legs) {
         const time = Math.min(remaining, leg.duration);
         if (time > 0) {
           zombie.x = leg.start.x + leg.vx * time; zombie.z = leg.start.z + leg.vz * time;
           zombie.heading = Math.atan2(leg.vx, leg.vz);
+          traveled += Math.hypot(leg.vx, leg.vz) * time;
         }
         remaining -= time;
         if (remaining <= 0) break;
       }
+      zombie.gait = (zombie.gait ?? 0) + traveled * 2.3;
+      zombie.walking = traveled > .00001;
       zombie.avoidance = motion.avoidance;
     }
     return { duration, failed, breachedId, blockedIds: motions.filter(motion => motion.blocked).map(motion => motion.zombie.id) };

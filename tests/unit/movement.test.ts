@@ -114,7 +114,7 @@ describe('直线追击与拥挤避让', () => {
     const forward = new Vector3(0, 0, 1).transformDirection(matrix);
     const current = encounter.zombies[0];
     const displacement = new Vector3(current.x - before.x, 0, current.z - before.z).normalize();
-    expect(forward.dot(displacement)).toBeCloseTo(1, 7);
+    forward.y = 0; expect(forward.normalize().dot(displacement)).toBeCloseTo(1, 5);
     field.dispose();
   });
 

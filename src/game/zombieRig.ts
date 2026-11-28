@@ -1,0 +1,293 @@
+import * as T from 'three';
+import data from './zombie-library.json';
+import { CONFIG, ENEMY_RULES, SURVIVAL, zombieScale, type ZombieKind } from './config';
+import type { Encounter, Zombie } from './encounter';
+
+type NativeKind = keyof typeof data.clips;
+const nativeKind = (kind: ZombieKind): NativeKind =>
+  kind === 'charger' ? 'football' : kind === 'wizard' || kind === 'howler' ? 'normal' : kind;
+const decode = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+export const shapes = data.meshes.map((mesh) => {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(decode(mesh.p)), 3));
+  g.setAttribute('normal', new T.BufferAttribute(new Float32Array(decode(mesh.n)), 3));
+  g.setAttribute('color', new T.BufferAttribute(new Float32Array(decode(mesh.c)), 3));
+  g.setAttribute(
+    'metal',
+    new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(mesh.metal ?? 0), 1),
+  );
+  g.setIndex(new T.BufferAttribute(new Uint16Array(decode(mesh.i)), 1));
+  return g;
+});
+type Clip = { seconds: number; frames: number; trs: Float32Array };
+const clips: Record<string, Record<string, Clip>> = {};
+for (const [kind, entries] of Object.entries(data.clips)) {
+  clips[kind] = Object.fromEntries(
+    Object.entries(entries).map(([name, clip]) => [
+      name,
+      { ...clip, trs: new Float32Array(decode(clip.trs)) },
+    ]),
+  );
+}
+export interface Piece {
+  bone: number;
+  mesh: number;
+}
+export interface HitPart {
+  bone: number;
+  local: T.Matrix4;
+  head: boolean;
+  armor: boolean;
+  color: number;
+}
+function affine(a: number[]) {
+  return new T.Matrix4().set(
+    a[0],
+    a[3],
+    a[6],
+    a[9],
+    a[1],
+    a[4],
+    a[7],
+    a[10],
+    a[2],
+    a[5],
+    a[8],
+    a[11],
+    0,
+    0,
+    0,
+    1,
+  );
+}
+const hitSets: Record<string, HitPart[]> = {};
+for (const [kind, list] of Object.entries(data.hits)) {
+  hitSets[kind] = list.map((tuple, index) => {
+    const [bone, xf, head, armor] = tuple as [number, number[], boolean, boolean, boolean];
+    return {
+      bone,
+      local: affine(xf),
+      head,
+      armor: armor || ((kind === 'cone' || kind === 'bucket') && index >= data.hits.normal.length),
+      color:
+        kind === 'cone' ? 0xf28a30 : kind === 'giant' ? 0x866746 : kind === 'football' ? 0xb83932 : 0xa2b1b5,
+    };
+  });
+}
+const skins: Record<string, Piece[]> = Object.fromEntries(
+  Object.entries(data.groups).map(([key, list]) => [key, list.map(([bone, mesh]) => ({ bone, mesh }))]),
+);
+const extra: Partial<Record<ZombieKind, Piece[]>> = {};
+const extraHits: Partial<Record<ZombieKind, HitPart[]>> = {};
+type XYZ = [number, number, number];
+function part(
+  kind: ZombieKind,
+  bone: number,
+  color: number,
+  pos: XYZ,
+  size: XYZ,
+  rotation: XYZ = [0, 0, 0],
+  geometry: T.BufferGeometry = new T.BoxGeometry(1, 1, 1),
+) {
+  const local = new T.Matrix4().compose(
+    new T.Vector3(...pos),
+    new T.Quaternion().setFromEuler(new T.Euler(...rotation)),
+    new T.Vector3(...size),
+  );
+  geometry.applyMatrix4(local);
+  const mesh = addShape(geometry, color);
+  (extra[kind] ??= []).push({ bone, mesh });
+  (extraHits[kind] ??= []).push({ bone, local, head: bone === 6, armor: false, color });
+}
+function addShape(geometry: T.BufferGeometry, color: number) {
+  geometry.deleteAttribute('uv');
+  if (!geometry.index)
+    geometry.setIndex(Array.from({ length: geometry.attributes.position.count }, (_, i) => i));
+  const tint = new T.Color(color),
+    colors = new Float32Array(geometry.attributes.position.count * 3);
+  for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+  geometry.setAttribute('metal', new T.BufferAttribute(new Float32Array(colors.length / 3), 1));
+  return shapes.push(geometry) - 1;
+}
+// Equipment shares the seven rigid joints of the borrowed bodies.
+part('wizard', 0, 0x4f315e, [0, 1, -0.23], [0.74, 1.18, 0.13], [-0.12, 0, 0]);
+part('wizard', 0, 0x694377, [0, 1.24, 0.15], [0.68, 0.54, 0.16]);
+part('wizard', 0, 0x57335f, [0, 0.76, 0], [0.76, 0.46, 0.44]);
+part('wizard', 0, 0xddba61, [0, 1.44, 0.25], [0.14, 0.13, 0.045], [0, 0, 0.68]);
+part(
+  'wizard',
+  6,
+  0x573261,
+  [0, 2.04, 0],
+  [0.93, 0.095, 0.82],
+  [0, 0, 0],
+  new T.CylinderGeometry(0.5, 0.5, 1, 8),
+);
+part('wizard', 6, 0x87579b, [0.04, 2.34, 0], [0.63, 0.62, 0.6], [0, 0, -0.14], new T.ConeGeometry(0.5, 1, 7));
+part('wizard', 4, 0x68503f, [0.5, 1.46, 0.52], [0.065, 1.25, 0.065]);
+part('wizard', 4, 0xc7a6f1, [0.5, 2.11, 0.52], [0.23, 0.28, 0.23], [0, 0, 0], new T.OctahedronGeometry(0.5));
+part('charger', 0, 0x81502b, [0, 1.32, -0.26], [0.66, 0.75, 0.34], [-0.14, 0, 0]);
+for (const side of [-1, 1]) {
+  part('charger', side < 0 ? 3 : 4, 0xc68a3c, [side * 0.46, 1.32, 0.19], [0.37, 0.3, 0.56]);
+  part('charger', side < 0 ? 3 : 4, 0xd6b78a, [side * 0.46, 1.28, 0.55], [0.21, 0.18, 0.5], [-0.12, 0, 0]);
+}
+part('charger', 0, 0x714731, [0, 1.21, 0.19], [0.56, 0.6, 0.12], [-0.12, 0, 0]);
+part('charger', 0, 0xe1a44e, [0, 1.25, 0.26], [0.48, 0.085, 0.05], [0, 0, 0.38]);
+part('charger', 6, 0x995d2c, [0, 1.98, 0.04], [0.57, 0.14, 0.5], [0.12, 0, 0]);
+part('howler', 0, 0x344d57, [0, 1.24, -0.32], [0.71, 0.81, 0.37]);
+for (const side of [-1, 1]) {
+  part('howler', 0, 0x619899, [side * 0.4, 1.75, -0.27], [0.12, 0.86, 0.13], [0, 0, -side * 0.13]);
+  part(
+    'howler',
+    0,
+    0x313e3e,
+    [side * 0.5, 2.245, -0.09],
+    [0.265, 0.025, 0.265],
+    [0.9, 0, -side * 0.19],
+    new T.CylinderGeometry(0.5, 0.5, 1, 8),
+  );
+  part(
+    'howler',
+    0,
+    0xc2ac70,
+    [side * 0.48, 2.14, -0.22],
+    [0.36, 0.31, 0.36],
+    [0.9, 0, -side * 0.19],
+    new T.CylinderGeometry(0.5, 0.22, 1, 8),
+  );
+}
+part('howler', 6, 0xa7c7b0, [0, 1.69, 0.24], [0.34, 0.12, 0.095]);
+export function look(z: Zombie) {
+  const kind = nativeKind(z.kind),
+    variant = z.id % (['normal', 'bucket', 'cone'].includes(kind) ? 5 : 4);
+  return [
+    kind,
+    variant,
+    Number(z.armorHealth > 0 && z.kind !== 'charger'),
+    Number(kind === 'berserker' && !!z.enraged),
+  ].join('-');
+}
+const ring = (radius: number, color: number) =>
+  addShape(new T.RingGeometry(radius - 0.065, radius, 16).rotateX(-Math.PI / 2).translate(0, 0.06, 0), color);
+const signals = [
+  addShape(new T.OctahedronGeometry(0.14).translate(0, 2.93, 0), 0x86d9fb),
+  addShape(new T.BoxGeometry(0.36, 0.085, 0.08).translate(0, 2.68, 0), 0x83dadd),
+  ring(0.94, 0xffad4e),
+  ring(1.2, 0x84d9d1),
+];
+export function signalMask(z: Zombie) {
+  if (z.health <= 0) return 0;
+  return (
+    Number((z.slowRemaining ?? 0) > 0) |
+    (Number((z.commandRemaining ?? 0) > 0) << 1) |
+    (z.specialState === 'windup' ? (z.kind === 'charger' ? 4 : z.kind === 'howler' ? 8 : 0) : 0)
+  );
+}
+export function pieces(z: Zombie) {
+  const parts = [...skins[look(z)], ...(extra[z.kind] ?? [])],
+    mask = signalMask(z);
+  signals.forEach((mesh, i) => {
+    if (mask & (1 << i)) parts.push({ bone: 7, mesh });
+  });
+  return parts;
+}
+export const bodyHits = (kind: ZombieKind) => hitSets[nativeKind(kind)];
+export const gearHits = (kind: ZombieKind) => extraHits[kind] ?? [];
+
+const pos = new T.Vector3(),
+  pos2 = new T.Vector3(),
+  q = new T.Quaternion(),
+  q2 = new T.Quaternion(),
+  scale = new T.Vector3(),
+  scale2 = new T.Vector3();
+const local = new T.Matrix4(),
+  base = new T.Matrix4(),
+  euler = new T.Euler(0, 0, 0, 'YXZ'),
+  shoe = new T.Matrix4();
+const gaitLegs = [-0.52, -0.52, 0.12, 0.58, 0.58, -0.12];
+export const makePose = () => Array.from({ length: 8 }, () => new T.Matrix4());
+function hinge(m: T.Matrix4, y: number, z: number, angle: number) {
+  m.makeRotationX(angle);
+  const c = m.elements[5],
+    s = m.elements[6];
+  m.setPosition(0, y - y * c + z * s, z - y * s - z * c);
+}
+export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime = 0) {
+  const native = nativeKind(z.kind),
+    rage = z.enraged && native === 'berserker' ? 'Rage' : '';
+  const gait = (z.gait ?? 0) + z.id * 2;
+  const attacking = e.failed && z.id === e.breachedId;
+  let mode = 'idle',
+    age = e.elapsed + z.id * 0.137;
+  if (z.health <= 0) {
+    mode = 'death';
+    age = (e.mode === 'practice' ? CONFIG.target.respawn : 0.85) - z.downTime;
+  } else if (attacking) {
+    mode = 'attack';
+    age = breachTime;
+  } else if (z.kind === 'charger' && z.specialState === 'windup') {
+    mode = 'windup';
+    age = 0.35 * (1 - (z.specialRemaining ?? 0) / ENEMY_RULES.charger.windup);
+  } else if (z.kind === 'charger' && z.specialState === 'charging') {
+    mode = 'charge';
+    age = gait / 10;
+  } else if (z.specialState === 'staggered') {
+    mode = 'stun';
+  } else if (z.kind === 'howler' && z.specialState === 'windup') {
+    mode = 'attack';
+    age = (1 - (z.specialRemaining ?? 0) / ENEMY_RULES.howler.windup) * 0.7;
+  } else if (e.mode === 'survival' && z.walking !== false) {
+    mode = 'walk';
+    age = gait / 10;
+  }
+  const heading = attacking
+    ? Math.atan2(SURVIVAL.playerX - z.x, SURVIVAL.playerZ - z.z)
+    : (z.heading ?? (e.mode === 'practice' ? 0 : Math.atan2(SURVIVAL.playerX - z.x, SURVIVAL.playerZ - z.z)));
+  base.makeRotationY(heading).setPosition(z.x, 0, z.z);
+  if (native === 'normal' && mode === 'walk') {
+    const sway = Math.sin(gait),
+      sector = Math.floor(((gait % (2 * Math.PI)) / (2 * Math.PI)) * 6);
+    local.makeRotationFromEuler(euler.set(0.04, 0, sway * 0.085)).setPosition(sway * 0.035, 0, 0);
+    for (const m of out) m.identity();
+    for (let side = 0; side < 2; side++) {
+      const a = gaitLegs[(sector + side * 3) % 6];
+      hinge(out[side + 1], 0.83, 0, a);
+      hinge(out[side + 3], 1.35, -0.045, 0.72 - a * 0.25);
+    }
+    let low = Infinity;
+    for (const i of [4, 5]) {
+      const h = hitSets.normal[i];
+      shoe.multiplyMatrices(local, out[h.bone]).multiply(h.local);
+      const m = shoe.elements;
+      low = Math.min(low, m[13] - (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9])) * 0.5);
+    }
+    local.elements[13] += 0.015 - low;
+    out[7].multiplyMatrices(base, local);
+  } else {
+    const clip = clips[native][mode + rage],
+      t = clip.trs;
+    const loop = ['walk', 'idle', 'charge', 'stun'].includes(mode);
+    const f =
+      ((loop ? age % clip.seconds : Math.min(clip.seconds, Math.max(0, age))) / clip.seconds) *
+      (clip.frames - 1);
+    const a = Math.floor(f),
+      b = Math.min(a + 1, clip.frames - 1),
+      u = f - a;
+    for (let i = 0; i < 8; i++) {
+      const ai = (a * 8 + i) * 10,
+        bi = (b * 8 + i) * 10;
+      pos.fromArray(t, ai).lerp(pos2.fromArray(t, bi), u);
+      q.fromArray(t, ai + 3).slerp(q2.fromArray(t, bi + 3), u);
+      scale.fromArray(t, ai + 7).lerp(scale2.fromArray(t, bi + 7), u);
+      (i ? out[i - 1] : out[7]).compose(pos, q, scale);
+    }
+    // The two games use different giant and football sizes. Keep this game's combat scale.
+    out[7]
+      .scale(
+        scale.setScalar(zombieScale(z.kind) / (native === 'giant' ? 1.8 : native === 'football' ? 1.1 : 1)),
+      )
+      .premultiply(base);
+  }
+  for (let i = 0; i < 7; i++) out[i].premultiply(out[7]);
+}

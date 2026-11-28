@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Navigation, NAV_RADIUS } from '../../src/game/navigation';
 import { CrowdMovement } from '../../src/game/movement';
 import { Encounter, type Zombie } from '../../src/game/encounter';
+import { pieces } from '../../src/game/zombieRig';
 import { ZombieField } from '../../src/game/zombies';
 import { BreachSequence } from '../../src/game/breach';
 import { Matrix4, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three';
@@ -72,9 +73,9 @@ it('实际场景障碍占地与八区域出生共用导航，所有入口均可�
       encounter.zombies = [z]; encounter.failed = true; encounter.breachedId = z.id;
       for (const progress of [0.4, 0.6, 0.8, 1]) {
         actor.sync(encounter, progress);
-        for (const part of [0, 3]) {
-          const matrix = new Matrix4(); actor.getMatrixAt(part, matrix);
-          const direction = new Vector3().setFromMatrixPosition(matrix).sub(shotCamera.position);
+        for (const part of [0, 6]) {
+          const matrix = new Matrix4(); actor.getMatrixAt(pieces(z).findIndex(piece => piece.bone === part), matrix);
+          const direction = new Vector3(0, part === 0 ? 1.18 : 1.79, 0).applyMatrix4(matrix).sub(shotCamera.position);
           const ray = new Raycaster(shotCamera.position, direction.clone().normalize(), 0.025, direction.length());
           expect(ray.intersectObjects(world.surfaces, false), `${label} 的扑击头部/身体不能被哨塔挡住`).toHaveLength(0);
         }

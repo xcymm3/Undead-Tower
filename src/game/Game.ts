@@ -433,6 +433,7 @@ export class Game {
     const culprit = this.encounter.zombies.find(z => z.id === this.encounter.breachedId)!;
     this.breachSequence.begin(this.camera, culprit, this.world.surfaces);
     this.audio.failure();
+    this.audio.enemyAttack(false);
     this.publish();
   }
 
@@ -577,9 +578,9 @@ export class Game {
           this.addEffect(point.clone(), new THREE.Vector3(Math.cos(angle) * 1.4, .35 + (n % 2) * .25, Math.sin(angle) * 1.4), new THREE.Vector3(.12, .045, .2), color, life, 1.2, true);
         }
       };
-      if (event.type === 'charger-windup') { burst(0xffb64f, 6, .32); this.audio.tone(170, 390, .22, .028, 'sawtooth'); }
+      if (event.type === 'charger-windup') { this.audio.enemyAttack(false); burst(0xffb64f, 6, .32); this.audio.tone(170, 390, .22, .028, 'sawtooth'); }
       else if (event.type === 'charger-charge') { burst(0xff7d3c, 8, .22); this.audio.tone(620, 130, .18, .035, 'square'); }
-      else if (event.type === 'charger-impact' || event.type === 'charger-interrupted') { burst(0xe5d1a0, 7, .28); this.audio.tone(210, 70, .14, .03); }
+      else if (event.type === 'charger-impact' || event.type === 'charger-interrupted') { if (event.type === 'charger-impact') this.audio.enemyAttack(true); burst(0xe5d1a0, 7, .28); this.audio.tone(210, 70, .14, .03); }
       else if (event.type === 'howler-windup') { burst(0x72d4d0, 6, .3); this.audio.tone(260, 520, .24, .025, 'sine'); }
       else if (event.type === 'howler-command') { burst(0x72d4d0, 12, .34); this.audio.tone(390, 760, .2, .04, 'sine'); this.audio.tone(520, 920, .18, .025, 'triangle', .04); }
       else if (event.type === 'howler-interrupted') { burst(0x8a9b98, 5, .2); this.audio.tone(360, 110, .12, .025); }
@@ -776,7 +777,12 @@ export class Game {
     }
     this.scene.updateMatrixWorld(true);
     if (this.phase === 'breaching') {
+      const previous = this.breachSequence.elapsed;
+      const attacker = this.encounter.zombies.find(z => z.id === this.encounter.breachedId);
+      const contact = attacker?.kind === 'giant' ? .65 : attacker?.kind === 'berserker' ? (attacker.enraged ? .15 : .25)
+        : attacker?.kind === 'charger' || attacker?.kind === 'football' ? .2 : .5;
       const complete = this.breachSequence.update(this.camera, wasBreaching ? rawDelta : 0);
+      if (previous < contact && this.breachSequence.elapsed >= contact) this.audio.enemyAttack(true);
       this.zombieField.sync(this.encounter, this.breachSequence.progress);
       if (complete) { this.phase = 'failed'; this.callbacks.onEnd(this.result!); this.publish(); }
     } else if (this.phase !== 'failed') this.updateAim();
@@ -904,7 +910,7 @@ export class Game {
     this.scene.traverse(obj => {
       if (obj instanceof THREE.DirectionalLight || obj instanceof THREE.PointLight || obj instanceof THREE.SpotLight) obj.shadow.dispose();
       if (obj instanceof THREE.Mesh) {
-        if (obj instanceof THREE.InstancedMesh) obj.dispose();
+        if (obj instanceof THREE.InstancedMesh || obj instanceof THREE.BatchedMesh) obj.dispose();
         geometries.add(obj.geometry);
         (Array.isArray(obj.material) ? obj.material : [obj.material]).forEach(m => materials.add(m));
       }

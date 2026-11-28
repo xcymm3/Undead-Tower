@@ -122,8 +122,8 @@ describe('九类阶段波池、实例和突破', () => {
     const e = encounter(actor('football', 1, -6), actor('charger', 2, -2), actor('howler', 3, 2), actor('berserker', 4, 6));
     e.zombies[1].specialState = 'windup'; e.zombies[2].specialState = 'windup'; e.zombies[3].enraged = true;
     const field = new ZombieField(); field.sync(e);
-    const matrices = Array.from({ length: field.count }, (_, i) => { const m = new Matrix4(); field.getMatrixAt(i, m); return m; });
-    expect(matrices.filter(matrix => matrix.determinant() > 0).length).toBeGreaterThan(80);
+    const matrices = Array.from({ length: field.instanceCount }, (_, i) => { const m = new Matrix4(); field.getMatrixAt(i, m); return m; });
+    expect(matrices.filter(matrix => matrix.determinant() > 0).length).toBe(field.instanceCount); expect(field.instanceCount).toBeGreaterThan(4 * 6);
     expect(field.children).toHaveLength(0); field.dispose(); (field.material as { dispose(): void }).dispose();
   });
 

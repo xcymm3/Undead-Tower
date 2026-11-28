@@ -10,7 +10,7 @@ export type EnemyEventType = 'charger-windup' | 'charger-charge' | 'charger-impa
 export interface EnemyEvent { type: EnemyEventType; sourceId: number; targetIds: number[]; x: number; z: number; }
 export const ENEMY_EVENT_TYPES: EnemyEventType[] = ['charger-windup', 'charger-charge', 'charger-impact', 'charger-interrupted', 'howler-windup', 'howler-command', 'howler-interrupted', 'command-ended', 'berserker-rage'];
 export const emptyEnemyEventCounts = () => Object.fromEntries(ENEMY_EVENT_TYPES.map(type => [type, 0])) as Record<EnemyEventType, number>;
-export interface Zombie extends SpawnPosition { id: number; kind: ZombieKind; health: number; maxHealth: number; armorHealth: number; teleportAt?: number; downTime: number; bornAt: number; avoidance?: number; heading?: number; slowRemaining?: number; slowFraction?: number; enraged?: boolean; specialState?: 'ready' | 'windup' | 'charging' | 'staggered'; specialRemaining?: number; specialCooldown?: number; commandRemaining?: number; }
+export interface Zombie extends SpawnPosition { id: number; kind: ZombieKind; health: number; maxHealth: number; armorHealth: number; teleportAt?: number; downTime: number; bornAt: number; gait?: number; walking?: boolean; avoidance?: number; heading?: number; slowRemaining?: number; slowFraction?: number; enraged?: boolean; specialState?: 'ready' | 'windup' | 'charging' | 'staggered'; specialRemaining?: number; specialCooldown?: number; commandRemaining?: number; }
 export const PRACTICE_POSITIONS: Position[] = [{ x: -5.8, z: -9.5 }, { x: 0.15, z: -17 }, { x: 5.4, z: -21 }, { x: -1, z: -31 }];
 
 export function pressureAt(_difficulty: Difficulty, elapsed: number) {
