@@ -135,29 +135,28 @@ for (const side of [-1, 1]) {
 part('charger', 0, 0x714731, [0, 1.21, 0.19], [0.56, 0.6, 0.12], [-0.12, 0, 0]);
 part('charger', 0, 0xe1a44e, [0, 1.25, 0.26], [0.48, 0.085, 0.05], [0, 0, 0.38]);
 part('charger', 6, 0x995d2c, [0, 1.98, 0.04], [0.57, 0.14, 0.5], [0.12, 0, 0]);
-part('howler', 0, 0x344d57, [0, 1.24, -0.32], [0.71, 0.81, 0.37]);
-for (const side of [-1, 1]) {
-  part('howler', 0, 0x619899, [side * 0.4, 1.75, -0.27], [0.12, 0.86, 0.13], [0, 0, -side * 0.13]);
-  part(
-    'howler',
-    0,
-    0x313e3e,
-    [side * 0.5, 2.245, -0.09],
-    [0.265, 0.025, 0.265],
-    [0.9, 0, -side * 0.19],
-    new T.CylinderGeometry(0.5, 0.5, 1, 8),
-  );
-  part(
-    'howler',
-    0,
-    0xc2ac70,
-    [side * 0.48, 2.14, -0.22],
-    [0.36, 0.31, 0.36],
-    [0.9, 0, -side * 0.19],
-    new T.CylinderGeometry(0.5, 0.22, 1, 8),
-  );
+// The crown fans out behind the forehead; the staff stays in the outer hand.
+part('howler', 0, 0x255753, [0, 1.16, 0], [0.73, 0.72, 0.44]);
+part('howler', 0, 0x734632, [0, 0.88, 0], [0.84, 0.43, 0.56], [0, Math.PI / 4, 0], new T.CylinderGeometry(0.53, 0.7, 1, 4));
+part('howler', 0, 0xbd783c, [0, 0.98, 0], [0.76, 0.11, 0.48]);
+part('howler', 0, 0xcd6544, [-0.08, 0.87, 0.255], [0.22, 0.54, 0.055], [0, 0, -0.06]);
+part('howler', 0, 0xe0bb76, [0, 1.32, 0.26], [0.2, 0.28, 0.072], [0, 0, 0], new T.OctahedronGeometry(0.5));
+
+part('howler', 6, 0xa35a35, [0, 1.995, 0], [0.56, 0.085, 0.49]);
+for (const plume of [-2, -1, 0, 1, 2]) {
+  const spread = Math.abs(plume);
+  const color = [0xe8c88a, 0x339a8b, 0xca6745][spread];
+  part('howler', 6, color, [plume * 0.145, 2.27 - spread * 0.068, -0.11], [0.17, 0.59 - spread * 0.048, 0.1], [-0.12, 0, -plume * 0.32], new T.OctahedronGeometry(0.5));
 }
-part('howler', 6, 0xa7c7b0, [0, 1.69, 0.24], [0.34, 0.12, 0.095]);
+
+part('howler', 4, 0x784a32, [0.51, 1.49, 0.61], [0.086, 1.87, 0.09], [0, 0, -0.09]);
+part('howler', 4, 0x36a69b, [0.57, 2.24, 0.61], [0.13, 0.18, 0.13], [0, 0, -0.09]);
+// A small horned bone effigy caps the staff.
+part('howler', 4, 0xe0c28a, [0.595, 2.42, 0.61], [0.29, 0.23, 0.19]);
+for (const side of [-1, 1]) {
+  part('howler', 4, 0x48362d, [0.595 + side * 0.079, 2.425, 0.712], [0.066, 0.054, 0.02]);
+  part('howler', 4, 0xe7d4a4, [0.595 + side * 0.139, 2.55, 0.60], [0.093, 0.23, 0.10], [0, 0, -side * 0.43], new T.ConeGeometry(0.5, 1, 4));
+}
 export function look(z: Zombie) {
   const kind = nativeKind(z.kind),
     variant = z.id % (['normal', 'bucket', 'cone'].includes(kind) ? 5 : 4);
@@ -235,8 +234,7 @@ export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime
   } else if (z.specialState === 'staggered') {
     mode = 'stun';
   } else if (z.kind === 'howler' && z.specialState === 'windup') {
-    mode = 'attack';
-    age = (1 - (z.specialRemaining ?? 0) / ENEMY_RULES.howler.windup) * 0.7;
+    mode = 'idle';
   } else if (e.mode === 'survival' && z.walking !== false) {
     mode = 'walk';
     age = gait / 10;
@@ -255,6 +253,7 @@ export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime
       hinge(out[side + 1], 0.83, 0, a);
       hinge(out[side + 3], 1.35, -0.045, 0.72 - a * 0.25);
     }
+    if (z.kind === 'howler') hinge(out[4], 1.35, -0.045, 0.23 + sway * 0.075);
     let low = Infinity;
     for (const i of [4, 5]) {
       const h = hitSets.normal[i];
@@ -288,6 +287,12 @@ export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime
         scale.setScalar(zombieScale(z.kind) / (native === 'giant' ? 1.8 : native === 'football' ? 1.1 : 1)),
       )
       .premultiply(base);
+  }
+  if (mode === 'idle' && z.kind === 'howler' && z.specialState === 'windup') {
+    const progress = T.MathUtils.clamp(1 - (z.specialRemaining ?? 0) / ENEMY_RULES.howler.windup, 0, 1);
+    const lift = T.MathUtils.smoothstep(progress, 0, 0.72);
+    hinge(out[4], 1.35, -0.045, 0.23 - lift * 0.72);
+    hinge(out[3], 1.35, -0.045, 0.72 - lift * 0.9);
   }
   for (let i = 0; i < 7; i++) out[i].premultiply(out[7]);
 }
