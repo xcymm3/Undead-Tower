@@ -8,7 +8,7 @@ import { Arsenal } from './arsenal';
 import { WEAPONS } from './weapons';
 import type { WeaponId } from './weapons';
 import { ActiveSkill } from './skills';
-import { finishShot, createShot, hitWithShot, projectileHits, projectileCount, criticalRandom } from './combat';
+import { finishShot, createShot, hitWithShot, projectileHits, criticalRandom } from './combat';
 import { strongestFeedback, type HitFeedback } from './hitFeedback';
 import { cube, material, seededRandom } from './geometry';
 import { connectPreview } from '../platform';
@@ -525,21 +525,24 @@ export class Game {
     } else { this.lockedId = null; this.updateCrosshair(); }
     this.host.dataset.locked = String(this.lockedId !== null && this.playerActive);
     const gun = this.firearm;
-    this.weapon.animate(gun.reloading ? 'reload' : gun.fireRemaining > 0 ? 'fire' : 'idle', gun.reloading ? gun.animationProgress : gun.fireProgress);
+    this.weapon.animate(gun.reloading ? 'reload' : gun.fireRemaining > 0 ? 'fire' : 'idle', gun.reloading ? gun.animationProgress : gun.fireProgress, gun.lastShotOffhand);
     this.host.parentElement?.style.setProperty('--reload-progress', String(gun.reloadProgress));
     const p = gun.reloadProgress;
     const reloadMotion = gun.reloading ? Math.sin(Math.PI * p) : 0;
     const drop = this.arsenal.switching ? Math.sin(Math.PI * this.arsenal.switchProgress) : 0;
     const viewX = Math.min(0.38, Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect * 0.8);
     const viewY = gun.definition.length < 0.6 ? -0.32 : -0.40;
-    this.weapon.root.position.set(viewX - reloadMotion * 0.04, viewY - drop * 1.45 + reloadMotion * 0.08 - this.recoil * 0.025, -1.16 + this.recoil * 0.08);
+    const gripY = viewY - drop * 1.45 + reloadMotion * 0.08;
+    const primaryRecoil = gun.lastShotOffhand ? 0 : this.recoil;
+    this.weapon.root.position.set(viewX - reloadMotion * 0.04, gripY - primaryRecoil * 0.025, -1.16 + primaryRecoil * 0.08);
     const localTarget = this.camera.worldToLocal(this.aimPoint.clone());
     this.weapon.root.quaternion.copy(weaponQuaternion(this.weapon.root.position, localTarget));
     this.weapon.root.rotateZ(-reloadMotion * 0.24 - drop * 0.20);
     this.weapon.root.updateMatrixWorld(true);
-    this.weapon.offhand.visible = this.skill.active && this.selectedWeapon === 'pistol';
+    this.weapon.offhand.visible = this.selectedWeapon === 'pistol' && (this.skill.active || (this.playerActive && (gun.offhandPending || (gun.lastShotOffhand && gun.fireRemaining > 0))));
     if (this.weapon.offhand.visible) {
-      this.weapon.offhand.position.copy(this.weapon.root.position); this.weapon.offhand.position.x *= -1;
+      const secondaryRecoil = gun.lastShotOffhand ? this.recoil : 0;
+      this.weapon.offhand.position.set(-this.weapon.root.position.x, gripY - secondaryRecoil * 0.025, -1.16 + secondaryRecoil * 0.08);
       this.weapon.offhand.quaternion.copy(weaponQuaternion(this.weapon.offhand.position, localTarget));
       this.weapon.offhand.rotateZ(reloadMotion * .24); this.weapon.offhand.updateMatrixWorld(true);
     }
@@ -589,62 +592,62 @@ export class Game {
     }
   }
 
-  private shoot() {
-    if (!this.playerActive || !this.weapon.loaded || !this.arsenal.fire(this.skill.active && this.selectedWeapon === 'rifle')) return;
+  private shoot(offhand = false) {
+    if (!this.playerActive || !this.weapon.loaded) return;
+    const active = this.skill.active || offhand;
+    const fired = offhand ? this.firearm.fireOffhand() : this.arsenal.fire(active && this.selectedWeapon === 'rifle', active && this.selectedWeapon === 'pistol');
+    if (!fired) return;
     this.audio.shot();
     this.flashTime = 0.065;
     this.recoil = Math.min(1, this.recoil + this.firearm.definition.recoil);
-    const primaryMuzzle = this.weapon.muzzle.getWorldPosition(new THREE.Vector3());
-    const shot = createShot(this.firearm.definition, this.levels, this.skill.active, this.criticalRandom);
+    const muzzle = (offhand ? this.weapon.offhandMuzzle : this.weapon.muzzle).getWorldPosition(new THREE.Vector3());
+    const shot = createShot(this.firearm.definition, this.levels, active, this.criticalRandom);
     let landed = false, headed = false;
     let feedback: HitFeedback | null = null;
-    for (let hand = 0; hand < projectileCount(shot.weapon.id, shot.active); hand++) {
-      const muzzle = hand ? this.weapon.offhandMuzzle.getWorldPosition(new THREE.Vector3()) : primaryMuzzle;
-      const direction = this.aimPoint.clone().sub(muzzle).normalize();
-      const definition = this.firearm.definition;
-      this.raycaster.set(muzzle, direction);
-      this.raycaster.far = CONFIG.weapon.range;
-      // 从枪口再测一次遮挡，防止摄像机能看见但枪管被前景挡住时穿透。
-      const intersections = this.raycaster.intersectObjects(this.activeSurfaces(), false);
-      const contacts: (THREE.Intersection | undefined)[] = projectileHits(intersections, hit => this.zombieField.decode(hit), shot.targetLimit);
-      if (!contacts.length) contacts.push(undefined);
-      for (const hit of contacts) {
-        const end = hit?.point ?? muzzle.clone().addScaledVector(direction, CONFIG.weapon.range);
-        const length = muzzle.distanceTo(end);
-        const tracer = this.addEffect(muzzle.clone().lerp(end, 0.5), new THREE.Vector3(), new THREE.Vector3(shot.active && definition.id === 'sniper' ? .026 : .015, .015, length), 0, shot.active ? .09 : .045, 0, false, false, true);
-        if (shot.active) tracer.material = this.skillMaterials[definition.id];
-        tracer.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction);
-        const targetHit = this.zombieField.decode(hit);
-        const targetId = targetHit?.id;
-        let killed = false;
-        this.lastShot = { muzzle: muzzle.toArray(), direction: direction.toArray(), aimPoint: this.aimPoint.toArray(), impact: end.toArray(), hitTarget: targetId ?? null };
-        if (targetHit) {
-          const head = targetHit.head;
-          const damage = hitWithShot(this.encounter, shot, targetHit.id, head, hand);
-          if (!damage) continue;
-          if (shot.active) this.skillImpact(end, definition.id, direction);
-          if (damage.armorBroken && damage.armorHit) this.armorEffects.release(this.zombieField.captureArmor(targetHit.id, damage.armorHit), direction);
-          // 立即同步外观与碰撞，避免同一帧继续命中已经脱落的护具。
-          this.zombieField.sync(this.encounter);
-          this.scene.updateMatrixWorld(true);
-          killed = damage.killed;
-          if (killed) { this.blood.burst(end, direction, head); this.audio.death(); }
-          landed = true; headed ||= head;
-          this.kills = this.encounter.kills;
-          feedback = strongestFeedback(feedback, { head, killed: damage.killed, armorBroken: damage.armorBroken, critical: damage.critical });
-          if (damage.critical) { this.criticalHitCount++; if (head) this.criticalHeadHitCount++; }
-          if (damage.armorHit) this.audio.armor(damage.armorHit, damage.armorBroken);
-          else this.audio.tone(head ? 1100 : 800, 450, 0.07, 0.025);
-        }
-        if (hit && !killed) {
-          for (let i = 0; i < 9; i++) {
-            const velocity = new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.3) * 2);
-            this.addEffect(end.clone(), velocity, new THREE.Vector3().setScalar(0.035 + Math.random() * 0.055), targetId === undefined ? 0xb0ac85 : 0xc6ad78, 0.3 + Math.random() * 0.3, 5, true);
-          }
+    const direction = this.aimPoint.clone().sub(muzzle).normalize();
+    const definition = this.firearm.definition;
+    this.raycaster.set(muzzle, direction);
+    this.raycaster.far = CONFIG.weapon.range;
+    // 从枪口再测一次遮挡，防止摄像机能看见但枪管被前景挡住时穿透。
+    const intersections = this.raycaster.intersectObjects(this.activeSurfaces(), false);
+    const contacts: (THREE.Intersection | undefined)[] = projectileHits(intersections, hit => this.zombieField.decode(hit), shot.targetLimit);
+    if (!contacts.length) contacts.push(undefined);
+    for (const hit of contacts) {
+      const end = hit?.point ?? muzzle.clone().addScaledVector(direction, CONFIG.weapon.range);
+      const length = muzzle.distanceTo(end);
+      const tracer = this.addEffect(muzzle.clone().lerp(end, 0.5), new THREE.Vector3(), new THREE.Vector3(shot.active && definition.id === 'sniper' ? .026 : .015, .015, length), 0, shot.active ? .09 : .045, 0, false, false, true);
+      if (shot.active) tracer.material = this.skillMaterials[definition.id];
+      tracer.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction);
+      const targetHit = this.zombieField.decode(hit);
+      const targetId = targetHit?.id;
+      let killed = false;
+      this.lastShot = { muzzle: muzzle.toArray(), direction: direction.toArray(), aimPoint: this.aimPoint.toArray(), impact: end.toArray(), hitTarget: targetId ?? null };
+      if (targetHit) {
+        const head = targetHit.head;
+        const damage = hitWithShot(this.encounter, shot, targetHit.id, head);
+        if (!damage) continue;
+        if (shot.active) this.skillImpact(end, definition.id, direction);
+        if (damage.armorBroken && damage.armorHit) this.armorEffects.release(this.zombieField.captureArmor(targetHit.id, damage.armorHit), direction);
+        // 立即同步外观与碰撞，避免同一帧继续命中已经脱落的护具。
+        this.zombieField.sync(this.encounter);
+        this.scene.updateMatrixWorld(true);
+        killed = damage.killed;
+        if (killed) { this.blood.burst(end, direction, head); this.audio.death(); }
+        landed = true; headed ||= head;
+        this.kills = this.encounter.kills;
+        feedback = strongestFeedback(feedback, { head, killed: damage.killed, armorBroken: damage.armorBroken, critical: damage.critical });
+        if (damage.critical) { this.criticalHitCount++; if (head) this.criticalHeadHitCount++; }
+        if (damage.armorHit) this.audio.armor(damage.armorHit, damage.armorBroken);
+        else this.audio.tone(head ? 1100 : 800, 450, 0.07, 0.025);
+      }
+      if (hit && !killed) {
+        for (let i = 0; i < 9; i++) {
+          const velocity = new THREE.Vector3((Math.random() - 0.5) * 2, 1 + Math.random() * 2, (Math.random() - 0.3) * 2);
+          this.addEffect(end.clone(), velocity, new THREE.Vector3().setScalar(0.035 + Math.random() * 0.055), targetId === undefined ? 0xb0ac85 : 0xc6ad78, 0.3 + Math.random() * 0.3, 5, true);
         }
       }
-      for (let i = 0; i < 2; i++) this.addEffect(muzzle.clone().addScaledVector(direction, 0.12 + i * 0.13), new THREE.Vector3(0.03, 0.14, -0.07), new THREE.Vector3().setScalar(0.075), 0xc0c3ab, 0.24 + i * 0.09);
     }
+    for (let i = 0; i < 2; i++) this.addEffect(muzzle.clone().addScaledVector(direction, 0.12 + i * 0.13), new THREE.Vector3(0.03, 0.14, -0.07), new THREE.Vector3().setScalar(0.075), 0xc0c3ab, 0.24 + i * 0.09);
     finishShot(shot, this.firearm, this.criticalRandom);
     if (landed) this.hitCount++;
     if (headed) this.headHitCount++;
@@ -738,7 +741,8 @@ export class Game {
       const ejectAt = gun.definition.id === 'sniper' ? 0.55 : 0.2;
       // 左轮只在原始换弹动画中退壳；狙击枪在拉栓动作推进后抛壳。
       if (wasFiring && previousGun === gun && gun.definition.id !== 'revolver' && previousFire < ejectAt && gun.fireProgress >= ejectAt) {
-        const shellOrigin = this.weapon.root.localToWorld(new THREE.Vector3(0.04, -0.02, -0.12));
+        const firingHand = gun.lastShotOffhand ? this.weapon.offhand : this.weapon.root;
+        const shellOrigin = firingHand.localToWorld(new THREE.Vector3(0.04, -0.02, -0.12));
         const velocity = new THREE.Vector3(1.8, 1.2, 0.1).applyQuaternion(this.camera.quaternion);
         this.addEffect(shellOrigin, velocity, new THREE.Vector3(0.03, 0.025, 0.085), 0xbb9751, 0.85, 5, true, false);
       }
@@ -786,13 +790,15 @@ export class Game {
       this.zombieField.sync(this.encounter, this.breachSequence.progress);
       if (complete) { this.phase = 'failed'; this.callbacks.onEnd(this.result!); this.publish(); }
     } else if (this.phase !== 'failed') this.updateAim();
+    if (this.playerActive && this.firearm.offhandReady) this.shoot(true);
     if (this.playerActive && beforeFire) { beforeFire(); this.updateAim(); }
     if (this.playerActive && (this.trigger || this.fireButtonPointer !== null) && this.firearm.definition.automatic) this.shoot();
     const flashColor = this.skill.active ? this.skillMaterials[this.selectedWeapon].color : this.tracerMaterial.color;
     this.weapon.flash.traverse(node => { if (node instanceof THREE.Mesh) (node.material as THREE.MeshBasicMaterial).color.copy(flashColor); });
     this.weapon.light.color.copy(flashColor);
-    this.weapon.flash.visible = this.flashTime > 0 && this.playerActive;
-    this.weapon.offhandFlash.visible = this.weapon.offhand.visible && this.weapon.flash.visible;
+    const flashing = this.flashTime > 0 && this.playerActive;
+    this.weapon.flash.visible = flashing && !this.firearm.lastShotOffhand;
+    this.weapon.offhandFlash.visible = this.weapon.offhand.visible && flashing && this.firearm.lastShotOffhand;
     this.weapon.offhandFlash.rotation.z = -this.elapsed * 26;
     this.weapon.flash.rotation.z = this.elapsed * 26;
     this.weapon.light.intensity = this.weapon.flash.visible ? 8 : 0;

@@ -122,8 +122,8 @@ try {
 
   const arsenal = new Arsenal();
   arsenal.active = arsenal.requested = pistolIndex;
-  assert.equal(arsenal.gun.ammo, 12);
-  assert.ok(arsenal.fire()); assert.equal(arsenal.gun.ammo, 11);
+  assert.equal(arsenal.gun.ammo, 15);
+  assert.ok(arsenal.fire()); assert.equal(arsenal.gun.ammo, 14);
   assert.equal(arsenal.fire(), false);
   arsenal.update(.25); assert.ok(arsenal.reload()); arsenal.update(.35);
   const remaining = arsenal.gun.reloadRemaining;
@@ -139,7 +139,7 @@ try {
     const clock = frameClocks('playing',0,.1);
     arsenal.update(clock.player); encounter.update(clock.enemy, () => null);
   }
-  assert.equal(arsenal.gun.ammo,12); assert.equal(encounter.alive,4);
+  assert.equal(arsenal.gun.ammo,15); assert.equal(encounter.alive,4);
   assert.equal(encounter.zombies[1].id, target.id);
   console.log('PASS practice target, screen ray, muzzle ray, miss, reload, pause clocks and respawn');
 

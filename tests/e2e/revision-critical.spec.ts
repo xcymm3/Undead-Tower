@@ -53,9 +53,9 @@ test('暴击卡图案、准确预览、键盘选择与构筑在七视口可读',
     createRoot(host).render(React.createElement(UpgradePanel, { state: { ...window.__undeadTower!.snapshot().rogue!, weapon: 'revolver', choices: ['critical_chance', 'critical_damage', 'revolver_deadeye'], levels, stats: weaponStats('revolver', levels) }, onConfirm: id => { host.dataset.confirmed = id ?? ''; } }));
   });
   await expect(page.locator('.upgrade-card')).toHaveCount(3);
-  await expect(page.locator('.upgrade-card').nth(0)).toContainText('暴击率 15 → 20 %');
-  await expect(page.locator('.upgrade-card').nth(1)).toContainText('暴击伤害 2.00 → 2.25 倍');
-  await expect(page.locator('.upgrade-card').nth(2)).toContainText('死眼暴击率 45 → 60 %');
+  await expect(page.locator('.upgrade-card').nth(0)).toContainText('暴击率 30 → 40 %');
+  await expect(page.locator('.upgrade-card').nth(1)).toContainText('暴击伤害 2.50 → 3.00 倍');
+  await expect(page.locator('.upgrade-card').nth(2)).toContainText('死眼暴击率 90 → 100 %');
   const paths = await page.locator('.upgrade-card path').evaluateAll(nodes => nodes.map(n => n.getAttribute('d')));
   expect(new Set(paths).size).toBe(3);
   for (const width of [320, 375, 390, 414, 768, 1280, 1440]) {

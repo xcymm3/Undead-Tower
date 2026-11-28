@@ -18,14 +18,14 @@ function arena() {
 describe('独立暴击成长', () => {
   it.each(WEAPON_IDS)('%s 身体可暴击，基础爆头不成长，预览与生产公式一致', weapon => {
     const levels = freshLevels(), base = WEAPONS.find(w => w.id === weapon)!;
-    expect(criticalStats(weapon, levels)).toEqual({ chance: .05, multiplier: 1.5 });
-    for (let n = 0; n <= 5; n++) expect(criticalStats(weapon, { ...levels, critical_chance: n }).chance).toBeCloseTo(.05 + .10 * n);
+    expect(criticalStats(weapon, levels)).toEqual({ chance: .10, multiplier: 1.5 });
+    for (let n = 0; n <= 5; n++) expect(criticalStats(weapon, { ...levels, critical_chance: n }).chance).toBeCloseTo(.10 + .10 * n);
     for (let n = 0; n <= 4; n++) expect(criticalStats(weapon, { ...levels, critical_damage: n }).multiplier).toBe(1.5 + .5 * n);
     expect(criticalStats(weapon, { ...levels, critical_chance: 50, critical_damage: 40 })).toEqual({ chance: 1, multiplier: 21.5 });
     const grown = { ...levels, critical_chance: 5, critical_damage: 4, revolver_deadeye: 3, head: 99 };
     expect(weaponStats(weapon, grown).headMultiplier).toBe(base.headMultiplier ?? 2);
     expect(eligibleUpgrades(weapon)).not.toContain('head'); expect(eligibleUpgrades(weapon).length).toBeGreaterThanOrEqual(9);
-    expect(upgradePreview(weapon, levels, 'critical_chance')).toEqual([{ label: '暴击率', before: 5, after: expect.closeTo(15), digits: 0, unit: '%' }]);
+    expect(upgradePreview(weapon, levels, 'critical_chance')).toEqual([{ label: '暴击率', before: 10, after: expect.closeTo(20), digits: 0, unit: '%' }]);
     expect(upgradePreview(weapon, levels, 'critical_damage')).toEqual([{ label: '暴击伤害', before: 1.5, after: 2, digits: 2, unit: '倍' }]);
     expect(UPGRADES.critical_chance.max).toBe(10);
     for (const head of [false, true]) for (const critical of [false, true]) {
@@ -36,13 +36,13 @@ describe('独立暴击成长', () => {
   });
   it('左轮只在技能生效期间增加概率且封顶100%，旧head字段不参与计算', () => {
     const l = { ...freshLevels(), critical_chance: 5, revolver_deadeye: 3 };
-    expect(criticalStats('revolver', l).chance).toBeCloseTo(.55);
+    expect(criticalStats('revolver', l).chance).toBeCloseTo(.60);
     expect(criticalStats('revolver', l, true).chance).toBe(1);
     expect(skillStats('revolver', l).criticalChanceBonus).toBeCloseTo(.9);
-    expect(criticalStats('pistol', l, true).chance).toBeCloseTo(.55);
+    expect(criticalStats('pistol', l, true).chance).toBeCloseTo(.60);
     expect(criticalStats('revolver', { ...l, revolver_deadeye: 99 }, true).chance).toBe(1);
     const old = { ...freshLevels(), head: 5 } as Record<string, number>; delete old.critical_chance; delete old.critical_damage;
-    expect(criticalStats('pistol', old as UpgradeLevels)).toEqual({ chance: .05, multiplier: 1.5 });
+    expect(criticalStats('pistol', old as UpgradeLevels)).toEqual({ chance: .10, multiplier: 1.5 });
     expect(weaponStats('pistol', old as UpgradeLevels).headMultiplier).toBe(2);
     const raw = JSON.stringify([{ rogue: { version: 2, levels: old } }]);
     const store = new LeaderboardStore({ getItem: () => raw, setItem: () => { throw new Error('read must not write'); } }, ROGUE_KEY);
@@ -53,9 +53,10 @@ describe('真实弹丸判定粒度与碰撞', () => {
   it('双持两枪独立判定并保持副手倍率', () => {
     const levels = freshLevels(), random = vi.fn().mockReturnValueOnce(0).mockReturnValue(.99);
     const e = arena(), pistol = createShot(weaponStats('pistol', levels), levels, true, random);
-    expect(pistol.projectiles).toEqual([true, false]); expect(random).toHaveBeenCalledTimes(2);
-    hitWithShot(e, pistol, 0, false, 0); hitWithShot(e, pistol, 0, false, 1);
-    expect(10000 - e.zombies[0].health).toBeCloseTo(pistol.weapon.damage * 1.5 + pistol.weapon.damage * .65);
+    const offhand = createShot(pistol.weapon, levels, true, random);
+    expect([pistol.critical, offhand.critical]).toEqual([true, false]); expect(random).toHaveBeenCalledTimes(2);
+    hitWithShot(e, pistol, 0, false); hitWithShot(e, offhand, 0, false);
+    expect(10000 - e.zombies[0].health).toBeCloseTo(pistol.weapon.damage * 1.5 + pistol.weapon.damage);
   });
   it('贯穿弹沿真实实例碰撞共享一次判定，不重复抽样；世界/未命中不返回伤害反馈', () => {
     const e = arena(), levels = freshLevels(), random = vi.fn(() => 0), field = new ZombieField(); field.sync(e);
@@ -76,8 +77,8 @@ describe('真实弹丸判定粒度与碰撞', () => {
   it('独立随机流可重放，刷怪/升级/命中决策采样不改变暴击序列', () => {
     const a = criticalRandom(42031), b = criticalRandom(42031), unrelated = seededRandom(42031);
     for (let i = 0; i < 1000; i++) { for (let j = 0; j < i % 7; j++) unrelated(); expect(a()).toBe(b()); }
-    const sample = criticalRandom(55); let hits = 0; for (let i = 0; i < 100000; i++) if (sample() < .05) hits++;
-    expect(hits / 100000).toBeCloseTo(.05, 2);
+    const sample = criticalRandom(55); let hits = 0; for (let i = 0; i < 100000; i++) if (sample() < .10) hits++;
+    expect(hits / 100000).toBeCloseTo(.10, 2);
   });
   it('提示保留真正的暴击/头部组合，后续普通命中不覆盖暴击', () => {
     const body = { head: false, killed: false, armorBroken: false, critical: true }, head = { ...body, head: true, critical: false };

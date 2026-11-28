@@ -150,7 +150,10 @@ export class WeaponView {
     this.muzzle.position.set(0, 0, this.rigs[index]?.muzzleZ ?? -0.65);
     this.flash.visible = false; this.light.intensity = 0;
   }
-  animate(kind: WeaponAnimation, progress: number) { this.rigs[this.active]?.sample(kind, progress); if (this.offhand.visible) this.offhandRig?.sample(kind, progress); }
+  animate(kind: WeaponAnimation, progress: number, offhand = false) {
+    this.rigs[this.active]?.sample(kind === 'fire' && offhand ? 'idle' : kind, progress);
+    if (this.offhand.visible) this.offhandRig?.sample(kind === 'fire' && !offhand ? 'idle' : kind, progress);
+  }
   diagnostics() { return { loaded: this.loaded, model: WEAPONS[this.active].model, visibleModels: this.rigs.filter(rig => rig.holder.visible).length, ...this.rigs[this.active]?.diagnostics() }; }
   dispose() { this.disposed = true; [...this.rigs, ...(this.offhandRig ? [this.offhandRig] : [])].forEach(rig => {
     rig.mixer.stopAllAction(); rig.mixer.uncacheRoot(rig.model);

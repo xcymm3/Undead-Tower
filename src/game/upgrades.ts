@@ -21,9 +21,9 @@ export const UPGRADES = {
   rifle_velocity: { name: '重型弹芯', detail: '步枪基础伤害每级 +80%', max: 3, weapon: 'rifle' },
   rifle_overload: { name: '[技能] 过载导轨', detail: '超载期间最终伤害每级 +110%', max: 3, weapon: 'rifle' },
   p90_dense: { name: '疾风枪机', detail: 'P90 基础射速每级 +200%', max: 3, weapon: 'p90' },
-  p90_frost: { name: '[技能] 深度冻结', detail: '减速固定 70%，每级延长命中余效 3 秒', max: 3, weapon: 'p90' },
-  pistol_match: { name: '竞赛弹药', detail: '手枪基础伤害每级 +100%', max: 3, weapon: 'pistol' },
-  pistol_partner: { name: '[技能] 镜像火力', detail: '副手伤害倍率每级 +0.80', max: 3, weapon: 'pistol' },
+  p90_frost: { name: '[技能] 深度冻结', detail: '减速固定 70%，每级延长命中余效 5 秒', max: 3, weapon: 'p90' },
+  pistol_match: { name: '军备竞赛', detail: '手枪基础弹容每级 +150%', max: 3, weapon: 'pistol' },
+  pistol_partner: { name: '[技能] 孤高火力', detail: '双持期间爆头伤害每级 +200%', max: 3, weapon: 'pistol' },
   revolver_cylinder: { name: '长弹巢', detail: '每级基础弹容 +50%，装填速度 +30%（装填加成最多 +60%）', max: 3, weapon: 'revolver' },
   revolver_deadeye: { name: '[技能] 致命锁定', detail: '死眼期间每级暴击率 +30 个百分点、暴击倍率 +1', max: 3, weapon: 'revolver' },
   sniper_caliber: { name: '重径枪管', detail: '狙击基础伤害每级 +300%', max: 3, weapon: 'sniper' },
@@ -44,12 +44,13 @@ export function maxUpgradeCount(weapon: WeaponId) { return eligibleUpgrades(weap
 /** All growth is computed from immutable base definitions; previews and combat use this function. */
 export function weaponStats(weapon: WeaponId, levels: UpgradeLevels): WeaponDefinition {
   const base = WEAPONS.find(gun => gun.id === weapon)!;
-  const damageBonus = weapon === 'rifle' ? .8 * levels.rifle_velocity : weapon === 'pistol' ? levels.pistol_match : weapon === 'sniper' ? 3 * levels.sniper_caliber : 0;
+  const damageBonus = weapon === 'rifle' ? .8 * levels.rifle_velocity : weapon === 'sniper' ? 3 * levels.sniper_caliber : 0;
+  const magazineBonus = weapon === 'pistol' ? 1.5 * levels.pistol_match : weapon === 'revolver' ? .5 * levels.revolver_cylinder : 0;
   const speed = 1 + .2 * power(levels, 'rate') + (weapon === 'p90' ? 2 * levels.p90_dense : 0);
   const reloadSpeed = 1 + .2 * power(levels, 'reload') + (weapon === 'revolver' ? Math.min(.6, .3 * levels.revolver_cylinder) : 0);
   return { ...base, damage: base.damage * (1 + .2 * power(levels, 'damage') + damageBonus), headMultiplier: base.headMultiplier ?? 2,
     interval: base.interval / speed, fireDuration: base.fireDuration / speed,
-    capacity: Math.round(base.capacity * (1 + .2 * power(levels, 'magazine') + (weapon === 'revolver' ? .5 * levels.revolver_cylinder : 0))),
+    capacity: Math.round(base.capacity * (1 + .2 * power(levels, 'magazine') + magazineBonus)),
     reloadDuration: base.reloadDuration / reloadSpeed,
   };
 }
@@ -58,23 +59,23 @@ export const pistolStats = (levels: UpgradeLevels) => weaponStats('pistol', leve
 
 export const SKILLS = {
   rifle: { name: '弹药超载', detail: '限时不消耗弹匣，空匣也可激活', duration: 6, cooldown: 12, color: '#e8b260' },
-  p90: { name: '霜冻弹幕', detail: '命中减速 70%，持续 3 秒，再次命中刷新', duration: 5, cooldown: 5, color: '#82cdd2' },
-  pistol: { name: '双持齐射', detail: '左右枪口同时射击，每对消耗 1 发', duration: 8, cooldown: 16, color: '#e2c58d' },
+  p90: { name: '霜冻弹幕', detail: '命中减速 70%，持续 5 秒，再次命中刷新', duration: 5, cooldown: 5, color: '#82cdd2' },
+  pistol: { name: '双持连射', detail: '点射后主副手先后各打一发，各耗 1 发，伤害相同', duration: 8, cooldown: 16, color: '#e2c58d' },
   revolver: { name: '死眼锁定', detail: '辅助锁定可见目标，开火时射向锁定点', duration: 8, cooldown: 16, color: '#df9674' },
   sniper: { name: '贯穿弹', detail: '全额伤害贯穿沿途所有敌人，遇墙停止', duration: 8, cooldown: 16, color: '#adbbe5' },
 } as const;
 export interface SkillStats {
   duration: number; cooldown: number; damageMultiplier: number; criticalChanceBonus: number;
-  slowFraction: number; slowDuration: number; offhandMultiplier: number;
+  slowFraction: number; slowDuration: number; headDamageMultiplier: number;
   ammoRefundChance: number;
 }
 export function skillStats(weapon: WeaponId, levels: UpgradeLevels): SkillStats {
   const base = SKILLS[weapon], cooldown = base.cooldown / (1 + .2 * power(levels, 'cooldown'));
   return { cooldown, duration: base.duration * (1 + .25 * power(levels, 'duration')),
     damageMultiplier: weapon === 'rifle' ? 1 + 1.1 * levels.rifle_overload : 1,
-    criticalChanceBonus: weapon === 'revolver' ? .3 * levels.revolver_deadeye : 0,
-    slowFraction: 0.7, slowDuration: 3 + 3 * levels.p90_frost,
-    offhandMultiplier: .65 + .8 * levels.pistol_partner,
+    criticalChanceBonus: weapon === 'revolver' ? 30 * levels.revolver_deadeye / 100 : 0,
+    slowFraction: 0.7, slowDuration: 5 + 5 * levels.p90_frost,
+    headDamageMultiplier: weapon === 'pistol' ? 1 + 2 * levels.pistol_partner : 1,
     ammoRefundChance: Math.min(1, .35 * levels.sniper_pierce),
   };
 }
@@ -82,7 +83,7 @@ export function skillStats(weapon: WeaponId, levels: UpgradeLevels): SkillStats 
 /** Independent from head location; legacy head levels never enter these formulas. */
 export function criticalStats(weapon: WeaponId, levels: UpgradeLevels, active = false) {
   return {
-    chance: Math.min(1, Math.max(0, .05 + .10 * power(levels, 'critical_chance') + (active ? skillStats(weapon, levels).criticalChanceBonus : 0))),
+    chance: Math.min(1, Math.max(0, .10 + .10 * power(levels, 'critical_chance') + (active ? skillStats(weapon, levels).criticalChanceBonus : 0))),
     multiplier: 1.5 + .5 * power(levels, 'critical_damage') + (active && weapon === 'revolver' ? levels.revolver_deadeye : 0),
   };
 }
@@ -144,7 +145,7 @@ export function upgradePreview(weapon: WeaponId, levels: UpgradeLevels, id: Upgr
   add('持续', sa.duration, sb.duration, 1, '秒'); add('冷却', sa.cooldown, sb.cooldown, 1, '秒');
   if (weapon === 'rifle') add('超载伤害', sa.damageMultiplier, sb.damageMultiplier, 2, '倍');
   if (weapon === 'p90') { add('减速', sa.slowFraction * 100, sb.slowFraction * 100, 0, '%'); add('余效', sa.slowDuration, sb.slowDuration, 1, '秒'); }
-  if (weapon === 'pistol') add('副手伤害', sa.offhandMultiplier, sb.offhandMultiplier, 2, '倍');
+  if (weapon === 'pistol') add('技能爆头倍率', (a.headMultiplier ?? 2) * sa.headDamageMultiplier, (b.headMultiplier ?? 2) * sb.headDamageMultiplier, 2, '倍');
   if (weapon === 'revolver' && id === 'revolver_deadeye') {
     add('死眼暴击率', criticalStats(weapon, levels, true).chance * 100, criticalStats(weapon, next, true).chance * 100, 0, '%');
     add('死眼暴击倍率', criticalStats(weapon, levels, true).multiplier, criticalStats(weapon, next, true).multiplier, 2, '倍');

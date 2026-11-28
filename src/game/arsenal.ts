@@ -24,7 +24,7 @@ export class Arsenal {
     if (this.switching || this.pending || this.gun.reloading || this.gun.ammo === this.gun.definition.capacity) return false;
     this.reloadQueued = true; this.update(0); return true;
   }
-  fire(infiniteAmmo = false) { return !this.blocked && this.gun.fire(infiniteAmmo); }
+  fire(infiniteAmmo = false, dualPistol = false) { return !this.blocked && this.gun.fire(infiniteAmmo, dualPistol); }
   update(delta: number, infiniteAmmo = false) {
     this.guns.forEach(gun => gun.update(delta));
     if (this.switchElapsed !== null) {
@@ -32,7 +32,7 @@ export class Arsenal {
       if (!this.swapped && this.switchElapsed >= SWITCH_DURATION / 2) { this.active = this.requested; this.swapped = true; }
       if (this.switchElapsed >= SWITCH_DURATION) this.switchElapsed = null;
     }
-    if (this.switchElapsed === null && this.gun.fireRemaining === 0 && !this.gun.reloading) {
+    if (this.switchElapsed === null && this.gun.fireRemaining === 0 && !this.gun.reloading && !this.gun.offhandPending) {
       if (this.pending) { this.switchElapsed = 0; this.swapped = false; }
       else if (this.reloadQueued || (!infiniteAmmo && this.gun.ammo === 0)) { this.reloadQueued = false; this.gun.reload(); }
     }

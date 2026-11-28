@@ -61,7 +61,7 @@ test('半自动不连发，换弹排队切枪、快速改选与切枪暂停不�
   await page.keyboard.press('Digit3');
   await expect.poll(async () => { const s = await snapshot(page); return s.weaponIndex === 2 && !s.switching; }).toBe(true);
   await page.mouse.move(720, 450); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up();
-  expect((await snapshot(page)).ammo).toBe(11); expect((await snapshot(page)).shots).toBe(1);
+  expect((await snapshot(page)).ammo).toBe(14); expect((await snapshot(page)).shots).toBe(1);
   await page.keyboard.press('r');
   await page.evaluate(async () => {
     while (!window.__undeadTower!.snapshot().reloading) await new Promise(requestAnimationFrame);
@@ -72,7 +72,7 @@ test('半自动不连发，换弹排队切枪、快速改选与切枪暂停不�
   expect(queued.weaponIndex).toBe(2); expect(queued.requestedWeapon).toBe(4); expect(queued.switching).toBe(false);
   await page.keyboard.press('Escape');
   await expect.poll(async () => { const s = await snapshot(page); return s.weaponIndex === 4 && !s.switching; }).toBe(true);
-  expect((await snapshot(page)).inventory[2]).toBe(12);
+  expect((await snapshot(page)).inventory[2]).toBe(15);
   await page.mouse.wheel(0, -300);
   await page.evaluate(async () => {
     while (!window.__undeadTower!.snapshot().switching) await new Promise(requestAnimationFrame);

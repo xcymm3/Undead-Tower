@@ -1,4 +1,5 @@
 import { WEAPON_IDS } from '../src/game/weapons';
+import { SKILLS } from '../src/game/upgrades';
 
 /** Integration checks use only input events and the restricted fixed clock. */
 export function replayLifecycleChecks() {
@@ -36,11 +37,11 @@ export function replayLifecycleChecks() {
     c.begin(weapon, 42031);
     assert(c.observe().skillCooldown === 0 && c.observe().skillActivations === 0 && Object.values(c.observe().levels).every(n => n === 0), `${weapon} restart resets`);
     step(181); pointer('pointerdown', 2);
-    const cooldown = c.observe().skillCooldown;
-    assert(cooldown > 0, `${weapon} hold starts cooldown`);
+    const { duration, cooldown } = SKILLS[weapon];
+    assert(c.observe().skillActive && c.observe().skillCooldown === 0, `${weapon} active effect precedes cooldown`);
     // Defend only against imminent breaches, leaving distant enemies alive so
     // the hold spans one uninterrupted combat phase (not a wave transition).
-    for (let n = 0; n < Math.ceil(cooldown * 60) + 2; n++) c.step(1 / 60, false, () => {
+    for (let n = 0; n < Math.ceil((duration + cooldown) * 60) + 2; n++) c.step(1 / 60, false, () => {
       const o = c.observe(), target = o.targets.filter(z => z.distance < 8).sort((a, b) => a.eta - b.eta)[0];
       if (o.ammo === 0 && !o.reloading && !o.blocked && !o.infiniteAmmo) key('KeyR');
       if (!target || !o.canFire) return;

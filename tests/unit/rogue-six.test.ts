@@ -6,7 +6,7 @@ import { Firearm } from '../../src/game/firearm';
 import { freshLevels, UPGRADES, eligibleUpgrades, upgradeChoices, weaponStats, skillStats, upgradePreview, applyUpgrade, rollQualities, ROGUE_KEY, LEGACY_ROGUE_KEY, waveCounts } from '../../src/game/rogue';
 import { seededRandom } from '../../src/game/geometry';
 import { Encounter } from '../../src/game/encounter';
-import { createShot, finishShot, hitWithShot, projectileHits, projectileCount } from '../../src/game/combat';
+import { createShot, finishShot, hitWithShot, projectileHits } from '../../src/game/combat';
 import { LeaderboardStore, personalRecord, rankResults } from '../../src/game/leaderboard';
 import type { RunResult } from '../../src/game/config';
 import type { WeaponId } from '../../src/game/weapons';
@@ -95,7 +95,7 @@ describe('武器成长与稀有度', () => {
       expect(skillStats(weapon, grown).duration).toBeCloseTo(duration * 1.375);
       expect(skillStats(weapon, {...grown,cooldown:4}).cooldown).toBeCloseTo(cooldown / 1.8);
     });
-    expect(skillStats('p90', {...freshLevels(),p90_frost:3})).toMatchObject({slowDuration:12,slowFraction:.7});
+    expect(skillStats('p90', {...freshLevels(),p90_frost:3})).toMatchObject({slowDuration:20,slowFraction:.7});
   });
 
   it('无限狙杀每次成功开火仅判定一次，空射可回弹且不超过弹容', () => {
@@ -121,12 +121,12 @@ describe('武器成长与稀有度', () => {
     const l = freshLevels();
     expect(weaponStats('rifle', {...l,rifle_velocity:1}).damage).toBeGreaterThan(weaponStats('rifle',{...l,damage:1}).damage);
     expect(weaponStats('p90',{...l,p90_dense:1}).interval).toBeLessThan(weaponStats('p90',{...l,rate:1}).interval);
-    expect(weaponStats('pistol',{...l,pistol_match:1}).damage).toBeGreaterThan(weaponStats('pistol',{...l,damage:1}).damage);
+    expect([0,1,2,3].map(pistol_match => weaponStats('pistol',{...l,pistol_match}).capacity)).toEqual([15,38,60,83]);
     expect(weaponStats('sniper',{...l,sniper_caliber:1}).damage).toBeGreaterThan(weaponStats('sniper',{...l,damage:1}).damage);
     expect(weaponStats('revolver',{...l,revolver_cylinder:1}).reloadDuration).toBeLessThan(weaponStats('revolver',l).reloadDuration);
     expect(skillStats('rifle',{...l,rifle_overload:1}).damageMultiplier).toBe(2.1);
     expect(skillStats('p90',{...l,p90_frost:1}).slowFraction).toBeCloseTo(.7);
-    expect(skillStats('pistol',{...l,pistol_partner:1}).offhandMultiplier).toBeCloseTo(1.45);
+    expect(skillStats('pistol',{...l,pistol_partner:1}).headDamageMultiplier).toBe(3);
     expect(skillStats('revolver',{...l,revolver_deadeye:1}).criticalChanceBonus).toBe(.3);
     expect(skillStats('sniper',{...l,sniper_pierce:1}).ammoRefundChance).toBe(.35);
   });
@@ -137,9 +137,11 @@ describe('技能计时与战斗', () => {
     const active = new ActiveSkill(), base = skillStats(weapon, freshLevels());
     expect(active.press(base, false)).toBe(false); expect(active.cooldownRemaining).toBe(0);
     expect(active.press(base, true)).toBe(false); active.release(); expect(active.press(base, true)).toBe(true);
-    active.update(base.cooldown); expect(active.press(base, true)).toBe(false);
+    active.update(base.duration / 2); expect(active.cooldownRemaining).toBe(0);
+    active.update(base.duration / 2 + .25); expect(active.cooldownRemaining).toBeCloseTo(base.cooldown - .25);
+    active.update(base.cooldown - .25); expect(active.press(base, true)).toBe(false);
     active.release(); expect(active.press(base, true)).toBe(true); active.update(1); active.end();
-    expect(active.active).toBe(false); expect(active.cooldownRemaining).toBe(base.cooldown - 1);
+    expect(active.active).toBe(false); expect(active.cooldownRemaining).toBe(base.cooldown);
     const grown = skillStats(weapon, {...freshLevels(),duration:4,cooldown:4});
     expect(grown.duration).toBeGreaterThan(base.duration); expect(grown.cooldown).toBeLessThan(base.cooldown);
     expect(grown.duration).toBeCloseTo(2 * base.duration); expect(grown.cooldown).toBeCloseTo(base.cooldown / 1.8);
@@ -187,14 +189,32 @@ describe('技能计时与战斗', () => {
     const e = new Encounter(); const id=e.zombies[0].id;
     e.zombies[0].health=1000; e.zombies[0].maxHealth=1000;
     const pistol = createShot(weaponStats('pistol',freshLevels()),freshLevels(),true, () => .99);
-    expect(projectileCount('pistol',true)).toBe(2); expect(projectileCount('pistol',false)).toBe(1);
-    hitWithShot(e,pistol,id,false); hitWithShot(e,pistol,id,false,1); expect(e.zombies[0].health).toBeCloseTo(1000-45*1.65);
+    hitWithShot(e,pistol,id,false); hitWithShot(e,pistol,id,false); expect(e.zombies[0].health).toBeCloseTo(1000-45*2);
     const frost=createShot(weaponStats('p90',freshLevels()),freshLevels(),true, () => .99);
-    hitWithShot(e,frost,id,false); expect(e.zombies[0].slowFraction).toBe(.7); expect(e.zombies[0].slowRemaining).toBe(3);
+    hitWithShot(e,frost,id,false); expect(e.zombies[0].slowFraction).toBe(.7); expect(e.zombies[0].slowRemaining).toBe(5);
     e.mode='survival'; e.startWave([],1); e.zombies=[{id:9,kind:'giant',health:2000,maxHealth:2000,armorHealth:0,x:0,z:-100,bornAt:0,downTime:0}];
     e.slow(9,.5,.1); e.update(.15,()=>null); expect(e.zombies[0].slowRemaining).toBe(0);
     const levels={...freshLevels(),revolver_deadeye:1}; hitWithShot(e,createShot(weaponStats('revolver',levels),levels,true, () => .1),9,true);
     expect(e.zombies[0].health).toBe(1100); e.hit(9,false,99999); expect(e.slow(9,.5,2)).toBe(false);
+  });
+  it('双持按半个射击间隔补射，单发余弹不透支，孤高火力只提高技能爆头', () => {
+    const gun = new Firearm(weaponStats('pistol', freshLevels()));
+    gun.ammo = 2;
+    expect(gun.fire(false, true)).toBe(true);
+    expect(gun.ammo).toBe(1);
+    gun.update(.10); expect(gun.fireOffhand()).toBe(false);
+    gun.update(.01); expect(gun.fireOffhand()).toBe(true);
+    expect(gun.ammo).toBe(0); expect(gun.shots).toBe(2); expect(gun.fireOffhand()).toBe(false);
+    gun.reset(); gun.ammo = 1; gun.fire(false, true); gun.update(.22);
+    expect(gun.fireOffhand()).toBe(false); expect(gun.ammo).toBe(0);
+    for (const level of [0,1,2,3]) {
+      const levels = { ...freshLevels(), pistol_partner: level };
+      for (const active of [true,false]) for (const head of [true,false]) {
+        const e = new Encounter(), target = e.zombies[0]; target.health = 1000;
+        hitWithShot(e, createShot(gun.definition, levels, active, () => .99), target.id, head);
+        expect(1000 - target.health).toBe(head ? 90 * (1 + (active ? 2 * level : 0)) : 45);
+      }
+    }
   });
   it('贯穿去重并由世界阻挡，非贯穿只命中首目标', () => {
     const shot = createShot(weaponStats('sniper', freshLevels()), freshLevels(), true, () => .99);
