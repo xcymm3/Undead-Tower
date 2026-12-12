@@ -9,6 +9,11 @@
   --edge-bottom: max(10px, env(safe-area-inset-bottom));
   --host-band: max(120px, env(safe-area-inset-top));
   --panel-y: var(--host-band);
+  /* 四向安全区别名：布局里统一用 --safe-*，不要在组件内直接写 env() */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 [data-platform="mobile"] button, [data-platform="mobile"] select {
   min-width: 44px;
@@ -22,7 +27,7 @@
 }
 [data-platform="mobile"] .top-actions { gap: 4px; }
 [data-platform="mobile"] :is(.brand,.compass,.build-label,.sound-button,.intro-foot,.intro-controls),
-[data-platform="mobile"] .hud > :is(.objective,.survival-clock,.horde-status,.proximity,.skill-hud,.build-inventory,.station,.ammo-panel,.weapon-slots,.play-footer,.reload-progress) {
+[data-platform="mobile"] .hud > :is(.objective,.survival-clock,.horde-status,.proximity,.build-inventory,.station,.weapon-slots,.play-footer) {
   display: none;
 }
 [data-platform="mobile"] .top-actions button[title="切换全屏"] { display: none; }
@@ -104,8 +109,6 @@
 [data-platform="mobile"] .settings-dialog select { max-width: 100%; }
 [data-platform="mobile"] .pause-content { margin: auto; padding: 12px; }
 [data-platform="mobile"] .pause-content > svg { display: none; }
-[data-platform="mobile"] .wave-countdown { top: calc(var(--host-band) + 47px); }
-[data-platform="mobile"] .hit-feedback { bottom: calc(var(--edge-bottom) + 58px); top: auto; }
 [data-platform="mobile"] .result-panel,[data-platform="mobile"] .upgrade-panel { margin: auto; min-width: 0; }
 [data-platform="mobile"] .viewport canvas { -webkit-touch-callout: none; user-select: none; }
 /* Reserve only the host's floating controls. Captured drags may cross these areas. */
@@ -122,6 +125,11 @@
   [data-platform="mobile"] .viewport {
     --host-band: max(96px, env(safe-area-inset-top));
     --panel-y: var(--host-band);
+  /* 四向安全区别名：布局里统一用 --safe-*，不要在组件内直接写 env() */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
   }
   [data-platform="mobile"] .topbar {
     top: max(4px, env(safe-area-inset-top));
@@ -133,14 +141,12 @@
   [data-platform="mobile"] .touch-hud::before { width: 96px; }
   [data-platform="mobile"] .touch-hud::after { right: 0; width: 240px; height: var(--host-band); }
   [data-platform="mobile"] .touch-status { top: var(--host-band); }
-  [data-platform="mobile"] .wave-countdown { top: 50px; max-width: calc(100% - 350px); }
   [data-platform="mobile"] .mode-menu .intro-copy { display: none; }
   [data-platform="mobile"] .deployment-panel { margin-bottom: 4px; }
   [data-platform="mobile"] .pause-screen { display: block; }
 }
 @container (orientation: landscape) and (max-width: 460px) {
   [data-platform="mobile"] .topbar { top: var(--host-band); left: auto; right: var(--edge-right); }
-  [data-platform="mobile"] .wave-countdown { top: calc(var(--host-band) + 44px); max-width: 90%; }
 }
 
 @container (orientation: landscape) and (min-width: 600px) {
@@ -295,3 +301,50 @@
   [data-platform="mobile"] .upgrade-card .card-title { gap: 4px; }
   [data-platform="mobile"] .upgrade-card strong { padding-top: 3px; }
 }
+
+/* 手机端 HUD：战术面板风格 */
+[data-platform="mobile"] .touch-topbar {
+  position: absolute; top: var(--host-band); left: var(--edge-left); right: var(--edge-right);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
+}
+[data-platform="mobile"] .touch-status {
+  position: static; max-width: none; padding: 7px 12px; font-size: 15px; letter-spacing: 1px;
+  background: linear-gradient(180deg, #0a1413e6, #050b0ad9);
+  border: 1px solid #e8b26059; border-left: 3px solid var(--color-accent);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  text-shadow: 0 1px 2px #000;
+}
+[data-platform="mobile"] .touch-pause {
+  pointer-events: auto; width: 46px; height: 46px; padding: 0; flex: none;
+  display: grid; place-items: center; background: linear-gradient(180deg, #16302e, #08110f);
+  border: 1px solid #e8b26080;
+  clip-path: polygon(12% 0, 100% 0, 100% 88%, 88% 100%, 0 100%, 0 12%);
+}
+[data-platform="mobile"] .touch-pause span { width: 12px; height: 14px; border-left: 3px solid var(--color-accent); border-right: 3px solid var(--color-accent); }
+[data-platform="mobile"] .touch-pause:active { transform: scale(.95); }
+
+[data-platform="mobile"] .touch-actions { grid-template-columns: minmax(0, 1fr) 84px; gap: 10px; }
+[data-platform="mobile"] .touch-actions .touch-fire {
+  width: 84px; height: 84px; font-size: 19px; letter-spacing: 4px; font-weight: 700; color: #1c1206;
+  border: 2px solid #ffe0a6;
+  background: radial-gradient(circle at 50% 30%, #ffe3ae 0%, #e0a348 46%, #8a5416 100%);
+  box-shadow: 0 0 0 5px #00000066, 0 0 20px #f0c47766, inset 0 -8px 16px #00000055;
+}
+[data-platform="mobile"] .touch-fire:active { background: radial-gradient(circle at 50% 30%, #fff3d0 0%, #f0b95c 46%, #a2661d 100%); transform: scale(.94); box-shadow: 0 0 0 3px #00000066, inset 0 4px 12px #00000066; }
+[data-platform="mobile"] .touch-skill {
+  min-width: 136px; padding: 9px 16px; font-size: 17px; font-weight: 600; letter-spacing: 1px;
+  color: #d6f5f1; border: 1px solid #6fc9c2aa;
+  background: linear-gradient(180deg, #103536 0%, #07191a 100%);
+  box-shadow: inset 0 1px 0 #9fe0da44, 0 0 14px #3f8f8a3d;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+[data-platform="mobile"] .touch-skill:disabled { color: #7f938f; border-color: #ffffff26; background: linear-gradient(180deg, #16201f, #0a1110); box-shadow: none; }
+[data-platform="mobile"] .touch-skill small { display: block; margin-top: 2px; font-size: 13px; letter-spacing: 0; color: #8fb6b1; }
+[data-platform="mobile"] .touch-reload {
+  border: 1px solid #9aa79ab3; color: #e2e7dc; font-size: 15px;
+  background: linear-gradient(180deg, #1c2825, #0a1211);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-platform="mobile"] .touch-reload strong { font-size: 18px; letter-spacing: 1px; }
+[data-platform="mobile"] .touch-reload small { font-size: 12px; color: #9fb2a8; }
+[data-platform="mobile"] .touch-aim-hint { padding: 3px 8px; border-left: 2px solid #e8b26066; letter-spacing: 2px; }

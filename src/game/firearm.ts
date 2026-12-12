@@ -9,10 +9,6 @@ export class Firearm {
   reloadRemaining = 0;
   reloadEmpty = false;
   private reloadTotal = 0;
-  private offhandDelay: number | null = null;
-  lastShotOffhand = false;
-  get offhandPending() { return this.offhandDelay !== null; }
-  get offhandReady() { return this.offhandDelay !== null && this.offhandDelay <= 1e-8; }
   constructor(public definition: WeaponDefinition = WEAPONS[0]) { this.definition = { ...definition }; this.ammo = definition.capacity; }
   get reloading() { return this.reloadRemaining > 0; }
   get canActivateSkill() { return !this.reloading || (this.definition.id === 'rifle' && this.ammo === 0); }
@@ -26,27 +22,27 @@ export class Firearm {
   get reloadProgress() { return this.reloading ? 1 - this.reloadRemaining / this.reloadTotal : 1; }
   get animationProgress() { return this.reloadProgress; }
   get fireProgress() { return this.fireRemaining > 0 ? 1 - this.fireRemaining / this.definition.fireDuration : 1; }
-  fire(infiniteAmmo = false, dualPistol = false): boolean {
-    if (this.cooldown > 1e-8 || (!infiniteAmmo && this.ammo === 0)) return false;
-    if (this.reloading || this.offhandPending) return false;
-    this.lastShotOffhand = false;
-    if (!infiniteAmmo) this.ammo--;
+  fire(infiniteAmmo = false, cost = 1, intervalScale = 1): boolean {
+    const price = Math.max(1, Math.floor(cost));
+    if (this.cooldown > 1e-8 || (!infiniteAmmo && this.ammo <= 0)) return false;
+    if (this.reloading) return false;
+    // 倾泻火力双倍消耗：只剩一发时打掉这一发（余量不为负），打空后由 Arsenal 自动换弹。
+    if (!infiniteAmmo) this.ammo = Math.max(0, this.ammo - price);
     this.shots++;
-    this.cooldown = this.definition.interval;
-    if (dualPistol && this.definition.id === 'pistol' && this.ammo > 0) this.offhandDelay = this.cooldown / 2;
+    this.cooldown = this.definition.interval * (intervalScale > 0 ? intervalScale : 1);
     this.fireRemaining = this.definition.fireDuration;
     return true;
   }
-  fireOffhand(): boolean {
-    if (!this.offhandReady) return false;
-    this.offhandDelay = null;
-    this.lastShotOffhand = true;
-    this.ammo--; this.shots++;
+  /**
+   * 只重放一次开火动作：不扣弹、不进开火冷却。
+   * 死神之枪的 4 连发由 Game 自己配速，而弹容被锁在 1 发——扣弹会把连发打断成换弹。
+   */
+  replay(): void {
     this.fireRemaining = this.definition.fireDuration;
-    return true;
+    this.shots++;
   }
   reload(): boolean {
-    if (this.reloading || this.offhandPending || this.ammo === this.definition.capacity) return false;
+    if (this.reloading || this.ammo === this.definition.capacity) return false;
     this.reloadEmpty = this.ammo === 0;
     this.reloadTotal = this.definition.reloadDuration;
     this.reloadRemaining = this.reloadTotal;
@@ -54,7 +50,6 @@ export class Firearm {
     return true;
   }
   update(delta: number) {
-    if (this.offhandDelay !== null) this.offhandDelay = Math.max(0, this.offhandDelay - delta);
     this.cooldown = Math.max(0, this.cooldown - delta);
     this.fireRemaining = Math.max(0, this.fireRemaining - delta);
     if (this.reloading) {
@@ -63,7 +58,6 @@ export class Firearm {
     }
   }
   reset() {
-    this.offhandDelay = null; this.lastShotOffhand = false;
     this.ammo = this.definition.capacity; this.shots = 0; this.cooldown = 0; this.fireRemaining = 0;
     this.reloadRemaining = 0; this.reloadTotal = 0; this.reloadEmpty = false;
   }

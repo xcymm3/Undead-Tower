@@ -5,7 +5,9 @@ import type { Encounter, Zombie } from './encounter';
 
 type NativeKind = keyof typeof data.clips;
 const nativeKind = (kind: ZombieKind): NativeKind =>
-  kind === 'charger' ? 'football' : kind === 'wizard' || kind === 'howler' ? 'normal' : kind;
+  kind === 'charger' ? 'football' : kind === 'wizard' || kind === 'howler' || kind === 'dancer' || kind === 'sniper' ? 'normal' : kind;
+/** 实际使用的模型：种类直接对应骨骼，第 20 波不再替换成狂暴者。 */
+const bodyKind = (z: Zombie): NativeKind => nativeKind(z.kind);
 const decode = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
 export const shapes = data.meshes.map((mesh) => {
   const g = new T.BufferGeometry();
@@ -157,8 +159,30 @@ for (const side of [-1, 1]) {
   part('howler', 4, 0x48362d, [0.595 + side * 0.079, 2.425, 0.712], [0.066, 0.054, 0.02]);
   part('howler', 4, 0xe7d4a4, [0.595 + side * 0.139, 2.55, 0.60], [0.093, 0.23, 0.10], [0, 0, -side * 0.43], new T.ConeGeometry(0.5, 1, 4));
 }
+// 狙击手：深绿作训服 + 一杆长狙击枪（木托 + 亮金属枪管 + 绿色瞄准镜），站桩时也能一眼认出。
+part('sniper', 0, 0x2f3a31, [0, 1.05, 0], [0.62, 0.9, 0.42]);
+part('sniper', 0, 0x3d4a3a, [0, 1.62, 0.02], [0.5, 0.5, 0.4]);
+part('sniper', 6, 0x22301f, [0, 2.06, 0.02], [0.46, 0.3, 0.44]);
+part('sniper', 6, 0x8fd0a8, [0, 2.05, 0.25], [0.28, 0.09, 0.06]);
+// 枪横在身前、枪口朝玩家（+z）：木托在肩后，枪管一路伸到身前 1 米外。
+part('sniper', 4, 0x6b4a2c, [0.18, 1.28, -0.42], [0.13, 0.15, 0.72]);
+part('sniper', 4, 0x8d99a3, [0.18, 1.3, 0.06], [0.09, 0.09, 1.5]);
+part('sniper', 4, 0x5c6872, [0.18, 1.3, 0.8], [0.055, 0.055, 0.5]);
+part('sniper', 4, 0x2c3a2b, [0.18, 1.44, -0.12], [0.1, 0.13, 0.42]);
+part('sniper', 4, 0x9be0a8, [0.18, 1.52, -0.12], [0.12, 0.05, 0.16]);
+// 两脚架：站着不动时支在地上。
+for (const side of [-1, 1]) part('sniper', 4, 0x3a4440, [0.18 + side * 0.14, 1.02, 0.62], [0.04, 0.5, 0.04], [0, 0, side * 0.22]);
+// 舞王僵尸：紫色上衣 + 黑色裤子 + 墨镜 + 黑头发，体型由 dancer 的 scale（与巨人相同）放大。
+part('dancer', 0, 0x151518, [0, 0.62, 0], [0.66, 0.72, 0.44]);
+part('dancer', 0, 0x7b3fd4, [0, 1.2, 0], [0.78, 0.64, 0.48]);
+part('dancer', 0, 0xd8b24a, [0, 0.9, 0.02], [0.72, 0.1, 0.47]);
+part('dancer', 0, 0x5a2ea6, [-0.5, 1.3, 0], [0.2, 0.5, 0.4], [0, 0, 0.12]);
+part('dancer', 0, 0x5a2ea6, [0.5, 1.3, 0], [0.2, 0.5, 0.4], [0, 0, -0.12]);
+part('dancer', 6, 0x121215, [0, 2.02, -0.02], [0.6, 0.19, 0.58]);
+part('dancer', 6, 0x0b0b0d, [0, 1.86, 0.245], [0.56, 0.12, 0.07]);
+part('dancer', 6, 0x2b2b30, [0, 1.86, 0.283], [0.56, 0.03, 0.02]);
 export function look(z: Zombie) {
-  const kind = nativeKind(z.kind),
+  const kind = bodyKind(z),
     variant = z.id % (['normal', 'bucket', 'cone'].includes(kind) ? 5 : 4);
   return [
     kind,
@@ -192,6 +216,8 @@ export function pieces(z: Zombie) {
   return parts;
 }
 export const bodyHits = (kind: ZombieKind) => hitSets[nativeKind(kind)];
+/** 按僵尸当前模型取命中体：地狱巨人用狂暴者的命中体，跟着巨人尺寸一起缩放。 */
+export const bodyHitsFor = (z: Zombie) => hitSets[bodyKind(z)];
 export const gearHits = (kind: ZombieKind) => extraHits[kind] ?? [];
 
 const pos = new T.Vector3(),
@@ -213,7 +239,7 @@ function hinge(m: T.Matrix4, y: number, z: number, angle: number) {
   m.setPosition(0, y - y * c + z * s, z - y * s - z * c);
 }
 export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime = 0) {
-  const native = nativeKind(z.kind),
+  const native = bodyKind(z),
     rage = z.enraged && native === 'berserker' ? 'Rage' : '';
   const gait = (z.gait ?? 0) + z.id * 2;
   const attacking = e.failed && z.id === e.breachedId;
@@ -221,7 +247,9 @@ export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime
     age = e.elapsed + z.id * 0.137;
   if (z.health <= 0) {
     mode = 'death';
-    age = (e.mode === 'practice' ? CONFIG.target.respawn : 0.85) - z.downTime;
+    // 钳在死亡动画的 0..0.85 秒内：验收舞台会把 downTime 设得很大来定格倒地姿态，
+    // 不钳制的话 age 会变成负数，模型又站回起始帧。
+    age = Math.max(0, Math.min(0.85, (e.mode === 'practice' ? CONFIG.target.respawn : 0.85) - z.downTime));
   } else if (attacking) {
     mode = 'attack';
     age = breachTime;
@@ -243,17 +271,27 @@ export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime
     ? Math.atan2(SURVIVAL.playerX - z.x, SURVIVAL.playerZ - z.z)
     : (z.heading ?? (e.mode === 'practice' ? 0 : Math.atan2(SURVIVAL.playerX - z.x, SURVIVAL.playerZ - z.z)));
   base.makeRotationY(heading).setPosition(z.x, 0, z.z);
-  if (native === 'normal' && mode === 'walk') {
-    const sway = Math.sin(gait),
+  const dancing = z.health > 0 && z.dancing === true;
+  if (native === 'normal' && (mode === 'walk' || dancing)) {
+    // 舞王起舞：移动被归零后它不会进入 walk 姿态，所以这里给它一段程序化舞步——
+    // 双臂举过头顶交替摆动、躯干跟着节拍左右摇，玩家能直接看出它在放技能。
+    const sway = dancing ? Math.sin(e.elapsed * 7) : Math.sin(gait),
       sector = Math.floor(((gait % (2 * Math.PI)) / (2 * Math.PI)) * 6);
-    local.makeRotationFromEuler(euler.set(0.04, 0, sway * 0.085)).setPosition(sway * 0.035, 0, 0);
+    local.makeRotationFromEuler(euler.set(0.04, 0, sway * (dancing ? 0.22 : 0.085))).setPosition(sway * (dancing ? 0.06 : 0.035), 0, 0);
     for (const m of out) m.identity();
-    for (let side = 0; side < 2; side++) {
-      const a = gaitLegs[(sector + side * 3) % 6];
-      hinge(out[side + 1], 0.83, 0, a);
-      hinge(out[side + 3], 1.35, -0.045, 0.72 - a * 0.25);
+    if (dancing) {
+      hinge(out[1], 0.83, 0, 0.18);
+      hinge(out[2], 0.83, 0, -0.18);
+      hinge(out[3], 1.35, -0.045, -2.15 + sway * 0.75);
+      hinge(out[4], 1.35, -0.045, -2.15 - sway * 0.75);
+    } else {
+      for (let side = 0; side < 2; side++) {
+        const a = gaitLegs[(sector + side * 3) % 6];
+        hinge(out[side + 1], 0.83, 0, a);
+        hinge(out[side + 3], 1.35, -0.045, 0.72 - a * 0.25);
+      }
+      if (z.kind === 'howler') hinge(out[4], 1.35, -0.045, 0.23 + sway * 0.075);
     }
-    if (z.kind === 'howler') hinge(out[4], 1.35, -0.045, 0.23 + sway * 0.075);
     let low = Infinity;
     for (const i of [4, 5]) {
       const h = hitSets.normal[i];
@@ -262,7 +300,8 @@ export function poseZombie(z: Zombie, e: Encounter, out: T.Matrix4[], breachTime
       low = Math.min(low, m[13] - (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9])) * 0.5);
     }
     local.elements[13] += 0.015 - low;
-    out[7].multiplyMatrices(base, local);
+    // 这条分支不采样 clip，体型缩放要自己补上，否则舞王走路或起舞时会缩回普通僵尸大小。
+    out[7].multiplyMatrices(base, local).scale(scale.setScalar(zombieScale(z.kind)));
   } else {
     const clip = clips[native][mode + rage],
       t = clip.trs;

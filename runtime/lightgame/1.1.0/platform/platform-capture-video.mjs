@@ -2,6 +2,93 @@
 
 const HAVE_CURRENT_DATA = 2;
 
+function readWebGLPixels(gl, width, height) {
+  const webgl2 = typeof gl.readBuffer === 'function';
+  const target = webgl2 ? gl.READ_FRAMEBUFFER : gl.FRAMEBUFFER;
+  const framebuffer = gl.getParameter(webgl2 ? gl.READ_FRAMEBUFFER_BINDING : gl.FRAMEBUFFER_BINDING);
+  const packBuffer = webgl2 ? gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING) : null;
+  const packSettings = [[gl.PACK_ALIGNMENT, 1]];
+  if (webgl2) {
+    packSettings.push([gl.PACK_ROW_LENGTH, 0], [gl.PACK_SKIP_ROWS, 0], [gl.PACK_SKIP_PIXELS, 0]);
+  }
+  const previousPack = packSettings.map(([name]) => [name, gl.getParameter(name)]);
+  const pixels = new Uint8Array(width * height * 4);
+
+  gl.bindFramebuffer(target, null);
+  const readBuffer = webgl2 ? gl.getParameter(gl.READ_BUFFER) : null;
+  try {
+    if (webgl2) {
+      gl.readBuffer(gl.BACK);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    }
+    for (const [name, value] of packSettings) gl.pixelStorei(name, value);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  } finally {
+    for (const [name, value] of previousPack) gl.pixelStorei(name, value);
+    if (webgl2) {
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, packBuffer);
+      gl.readBuffer(readBuffer);
+    }
+    gl.bindFramebuffer(target, framebuffer);
+  }
+  return pixels;
+}
+
+function getWebGLContext(canvas) {
+  try {
+    if (canvas.getContext('2d')) return null;
+    return canvas.getContext('webgl2') ?? canvas.getContext('webgl') ?? canvas.getContext('experimental-webgl');
+  } catch {
+    // A canvas transferred to a worker can still be copied with drawImage.
+    return null;
+  }
+}
+
+/** Copy the scene while its WebGL drawing buffer is still valid in afterRender. */
+export function snapshotCanvasFrame(canvas) {
+  const gl = getWebGLContext(canvas);
+  const width = gl ? gl.drawingBufferWidth : canvas.width;
+  const height = gl ? gl.drawingBufferHeight : canvas.height;
+  if (!(width > 0 && height > 0) || gl?.isContextLost()) throw new Error('Canvas has no drawable frame');
+
+  const copy = canvas.ownerDocument.createElement('canvas');
+  copy.width = width;
+  copy.height = height;
+  const context = copy.getContext('2d');
+  if (!context) throw new Error('Screenshot 2D context unavailable');
+  if (!gl) {
+    context.drawImage(canvas, 0, 0);
+    return copy;
+  }
+
+  // Some WebKit versions cannot copy a WebGL canvas into a 2D context.
+  const pixels = readWebGLPixels(gl, width, height);
+  const image = context.createImageData(width, height);
+  const bytesPerRow = width * 4;
+  for (let row = 0; row < height; row++) {
+    const start = (height - 1 - row) * bytesPerRow;
+    image.data.set(pixels.subarray(start, start + bytesPerRow), row * bytesPerRow);
+  }
+
+  // readPixels returns the drawing buffer's alpha convention, while ImageData
+  // expects straight alpha. Check the scene before the DOM HUD can mask a blank frame.
+  const premultiplied = gl.getContextAttributes()?.premultipliedAlpha;
+  let hasScenePixels = false;
+  for (let index = 0; index < image.data.length; index += 4) {
+    const alpha = image.data[index + 3];
+    if (alpha === 0) continue;
+    if (image.data[index] || image.data[index + 1] || image.data[index + 2]) hasScenePixels = true;
+    if (premultiplied && alpha < 255) {
+      image.data[index] = Math.round(image.data[index] * 255 / alpha);
+      image.data[index + 1] = Math.round(image.data[index + 1] * 255 / alpha);
+      image.data[index + 2] = Math.round(image.data[index + 2] * 255 / alpha);
+    }
+  }
+  if (!hasScenePixels) throw new Error('WebGL scene snapshot is blank');
+  context.putImageData(image, 0, 0);
+  return copy;
+}
+
 function messageOf(error) {
   try { return error?.message || String(error); } catch { return '[unreadable error]'; }
 }

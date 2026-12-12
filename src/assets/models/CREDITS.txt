@@ -1,0 +1,4 @@
+Five models from Quaternius Animated Guns Pack (CC0 1.0 Universal).
+https://quaternius.com/packs/animatedguns.html
+Converted from P90, Pistol, Revolver and SniperRifle FBX files, retaining fire and reload clips.
+Rifle adapted from the original low-poly model in Undead Survivor Defense (scripts/ak_rifle.gd), with its wooden furniture, moving bolt and magazine.

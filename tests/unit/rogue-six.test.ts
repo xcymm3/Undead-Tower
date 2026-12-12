@@ -3,11 +3,11 @@ import { WEAPONS, WEAPON_IDS } from '../../src/game/weapons';
 import { ActiveSkill } from '../../src/game/skills';
 import { Arsenal } from '../../src/game/arsenal';
 import { Firearm } from '../../src/game/firearm';
-import { freshLevels, UPGRADES, eligibleUpgrades, upgradeChoices, weaponStats, skillStats, upgradePreview, applyUpgrade, rollQualities, ROGUE_KEY, LEGACY_ROGUE_KEY, waveCounts } from '../../src/game/rogue';
+import { freshLevels, UPGRADES, UPGRADE_IDS, eligibleUpgrades, upgradeChoices, weaponStats, skillStats, upgradePreview, applyUpgrade, rollQualities, ROGUE_KEY, LEGACY_ROGUE_KEY, waveCounts, FREEZE_BURN_PER_LEVEL } from '../../src/game/rogue';
 import { seededRandom } from '../../src/game/geometry';
 import { Encounter } from '../../src/game/encounter';
-import { createShot, finishShot, hitWithShot, projectileHits } from '../../src/game/combat';
-import { LeaderboardStore, personalRecord, rankResults } from '../../src/game/leaderboard';
+import { createShot, finishShot, hitWithShot, projectileHits, projectileCount } from '../../src/game/combat';
+import { LeaderboardStore, personalRecord } from '../../src/game/leaderboard';
 import type { RunResult } from '../../src/game/config';
 import type { WeaponId } from '../../src/game/weapons';
 import { BoxGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
@@ -20,61 +20,84 @@ describe('武器成长与稀有度', () => {
       const base = WEAPONS.find(gun => gun.id === weapon)!;
       expect(weaponStats(weapon, { ...levels, magazine: 1 }).capacity).toBe(Math.round(base.capacity * 1.2));
     }
-    expect(weaponStats('revolver', { ...levels, revolver_cylinder: 1 }).capacity).toBe(Math.round(6 * 1.5));
-    expect(weaponStats('revolver', { ...levels, magazine: 2, revolver_cylinder: 3 }).capacity).toBe(Math.round(6 * 2.9));
+    expect(weaponStats('revolver', { ...levels, revolver_draw: 1 }).capacity).toBe(Math.round(6 * 1.5));
+    expect(weaponStats('revolver', { ...levels, magazine: 2, revolver_draw: 3 }).capacity).toBe(Math.round(6 * 2.9));
   });
-  it.each(WEAPON_IDS)('%s 的候选包含两项专属，属性计算不污染基础或其他枪', weapon => {
+  it.each(WEAPON_IDS)('%s 的候选只含已接入的专属，属性计算不污染基础或其他枪', weapon => {
     const bases = JSON.stringify(WEAPONS), levels = freshLevels(), ids = eligibleUpgrades(weapon);
-    expect(ids).toHaveLength(10); expect(ids.filter(id => 'weapon' in UPGRADES[id])).toHaveLength(2);
+    const exclusive = ids.filter(id => 'weapon' in UPGRADES[id]);
+    expect(exclusive.length).toBeGreaterThanOrEqual(1);
+    // 候选池 = 本武器的专属 + 通用升级（通用条目对所有枪都在池里）。
+    expect(ids.length).toBeGreaterThan(exclusive.length);
+    expect(ids.every(id => (UPGRADES[id].weapon === weapon) || UPGRADES[id].weapon === undefined)).toBe(true);
+    expect(ids.every(id => UPGRADES[id].pending !== true)).toBe(true);
     for (const id of ids) {
       const previews = upgradePreview(weapon, levels, id);
-      expect(previews.length, id).toBeGreaterThan(0);
+      // 条件类专属只改命中时的倍率，不体现在静态数值上，允许预览为空。
       expect(previews.every(metric => Number.isFinite(metric.after) && metric.before !== metric.after)).toBe(true);
       levels[id] = Math.min(20, UPGRADES[id].max);
     }
     const stats = weaponStats(weapon, levels), base = WEAPONS.find(gun => gun.id === weapon)!;
-    expect(stats.damage).toBeGreaterThan(base.damage); expect(stats.fireDuration).toBeLessThanOrEqual(stats.interval);
+    // 专属不一定加基础伤害（P90、手枪的成长在射速与技能上），这里核对基础定义没被改写。
+    expect(JSON.stringify(WEAPONS)).toBe(bases);
+    expect(stats.fireDuration).toBeLessThanOrEqual(stats.interval);
     expect(stats.automatic).toBe(base.automatic);
-    expect(JSON.stringify(WEAPONS)).toBe(bases); expect(upgradeChoices(levels, seededRandom(1), weapon)).toHaveLength(3);
+    // 有限上限的条目全部升满后，只剩不限级的通用升级可抽。
+    for (const id of UPGRADE_IDS) if (UPGRADES[id].max !== Infinity) levels[id] = UPGRADES[id].max;
+    const left = upgradeChoices(levels, seededRandom(1), weapon);
+    expect(left.every(id => UPGRADES[id].max === Infinity && !('weapon' in UPGRADES[id]))).toBe(true);
   });
-  it.each(WEAPON_IDS)('%s 专属单项权重减半且固定传说，通用品质符合55/25/15/5（30000 次），无重复且确定性', weapon => {
-    const levels = freshLevels(), rng = seededRandom(7919), frequencies = { common: 0, rare: 0, epic: 0, legendary: 0 };
-    let commonPoolDraws = 0;
+  it.each(WEAPON_IDS)('%s 专属按品质权重抽取：传奇 0.3、神话 0.15，无重复且确定性', weapon => {
+    const levels = freshLevels(), rng = seededRandom(7919);
     const counts = new Map<string, number>();
+    // 传奇专属权重 0.3，神话专属 0.15（带前置的先按它最终品质计，池子另有过滤）。
+    const weightOf = (id: UpgradeId) => (UPGRADES[id].rarity === 'legendary' ? .3 : UPGRADES[id].rarity === 'mythic' ? .15 : 1);
+    // 带前置的专属开局还进不了池，这里只统计当前就能抽到的条目。
+    const drawable = eligibleUpgrades(weapon).filter(id => !UPGRADES[id].requires?.length && 'weapon' in UPGRADES[id]);
+    const totalWeight = drawable.reduce((sum, id) => sum + weightOf(id), 0);
+    let exclusiveDraws = 0;
     for (let i = 0; i < 30000; i++) {
       const choices = upgradeChoices(levels, rng, weapon);
-      const rarity = rollQualities(choices, rng)[choices[0]]!;
-      if ('weapon' in UPGRADES[choices[0]]) expect(rarity).toBe('legendary');
-      else { frequencies[rarity]++; commonPoolDraws++; }
-      counts.set(choices[0], (counts.get(choices[0]) ?? 0) + 1);
+      // 专属的品质直接由等级上限决定；通用升级才有滚品质。
+      for (const id of choices) if ('weapon' in UPGRADES[id]) expect(rollQualities([id], rng)[id]).toBe(UPGRADES[id].rarity);
       expect(new Set(choices).size).toBe(3);
-      expect(choices.every(id => eligibleUpgrades(weapon).includes(id))).toBe(true);
+      if (!('weapon' in UPGRADES[choices[0]])) continue;
+      exclusiveDraws++;
+      counts.set(choices[0], (counts.get(choices[0]) ?? 0) + 1);
     }
-    for (const id of eligibleUpgrades(weapon)) expect(Math.abs(counts.get(id)! / 30000 - ('weapon' in UPGRADES[id] ? 1/18 : 1/9))).toBeLessThan(.01);
-    for (const [rarity, probability] of [['common', .55], ['rare', .25], ['epic', .15], ['legendary', .05]] as const) expect(Math.abs(frequencies[rarity] / commonPoolDraws - probability)).toBeLessThanOrEqual(.015);
+    // 首张落在专属上的次数里，各条目的占比应当贴合它自己的权重。
+    expect(exclusiveDraws).toBeGreaterThan(1000);
+    for (const id of drawable) {
+      expect(Math.abs((counts.get(id) ?? 0) / exclusiveDraws - weightOf(id) / totalWeight)).toBeLessThan(.05);
+    }
     expect(upgradeChoices(levels, seededRandom(123), weapon)).toEqual(upgradeChoices(levels, seededRandom(123), weapon));
   });
-  it('移除空档后重归一化，非法/错枪/满级选择不修改状态', () => {
+  it('移除空档后重归一化，非法/错枪/满级/未接入的选择不修改状态', () => {
     const levels = freshLevels();
-    levels.reload = 4;
-    expect(applyUpgrade('rifle', levels, ['reload'], 'reload')).toBeNull();
-    for (const [rarity, factor] of [['common',1.2], ['rare',1.3], ['epic',1.4], ['legendary',1.6]] as const) {
+    levels.critical_chance = 10;
+    expect(applyUpgrade('rifle', levels, ['critical_chance'], 'critical_chance')).toBeNull();
+    for (const [rarity, factor] of [['common',1.3], ['rare',1.4], ['epic',1.5], ['legendary',1.6]] as const) {
       const next = applyUpgrade('rifle', levels, ['damage'], 'damage', {damage:rarity})!;
       expect(next.damage).toBe(1);
       expect(weaponStats('rifle', next).damage).toBeCloseTo(33 * factor);
       expect(upgradePreview('rifle', levels, 'damage', rarity)[0].after).toBeCloseTo(33 * factor);
     }
-    expect(applyUpgrade('rifle', levels, ['pistol_partner'], 'pistol_partner')).toBeNull();
+    // 错枪专属（步枪拿手枪的专属）必须被拒绝。
+    expect(applyUpgrade('rifle', levels, ['pistol_luck'], 'pistol_luck')).toBeNull();
     expect(applyUpgrade('rifle', levels, [], 'duration')).toBeNull();
     expect(applyUpgrade('rifle', levels, ['duration'], 'duration')?.duration).toBe(1); expect(levels.duration).toBe(0);
   });
-  it('专属固定传说、升满三级退出候选，显示的品质不再额外乘三', () => {
+  it('专属按数据里的固定品质与等级上限生效，升满后退出候选', () => {
     for (const weapon of WEAPON_IDS) {
-      for (const id of eligibleUpgrades(weapon).filter(id => 'weapon' in UPGRADES[id])) {
+      for (const id of eligibleUpgrades(weapon).filter(item => 'weapon' in UPGRADES[item])) {
+        const rarity = UPGRADES[id].rarity!;
         let levels = freshLevels();
-        for (let n = 1; n <= 3; n++) {
+        // 前置型专属（双重闪电等）：先把前置点成 1 级，它自己才进候选。
+        for (const need of UPGRADES[id].requires ?? []) levels[need] = 1;
+        const max = UPGRADES[id].max;
+        for (let n = 1; n <= max; n++) {
           const qualities = rollQualities([id], () => 0);
-          expect(qualities[id]).toBe('legendary');
+          expect(qualities[id]).toBe(rarity);
           levels = applyUpgrade(weapon, levels, [id], id, qualities)!;
           expect(levels[id]).toBe(n);
           expect(levels.bonus?.[id]).toBeUndefined();
@@ -83,25 +106,28 @@ describe('武器成长与稀有度', () => {
         expect(upgradeChoices(levels, () => .99999, weapon)).not.toContain(id);
       }
     }
-    expect(weaponStats('rifle', {...freshLevels(),rifle_velocity:1}).damage).toBeCloseTo(33 * 1.8);
+    expect(weaponStats('rifle', {...freshLevels(),rifle_core:1}).damage).toBeCloseTo(33 * 1.8);
   });
 
   it('武器初始技能、百分比持续和恢复速度分别按基础值计算', () => {
-    const timings = [[6,12],[5,5],[8,16],[8,16],[8,16]];
-    WEAPON_IDS.forEach((weapon,i) => {
-      const [duration,cooldown] = timings[i], levels = freshLevels();
+    // P90 的霜冻弹幕持续 5 秒（减速覆盖整段），冷却 16 秒。
+    // 技能时长按枪名取，不跟数组下标绑定（枪械顺序随解锁门槛调整）。
+    const timings: Record<string, [number, number]> = { rifle: [6,12], sniper: [8,16], revolver: [8,12], pistol: [8,12], p90: [5,16] };
+    WEAPON_IDS.forEach(weapon => {
+      const [duration,cooldown] = timings[weapon], levels = freshLevels();
       expect(skillStats(weapon, levels)).toMatchObject({duration,cooldown});
       const grown = applyUpgrade(weapon, levels, ['duration'], 'duration', {duration:'rare'})!;
-      expect(skillStats(weapon, grown).duration).toBeCloseTo(duration * 1.375);
+      // 稀有品质 = 2 级：持续 +50%
+      expect(skillStats(weapon, grown).duration).toBeCloseTo(duration * 1.5);
       expect(skillStats(weapon, {...grown,cooldown:4}).cooldown).toBeCloseTo(cooldown / 1.8);
     });
-    expect(skillStats('p90', {...freshLevels(),p90_frost:3})).toMatchObject({slowDuration:20,slowFraction:.7});
+    expect(skillStats('p90', {...freshLevels(),p90_deepfreeze:3})).toMatchObject({slowDuration:5,slowFraction:.35});
   });
 
   it('无限狙杀每次成功开火仅判定一次，空射可回弹且不超过弹容', () => {
     const gun = new Firearm(WEAPONS.find(w => w.id === 'sniper')!);
-    for (const [level, chance] of [[0,0],[1,.35],[2,.7],[3,1]]) {
-      const levels = {...freshLevels(), sniper_pierce:level};
+    for (const [level, chance] of [[0,0],[1,.3],[2,.6],[3,.9]]) {
+      const levels = {...freshLevels(), sniper_endless:level};
       const shot = createShot(gun.definition, levels, true, () => .99);
       expect(shot.skill.ammoRefundChance).toBeCloseTo(chance);
       for (const roll of [0,.349,.35,.699,.7,.999]) {
@@ -114,38 +140,52 @@ describe('武器成长与稀有度', () => {
       expect(gun.ammo).toBe(gun.definition.capacity);
     }
     gun.ammo = 0;
-    finishShot(createShot(gun.definition,{...freshLevels(),sniper_pierce:3},false,()=>0),gun,()=>0);
+    finishShot(createShot(gun.definition,{...freshLevels(),sniper_endless:3},false,()=>0),gun,()=>0);
     expect(gun.ammo).toBe(0);
   });
-  it('各枪固定品质专属升级提供对应的武器和技能收益', () => {
+  it('各枪专属升级提供对应的武器和技能收益', () => {
     const l = freshLevels();
-    expect(weaponStats('rifle', {...l,rifle_velocity:1}).damage).toBeGreaterThan(weaponStats('rifle',{...l,damage:1}).damage);
-    expect(weaponStats('p90',{...l,p90_dense:1}).interval).toBeLessThan(weaponStats('p90',{...l,rate:1}).interval);
-    expect([0,1,2,3].map(pistol_match => weaponStats('pistol',{...l,pistol_match}).capacity)).toEqual([15,38,60,83]);
-    expect(weaponStats('sniper',{...l,sniper_caliber:1}).damage).toBeGreaterThan(weaponStats('sniper',{...l,damage:1}).damage);
-    expect(weaponStats('revolver',{...l,revolver_cylinder:1}).reloadDuration).toBeLessThan(weaponStats('revolver',l).reloadDuration);
-    expect(skillStats('rifle',{...l,rifle_overload:1}).damageMultiplier).toBe(2.1);
-    expect(skillStats('p90',{...l,p90_frost:1}).slowFraction).toBeCloseTo(.7);
-    expect(skillStats('pistol',{...l,pistol_partner:1}).headDamageMultiplier).toBe(3);
-    expect(skillStats('revolver',{...l,revolver_deadeye:1}).criticalChanceBonus).toBe(.3);
-    expect(skillStats('sniper',{...l,sniper_pierce:1}).ammoRefundChance).toBe(.35);
+    expect(weaponStats('rifle', {...l,rifle_core:1}).damage).toBeGreaterThan(weaponStats('rifle',{...l,damage:1}).damage);
+    expect(weaponStats('p90',{...l,p90_bolt:1}).interval).toBeLessThan(weaponStats('p90',{...l,rate:1}).interval);
+    expect(weaponStats('pistol',{...l,pistol_armsrace:1}).capacity).toBeGreaterThan(weaponStats('pistol',{...l,magazine:1}).capacity);
+    expect(weaponStats('sniper',{...l,sniper_barrel:1}).damage).toBeGreaterThan(weaponStats('sniper',{...l,damage:1}).damage);
+    expect(weaponStats('revolver',{...l,revolver_draw:1}).reloadDuration).toBeLessThan(weaponStats('revolver',l).reloadDuration);
+    // 条件类专属（杀戮时刻等）还没接入，技能倍率保持中性 1。
+    expect(skillStats('rifle',{...l,rifle_slaughter:1}).damageMultiplier).toBe(1);
+    // 霜冻弹幕持续 5 秒、减速固定 30%；冰冻三尺改成冰冻期间每秒伤害，不再抬减速。
+    expect(skillStats('p90',{...l,p90_deepfreeze:1}).slowFraction).toBeCloseTo(.35);
+    expect(skillStats('p90',{...l,p90_deepfreeze:3}).slowFraction).toBeCloseTo(.35);
+    expect(FREEZE_BURN_PER_LEVEL * 3).toBe(600);
+    expect(skillStats('p90',{...l,p90_deepfreeze:1}).slowDuration).toBeCloseTo(5);
+    expect(skillStats('p90',l).slowFraction).toBeCloseTo(.35);
+    expect(skillStats('p90',l).slowDuration).toBeCloseTo(5);
+    expect(skillStats('pistol',{...l,pistol_barrage:1}).headshotBonus).toBe(0);
+    // 致命锁定只加暴击伤害（+3 倍/级），不再提供暴击率。
+    expect(skillStats('revolver',{...l,revolver_lock:1}).criticalChanceBonus).toBe(0);
+    expect(skillStats('sniper',{...l,sniper_endless:1}).ammoRefundChance).toBe(.3);
   });
 });
 
 describe('技能计时与战斗', () => {
-  it.each(WEAPON_IDS)('%s 的按下沿、拒绝、冷却、波间结束和新局重置', weapon => {
+  it.each(WEAPON_IDS)('%s 的按下沿、拒绝、结束时才开始冷却、波间结束和新局重置', weapon => {
     const active = new ActiveSkill(), base = skillStats(weapon, freshLevels());
     expect(active.press(base, false)).toBe(false); expect(active.cooldownRemaining).toBe(0);
     expect(active.press(base, true)).toBe(false); active.release(); expect(active.press(base, true)).toBe(true);
-    active.update(base.duration / 2); expect(active.cooldownRemaining).toBe(0);
-    active.update(base.duration / 2 + .25); expect(active.cooldownRemaining).toBeCloseTo(base.cooldown - .25);
-    active.update(base.cooldown - .25); expect(active.press(base, true)).toBe(false);
-    active.release(); expect(active.press(base, true)).toBe(true); active.update(1); active.end();
-    expect(active.active).toBe(false); expect(active.cooldownRemaining).toBe(base.cooldown);
+    // 持续时间结束前不进入冷却，期间也不能再次激活。
+    active.update(base.duration * .5);
+    expect(active.cooldownRemaining).toBe(0); expect(active.active).toBe(true);
+    active.release(); expect(active.press(base, true)).toBe(false);
+    active.update(base.duration * .5 + .01);
+    expect(active.active).toBe(false); expect(active.cooldownRemaining).toBeCloseTo(base.cooldown);
+    active.release(); expect(active.press(base, true)).toBe(false);
+    active.update(1); expect(active.cooldownRemaining).toBeCloseTo(base.cooldown - 1);
+    // 波次结束提前收招：也从收招这一刻开始冷却，不做“免冷却”。
+    active.reset(); active.press(base, true); active.update(1); active.end();
+    expect(active.active).toBe(false); expect(active.cooldownRemaining).toBeCloseTo(base.cooldown);
     const grown = skillStats(weapon, {...freshLevels(),duration:4,cooldown:4});
     expect(grown.duration).toBeGreaterThan(base.duration); expect(grown.cooldown).toBeLessThan(base.cooldown);
     expect(grown.duration).toBeCloseTo(2 * base.duration); expect(grown.cooldown).toBeCloseTo(base.cooldown / 1.8);
-    active.reset(); expect(active.snapshot()).toEqual({active:false,remaining:0,cooldownRemaining:0,endedRemaining:0,activations:0});
+    active.reset(); expect(active.snapshot()).toEqual({active:false,permanent:false,remaining:0,cooldownRemaining:0,endedRemaining:0,activations:0});
   });
   it.each(WEAPON_IDS)('%s 最后一发动作结束后自动换弹，使用原装填时长', weapon => {
     const arsenal = new Arsenal();
@@ -185,36 +225,24 @@ describe('技能计时与战斗', () => {
     gun.update(1); expect(gun.ammo).toBe(0); expect(gun.fire()).toBe(false);
     const arsenal = new Arsenal(); arsenal.guns[0].definition.damage = 999; arsenal.reset(); expect(arsenal.guns[0].definition.damage).toBe(33);
   });
-  it('双持独立弹丸伤害、P90 减速到期、死者不受状态；死眼提高独立暴击概率', () => {
+  it('技能单发伤害、P90 减速到期、死者不受状态；死眼提高独立暴击概率', () => {
     const e = new Encounter(); const id=e.zombies[0].id;
     e.zombies[0].health=1000; e.zombies[0].maxHealth=1000;
-    const pistol = createShot(weaponStats('pistol',freshLevels()),freshLevels(),true, () => .99);
-    hitWithShot(e,pistol,id,false); hitWithShot(e,pistol,id,false); expect(e.zombies[0].health).toBeCloseTo(1000-45*2);
+    // 基础暴击率 10%：这里把暴击点满（+100 个百分点）以固定"必定暴击"，专心核对单发伤害。
+    const critLevels = { ...freshLevels(), critical_chance: 10 };
+    const pistol = createShot(weaponStats('pistol',critLevels),critLevels,true, () => .99);
+    expect(projectileCount('pistol',true)).toBe(1); expect(projectileCount('pistol',false)).toBe(1);
+    hitWithShot(e,pistol,id,false); expect(e.zombies[0].health).toBeCloseTo(1000 - 45 * 1.5);
     const frost=createShot(weaponStats('p90',freshLevels()),freshLevels(),true, () => .99);
-    hitWithShot(e,frost,id,false); expect(e.zombies[0].slowFraction).toBe(.7); expect(e.zombies[0].slowRemaining).toBe(5);
+    // 霜冻弹幕改为一次性全场减速，命中本身不再附带减速。
+    hitWithShot(e,frost,id,false); expect(e.zombies[0].slowRemaining ?? 0).toBe(0);
     e.mode='survival'; e.startWave([],1); e.zombies=[{id:9,kind:'giant',health:2000,maxHealth:2000,armorHealth:0,x:0,z:-100,bornAt:0,downTime:0}];
     e.slow(9,.5,.1); e.update(.15,()=>null); expect(e.zombies[0].slowRemaining).toBe(0);
-    const levels={...freshLevels(),revolver_deadeye:1}; hitWithShot(e,createShot(weaponStats('revolver',levels),levels,true, () => .1),9,true);
-    expect(e.zombies[0].health).toBe(1100); e.hit(9,false,99999); expect(e.slow(9,.5,2)).toBe(false);
-  });
-  it('双持按半个射击间隔补射，单发余弹不透支，孤高火力只提高技能爆头', () => {
-    const gun = new Firearm(weaponStats('pistol', freshLevels()));
-    gun.ammo = 2;
-    expect(gun.fire(false, true)).toBe(true);
-    expect(gun.ammo).toBe(1);
-    gun.update(.10); expect(gun.fireOffhand()).toBe(false);
-    gun.update(.01); expect(gun.fireOffhand()).toBe(true);
-    expect(gun.ammo).toBe(0); expect(gun.shots).toBe(2); expect(gun.fireOffhand()).toBe(false);
-    gun.reset(); gun.ammo = 1; gun.fire(false, true); gun.update(.22);
-    expect(gun.fireOffhand()).toBe(false); expect(gun.ammo).toBe(0);
-    for (const level of [0,1,2,3]) {
-      const levels = { ...freshLevels(), pistol_partner: level };
-      for (const active of [true,false]) for (const head of [true,false]) {
-        const e = new Encounter(), target = e.zombies[0]; target.health = 1000;
-        hitWithShot(e, createShot(gun.definition, levels, active, () => .99), target.id, head);
-        expect(1000 - target.health).toBe(head ? 90 * (1 + (active ? 2 * level : 0)) : 45);
-      }
-    }
+    // 致命锁定只加暴击伤害：这里点满暴击率，核对「1.5 + 3 = 4.5 倍」再乘爆头。
+    const levels={...freshLevels(),revolver_lock:1,critical_chance:10};
+    hitWithShot(e,createShot(weaponStats('revolver',levels),levels,true, () => .1),9,true);
+    expect(e.zombies[0].health).toBeCloseTo(2000 - 180 * 4.5 * 2);
+    e.hit(9,false,99999); expect(e.slow(9,.5,2)).toBe(false);
   });
   it('贯穿去重并由世界阻挡，非贯穿只命中首目标', () => {
     const shot = createShot(weaponStats('sniper', freshLevels()), freshLevels(), true, () => .99);
@@ -240,54 +268,40 @@ describe('技能计时与战斗', () => {
 });
 
 describe('武器成绩隔离', () => {
-  const result=(weapon:WeaponId, n=0):RunResult=>({id:`${weapon}-${n}`,difficulty:'hard',duration:20,kills:2,shots:1,hits:1,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon,seed:1,completed:0,failedWave:1,waveKills:2,waveTotal:Object.values(waveCounts(1)).reduce((a,b)=>a+b),clearTime:0,levels:freshLevels()}});
-  it('混合品质逐次叠加，写榜再读取保留实际伤害', () => {
+  const result=(weapon:WeaponId, n=0, waves=0, kills=2):RunResult=>({id:`${weapon}-${n}`,difficulty:'hard',duration:20,kills,shots:1,hits:1,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon,seed:1,completed:waves,failedWave:waves+1,waveKills:2,waveTotal:Object.values(waveCounts(waves + 1)).reduce((a,b)=>a+b),clearTime:0,levels:freshLevels()}});
+  it('写榜只保留玩家、波数、总击杀，武器与升级表都不落盘', () => {
     const values = new Map<string, string>();
     const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
-    const entry = result('rifle'), run = entry.rogue!;
-    for (const rarity of ['rare', 'legendary', 'common'] as const) {
-      run.levels = applyUpgrade('rifle', run.levels, ['damage'], 'damage', { damage: rarity })!;
-    }
+    const entry = result('rifle');
+    const run = entry.rogue!;
+    run.levels = applyUpgrade('rifle', run.levels, ['damage'], 'damage', { damage: 'legendary' })!;
     run.completed = 3;
     run.failedWave = 4;
-    run.ruleset = 'waves-v3';
-    run.waveTotal = Object.values(waveCounts(4)).reduce((a,b) => a+b);
+    run.waveTotal = Object.values(waveCounts(4)).reduce((a, b) => a + b);
+    entry.kills = 321;
     new LeaderboardStore(storage, ROGUE_KEY).record(entry);
-    const levels = new LeaderboardStore(storage, ROGUE_KEY).read()[0].rogue!.levels;
-    expect(levels.damage).toBe(3);
-    expect(weaponStats('rifle', levels).damage).toBeCloseTo(33 * 2.1);
+    const raw = values.get(ROGUE_KEY)!;
+    expect(JSON.parse(raw)).toEqual({ version: 3, entries: [{ id: 'rifle-0', waves: 3, kills: 321 }] });
+    expect(Object.keys((JSON.parse(raw) as { entries: object[] }).entries[0])).toEqual(['id', 'waves', 'kills']);
+    expect(raw).not.toContain('levels');
+    expect(raw).not.toContain('waveTotal');
   });
-  it('旧版其余五把武器的成绩保留，退役武器退出排行榜', () => {
-    const entries = WEAPON_IDS.map(weapon => result(weapon));
-    for (const entry of entries) Object.assign(entry.rogue!.levels, { shotgun_choke: 0, shotgun_impact: 0 });
-    const retired = { ...entries[0], id: 'retired', rogue: { ...entries[0].rogue!, weapon: 'shotgun' } };
-    const storage = { getItem: () => JSON.stringify([...entries, retired]), setItem: () => {} };
-    expect(new LeaderboardStore(storage, ROGUE_KEY).read().map(r => r.rogue!.weapon)).toEqual(WEAPON_IDS);
+  it('旧版整份结算数组仍可读：退役武器、退役升级 id、超上限等级都不再决定有效性', () => {
+    const entries = WEAPON_IDS.map(weapon => result(weapon, 0, 2, 20));
+    entries[0].rogue!.levels = { ...freshLevels(), damage: 9, rifle_core: 9, pistol_deterrence: 1, shotgun_choke: 2 } as never;
+    entries[1].rogue!.weapon = 'shotgun' as never;
+    const storage = { getItem: () => JSON.stringify(entries), setItem: () => {} };
+    expect(new LeaderboardStore(storage, ROGUE_KEY).read().map(entry => entry.id).sort())
+      .toEqual(WEAPON_IDS.map(weapon => `${weapon}-0`).sort());
   });
-  it('旧波表与超过三级的历史专属记录仍可读取，新成绩校验当前波表', () => {
-    const entry = result('rifle'), run = entry.rogue!;
-    Object.assign(run, {completed: 4, failedWave: 5, waveTotal: 44});
-    run.levels.rifle_velocity = 4;
-    expect(rankResults([entry])).toHaveLength(1);
-    run.ruleset = 'skills-v2';
-    expect(rankResults([entry])).toHaveLength(0);
-    run.waveTotal = 42;
-    expect(rankResults([entry])).toHaveLength(0);
-    run.levels.rifle_velocity = 3; run.levels.damage = 1;
-    expect(rankResults([entry])).toHaveLength(1);
-    run.ruleset = 'waves-v3';
-    expect(rankResults([entry])).toHaveLength(0);
-    run.waveTotal = 37;
-    expect(rankResults([entry])).toHaveLength(1);
-  });
-  it('合法一发多杀、每枪 TOP10、个人最佳不混枪、旧键不动', () => {
-    const data=new Map([[LEGACY_ROGUE_KEY,'legacy bytes']]);
-    const storage={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);}};
-    const store=new LeaderboardStore(storage,ROGUE_KEY);
-    for(const weapon of WEAPON_IDS) for(let n=0;n<11;n++)store.record(result(weapon,n));
-    expect(new LeaderboardStore(storage,ROGUE_KEY).read()).toHaveLength(50);expect(data.get(LEGACY_ROGUE_KEY)).toBe('legacy bytes');
-    expect(personalRecord(result('sniper'),[result('pistol')]).status).toBe('first');
-    expect(rankResults([{...result('pistol'),rogue:{...result('pistol').rogue!,levels:{...freshLevels(),rifle_overload:1}}}])).toEqual([]);
+  it('本机榜保留全部旧成绩，个人最佳按波数跨武器比较', () => {
+    const data = new Map([[LEGACY_ROGUE_KEY, 'legacy bytes']]);
+    const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } };
+    const store = new LeaderboardStore(storage, ROGUE_KEY);
+    for (const weapon of WEAPON_IDS) for (let n = 0; n < 11; n++) store.record(result(weapon, n, 3));
+    expect(new LeaderboardStore(storage, ROGUE_KEY).read()).toHaveLength(WEAPON_IDS.length * 11);
+    expect(data.get(LEGACY_ROGUE_KEY)).toBe('legacy bytes');
+    expect(personalRecord(result('sniper', 0, 3), [{ id: 'pistol-0', waves: 5, kills: 1 }]).status).toBe('chasing');
   });
 });
 

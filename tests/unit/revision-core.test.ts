@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Scene } from 'three';
 import { CONFIG, PRESSURE, SURVIVAL, zombieScale } from '../../src/game/config';
-import { Encounter, type SpawnPosition } from '../../src/game/encounter';
+import { Encounter, distanceToBreach, type SpawnPosition } from '../../src/game/encounter';
 import { Navigation, NAV_RADIUS } from '../../src/game/navigation';
 import { fairApproach, spawnEnemy, visiblePoint } from '../../src/game/sceneRules';
 import { SPAWN_ZONES, SpawnDirector } from '../../src/game/spawn';
@@ -28,20 +28,25 @@ describe('巨人完整生产路线', () => {
       {...giant.obstacles[0],x:giant.obstacles[0].minX,z:giant.obstacles[0].minZ,spawnZone:'north-road'},
     ]) expect(spawnEnemy('giant', encounter, camera, director(point), nav, giant)).toBeNull();
   });
-  it.each([{x:1.4,z:-58,spawnZone:'north-road'},{x:-7.2,z:-34,spawnZone:'checkpoint-passage'}])('$spawnZone 按完整体积自然走至突破，沿途仍可瞄准', point => {
+  it.each([{x:1.4,z:-58,spawnZone:'north-road'},{x:-7.2,z:-34,spawnZone:'checkpoint-passage'}])('$spawnZone 按完整体积自然走到防线并挨咬，沿途仍可瞄准', point => {
     const encounter = new Encounter(); encounter.reset('survival', 'hard'); encounter.setNavigation(nav, giant);
     expect(fairApproach(point, giant, camera, zombieScale('giant'))).toBe(true);
     expect(spawnEnemy('giant', encounter, camera, director(point), nav, giant)).toEqual(point);
     encounter.startWave(['giant'], 1); encounter.update(.01, () => point);
-    let previous = {...encounter.zombies[0]}, travelled = 0;
-    for (let i=0; i<3000 && !encounter.failed; i++) {
+    let previous = {...encounter.zombies[0]}, travelled = 0, bites = 0;
+    for (let i=0; i<3000 && !encounter.failed && !bites; i++) {
+      const healthBefore = encounter.health;
       encounter.update(.05, () => null);
       const z=encounter.zombies[0];
+      // 啃咬那一帧会被推回防线外，位移不属于步进位移，单独验证。
+      if (encounter.health < healthBefore) {
+        bites++; expect(distanceToBreach(z)).toBeGreaterThan(0); break;
+      }
       expect(giant.clear(previous,z)).toBe(true); expect(visiblePoint(camera,z,2.5)).toBe(true);
       const distance=Math.hypot(z.x-previous.x,z.z-previous.z); expect(distance).toBeLessThanOrEqual(PRESSURE.speed*.5*.05+1e-7);
       travelled+=distance; previous={...z};
     }
-    expect(encounter.failed).toBe(true); expect(encounter.breachedId).toBe(0); expect(travelled).toBeGreaterThan(30);
+    expect(bites).toBe(1); expect(travelled).toBeGreaterThan(30); expect(encounter.health).toBe(SURVIVAL.playerHealth - SURVIVAL.hitDamage);
   });
   it('固定 seeds 覆盖所有非林地入口，接受者使用同一完整路线，占位不能消耗配额', () => {
     const encounter = new Encounter(); encounter.reset('survival','hard');
@@ -64,11 +69,16 @@ describe('巨人完整生产路线', () => {
 });
 
 describe('双倍基础装填与机械边界', () => {
-  it.each(WEAPONS.map((weapon,i)=>({weapon,seconds:[1.55,1.8,1.7,2.4,2][i]})))('$weapon.id 使用新值、成长、预览与装填进度', ({weapon,seconds})=>{
+  // 装填时长按枪名取，不再按数组下标：枪械顺序会随解锁门槛调整。
+  const RELOAD_SECONDS: Record<string, number> = { rifle: 1.55, sniper: 2, revolver: 2.4, pistol: 1.7, p90: 1.8 };
+  it.each(WEAPONS.map(weapon=>({weapon,seconds:RELOAD_SECONDS[weapon.id]})))('$weapon.id 使用新值、成长、预览与装填进度', ({weapon,seconds})=>{
     const levels=freshLevels(), gun=new Firearm(weaponStats(weapon.id,levels));
     expect(gun.definition.reloadDuration).toBe(seconds);
     const grown=weaponStats(weapon.id,{...levels,reload:1}); expect(grown.reloadDuration).toBeLessThan(seconds);
-    expect(upgradePreview(weapon.id,levels,'reload').some(m=>m.before===seconds&&m.after===grown.reloadDuration)).toBe(true);
+    const preview=upgradePreview(weapon.id,levels,'reload').find(m=>m.label==='单次装填')!;
+    expect(preview.before).toBeCloseTo(seconds);
+    // 普通品质现在是 1.5 级：一次普通「快速装填」= 30% 装填速度
+    expect(preview.after).toBeCloseTo(seconds/1.3);
     gun.ammo=0;gun.reload();gun.update(seconds-.001);expect(gun.ammo).toBe(0);
     expect(gun.animationProgress).toBeGreaterThan(.9);gun.update(.0011);expect(gun.ammo).toBe(weapon.capacity);
   });
@@ -76,7 +86,7 @@ describe('双倍基础装填与机械边界', () => {
 
 describe('准备时钟边界',()=>{
   it.each([30,60])('%s FPS 首波和连续波：玩家推进3秒，敌人/刷新/成绩冻结；零点下一帧启动',fps=>{
-    const e=new Encounter();e.reset('survival','hard');const gun=new Firearm(WEAPONS[2]),skill=new ActiveSkill();
+    const e=new Encounter();e.reset('survival','hard');const gun=new Firearm(WEAPONS.find(w=>w.id==='pistol')!),skill=new ActiveSkill();
     for(let wave=0;wave<2;wave++) {
       e.startWave(['normal'],SURVIVAL.maxSpawnRate);let countdown=3;const before=e.elapsed;
       gun.ammo=0;gun.reload();skill.reset();skill.press(skillStats('pistol',freshLevels()),true);

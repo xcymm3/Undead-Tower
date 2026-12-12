@@ -38,17 +38,22 @@ export interface PlatformOptions {
   captureTimeoutMs?: number;
   maxLogs?: number;
   maxLogChars?: number;
-  /** Defaults to true; preview-only panel stays visible even with no logs. */
+  /** Defaults to true; preview-only panel stays visible even with no logs. A compatible Web host can take over its controls. */
   showLogPanel?: boolean;
 }
 export interface PreviewOptions extends PlatformOptions {
-  /** Omit to discover #ui-root and canvas siblings; null/false captures canvas only. */
+  /**
+   * Omit to discover #ui-root and canvas siblings. Use null or false to capture only the canvas.
+   * Reserve `data-game-runtime-ignore` for preview-only tooling such as the debug log panel.
+   * Applying it to player-visible UI makes that UI disappear from screenshots and the captured UI tree.
+   */
   uiRoot?: HTMLElement | string | Array<HTMLElement | string> | null | false;
   /**
    * Render the current game frame synchronously without updating game state.
    * Include postprocessing if used. The bridge copies the canvas before awaiting
-   * UI resources. For asynchronous renderers, omit this and call afterRender().
-   * Static/on-demand scenes should provide this callback.
+   * UI resources. Active render loops normally serve requests through afterRender().
+   * This callback is the fallback if a normal frame is unavailable. Static/on-demand
+   * scenes should provide it. Asynchronous renderers should only use afterRender().
    */
   renderForCapture?: () => void;
 }

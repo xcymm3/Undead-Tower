@@ -1,60 +1,129 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, LEADERBOARD_KEY, LeaderboardStore, personalRecord, rankResults } from '../../src/game/leaderboard';
+import { formatDuration, LEADERBOARD_KEY, LeaderboardStore, MAX_ENTRIES, personalRecord, rankEntries } from '../../src/game/leaderboard';
+import { freshLevels } from '../../src/game/upgrades';
 import type { RunResult } from '../../src/game/config';
 
-const result = (id: string, duration: number, difficulty: RunResult['difficulty'] = 'normal', kills = 2): RunResult => ({ id, duration, difficulty, kills, hits: 5, shots: 10, endedAt: '2026-09-03T08:00:00.000Z' });
-const memoryStorage = () => {
-  let data: string | null = null;
-  return { getItem: () => data, setItem: (_key: string, value: string) => { data = value; } };
+/** 一条有波次的结算：波数来自 rogue.completed，击杀来自整局累计。 */
+const run = (id: string, waves: number, kills = 0): RunResult => ({
+  id, difficulty: 'hard', duration: 60, kills, shots: 10, hits: 10, endedAt: '2026-09-04T00:00:00Z',
+  rogue: {
+    version: 2, weapon: 'pistol', seed: 1, completed: waves, failedWave: waves + 1,
+    waveKills: 0, waveTotal: 10, clearTime: 0, levels: freshLevels(),
+  },
+});
+
+const memoryStorage = (initial?: string) => {
+  let data: string | null = initial ?? null;
+  return {
+    port: { getItem: () => data, setItem: (_key: string, value: string) => { data = value; } },
+    raw: () => data,
+  };
 };
 
-describe('本机排行榜', () => {
-  it('个人纪录区分首次、突破、追平和追赶，排除其他难度及本次成绩', () => {
-    const run = result('now', 90, 'hard');
-    expect(personalRecord(run, [result('easy', 200, 'easy'), run]).status).toBe('first');
-    expect(personalRecord(run, [result('old', 80, 'hard')])).toEqual({ status: 'new', previous: 80, difference: 10 });
-    expect(personalRecord(run, [result('old', 90.01, 'hard')]).status).toBe('tied');
-    expect(personalRecord(run, [result('old', 100, 'hard')])).toEqual({ status: 'chasing', previous: 100, difference: 10 });
+describe('本机波数榜', () => {
+  it('个人纪录按波数比较：首次、突破、追平、追赶，且不含本次成绩', () => {
+    const entries = [{ id: 'old', waves: 3, kills: 40 }];
+    expect(personalRecord(run('now', 5), entries)).toEqual({ status: 'new', previous: 3, difference: 2 });
+    expect(personalRecord(run('now', 3), entries).status).toBe('tied');
+    expect(personalRecord(run('now', 2), entries)).toEqual({ status: 'chasing', previous: 3, difference: 1 });
+    expect(personalRecord(run('now', 1), [])).toEqual({ status: 'first', previous: null, difference: 0 });
+    // 本次成绩已经写进榜里也不会被当成「之前的最好成绩」。
+    expect(personalRecord(run('now', 5), [...entries, { id: 'now', waves: 5, kills: 0 }]).previous).toBe(3);
   });
-  it('新刷新规则单独记榜，保留旧规则成绩', () => {
+
+  it('排序只看波数与总击杀，同分按 id 稳定', () => {
+    expect(rankEntries([
+      { id: 'a', waves: 2, kills: 3 },
+      { id: 'b', waves: 2, kills: 4 },
+      { id: 'c', waves: 3, kills: 0 },
+      { id: 'd', waves: 2, kills: 4 },
+    ]).map(entry => entry.id)).toEqual(['c', 'b', 'd', 'a']);
+  });
+
+  it('同一个玩家只留最好的一次', () => {
+    expect(rankEntries([
+      { id: 'me', waves: 2, kills: 99 },
+      { id: 'me', waves: 4, kills: 1 },
+      { id: 'me', waves: 4, kills: 8 },
+    ])).toEqual([{ id: 'me', waves: 4, kills: 8 }]);
+  });
+
+  it('存档里只写玩家、波数、总击杀，没有任何升级信息', () => {
+    const storage = memoryStorage();
+    new LeaderboardStore(storage.port).record(run('run-1', 4, 128));
+    const raw = storage.raw()!;
+    expect(JSON.parse(raw)).toEqual({ version: 3, entries: [{ id: 'run-1', waves: 4, kills: 128 }] });
+    // 升级等级、武器、波表这些结算细节一律不落盘。
+    expect(raw).not.toContain('levels');
+    expect(raw).not.toContain('rogue');
+    expect(raw).not.toContain('pistol');
+  });
+
+  it('旧版整份结算数组仍可读取：只抽波数与击杀，升级 id 一律不看，并就地压成新格式', () => {
+    const legacy = [{
+      ...run('legacy-1', 6, 210),
+      // 旧成绩里的升级表：含已下线的专属、超过上限的等级、未登记的字段，都不该影响读取。
+      rogue: { ...run('legacy-1', 6, 210).rogue!, levels: { ...freshLevels(), pistol_deterrence: 1, rifle_core: 9, ghost_upgrade: 2 } },
+    }, run('legacy-2', 2, 33)];
+    const storage = memoryStorage(JSON.stringify(legacy));
+    const store = new LeaderboardStore(storage.port);
+    expect(store.read()).toEqual([
+      { id: 'legacy-1', waves: 6, kills: 210 },
+      { id: 'legacy-2', waves: 2, kills: 33 },
+    ]);
+    // 第一次读到旧数组时就写回新格式：存档里不会再有 levels / rogue。
+    expect(JSON.parse(storage.raw()!)).toEqual({ version: 3, entries: [
+      { id: 'legacy-1', waves: 6, kills: 210 },
+      { id: 'legacy-2', waves: 2, kills: 33 },
+    ] });
+    expect(storage.raw()).not.toContain('levels');
+  });
+
+  it('旧成绩里的坏行只跳过自己，不影响同一份存档的其它成绩', () => {
+    const legacy = [run('ok', 3, 20), { id: 'no-waves', kills: 10 }, { ...run('bad-kills', 2, 0), kills: -1 }, { id: '' }];
+    expect(new LeaderboardStore(memoryStorage(JSON.stringify(legacy)).port).read()).toEqual([{ id: 'ok', waves: 3, kills: 20 }]);
+  });
+
+  it('新榜写在自己的键里，不改动旧键上的数据', () => {
     const oldKey = 'undead-tower.leaderboard.armor-v2';
-    const oldData = JSON.stringify([result('old', 180)]);
+    const oldData = JSON.stringify([run('old', 9, 99)]);
     const data = new Map([[oldKey, oldData]]);
     const store = new LeaderboardStore({ getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); } });
     expect(store.read()).toEqual([]);
-    store.record(result('new', 90));
+    store.record(run('new', 3, 12));
     expect(data.get(oldKey)).toBe(oldData);
-    expect(JSON.parse(data.get(LEADERBOARD_KEY)!)).toEqual([result('new', 90)]);
+    expect(JSON.parse(data.get(LEADERBOARD_KEY)!)).toEqual({ version: 3, entries: [{ id: 'new', waves: 3, kills: 12 }] });
   });
-  it('按时长降序、同分按击杀排序，并且每种难度只留前 10 名', () => {
-    const records = Array.from({ length: 15 }, (_, i) => result(String(i), i));
-    records.push(result('easy', 99, 'easy'), result('hard', 88, 'hard'), result('tie', 14, 'normal', 4));
-    const ranks = rankResults(records);
-    expect(ranks.filter(r => r.difficulty === 'normal')).toHaveLength(10);
-    expect(ranks.filter(r => r.difficulty === 'normal')[0].id).toBe('tie');
-    expect(ranks.filter(r => r.difficulty === 'easy')).toHaveLength(1);
-    expect(ranks.filter(r => r.difficulty === 'hard')).toHaveLength(1);
-  });
-  it('相同结算只写入一条，重新加载仍能读取', () => {
-    const storage = memoryStorage();
-    const store = new LeaderboardStore(storage);
-    store.record(result('run', 32.4)); store.record(result('run', 32.4));
-    expect(new LeaderboardStore(storage).read()).toEqual([result('run', 32.4)]);
-  });
-  it('损坏记录、非法数字和错误难度不会破坏排行榜', () => {
-    const storage = memoryStorage(); storage.setItem('', '{broken');
-    const store = new LeaderboardStore(storage);
-    expect(store.read()).toEqual([]);
-    const records = [result('valid', 10), { ...result('invalid', 2), duration: -1 }, { ...result('invalid2', 3), hits: 99 }, { ...result('invalid3', 5), difficulty: 'unknown' }];
-    storage.setItem('', JSON.stringify(records));
-    expect(store.read()).toEqual([result('valid', 10)]);
-  });
-  it('存储不可写时保留会话成绩并报告保存失败', () => {
+
+  it('损坏 JSON 与不可写存储都不会破坏排行榜', () => {
+    expect(new LeaderboardStore(memoryStorage('{broken').port).read()).toEqual([]);
     const store = new LeaderboardStore({ getItem: () => null, setItem: () => { throw new Error('blocked'); } });
-    expect(store.record(result('run', 1))).toHaveLength(1);
+    expect(store.record(run('run', 1))).toHaveLength(1);
     expect(store.persistent).toBe(false);
-    expect(store.read()).toHaveLength(1);
+    expect(store.read()).toEqual([{ id: 'run', waves: 1, kills: 0 }]);
   });
+
+  it('重新加载后读回同一份成绩，条数有上限', () => {
+    const storage = memoryStorage();
+    new LeaderboardStore(storage.port).record(run('run', 2));
+    expect(new LeaderboardStore(storage.port).read()).toEqual([{ id: 'run', waves: 2, kills: 0 }]);
+    const many = memoryStorage();
+    const store = new LeaderboardStore(many.port);
+    for (let i = 0; i < MAX_ENTRIES + 12; i++) store.record(run(`run-${i}`, i % 7));
+    expect(new LeaderboardStore(many.port).read()).toHaveLength(MAX_ENTRIES);
+  });
+
+  it('同一条成绩重复写入不会变成两条', () => {
+    const storage = memoryStorage();
+    new LeaderboardStore(storage.port).record(run('run', 4));
+    new LeaderboardStore(storage.port).record(run('run', 4));
+    expect(JSON.parse(storage.raw()!).entries).toHaveLength(1);
+  });
+
+  it('没有波次的结算不会挤进波数榜', () => {
+    expect(personalRecord({ id: 'practice', difficulty: 'hard', duration: 30, kills: 4, shots: 5, hits: 5, endedAt: '2026-09-04T00:00:00Z' }, [])).toEqual({ status: 'first', previous: null, difference: 0 });
+  });
+
   it('秒表跨分钟显示正确，不将小数秒错误进位', () => {
     expect(formatDuration(0)).toBe('00:00');
     expect(formatDuration(59.99, true)).toBe('00:59.9');

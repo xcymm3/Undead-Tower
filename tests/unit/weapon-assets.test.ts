@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepareWeapon } from '../../src/game/weapon';
-import assets from '../../configs/assets.json';
 import { WEAPONS } from '../../src/game/weapons';
 import { Mesh, MeshStandardMaterial } from 'three';
 
 describe('五款枪械模型与动画', () => {
   for (const definition of WEAPONS) it(`${definition.id} 可解析、动作可动且结束复位`, async () => {
-    const bytes = readFileSync(new URL('../../public/' + assets[definition.id], import.meta.url));
+    const bytes = readFileSync(new URL(`../../src/assets/models/${definition.id}.glb`, import.meta.url));
     const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
     const model = gltf.scene;
     model.animations = gltf.animations;
@@ -27,6 +26,7 @@ describe('五款枪械模型与动画', () => {
     expect(rig.diagnostics().bones).not.toEqual(idle);
     for (const bone of rig.diagnostics().bones) expect([...bone.position, ...bone.quaternion].every(Number.isFinite)).toBe(true);
     rig.sample('reload', 1);
+    // 片段结束回到待机姿态，换弹与开火共用同一套收尾，避免末帧位姿残留。
     expect(rig.diagnostics().bones).toEqual(idle);
     rig.sample('idle');
     expect(rig.diagnostics().bones).toEqual(idle);

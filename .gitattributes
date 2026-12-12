@@ -1,0 +1,6 @@
+# LightGame verifies the SHA-256 of the runtime files on disk.
+runtime/** text eol=lf
+*.glb binary
+*.woff2 binary
+*.webp binary
+*.png binary

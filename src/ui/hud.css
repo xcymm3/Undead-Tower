@@ -1,0 +1,816 @@
+/* ===== 战况面板 / 倒计时 / 技能文字 / 设置弹窗 / 图鉴与排行榜字号 ===== */
+
+/* ---------- 战况面板：波次 / 剩余 / 击杀，一行一项 ---------- */
+/* 左上一列：战况面板在上，总击杀卡单独挂在它下面（两张卡不共用一个外框） */
+.game-shell .left-stack {
+  position: absolute; top: 96px; left: 34px; width: 268px;
+  display: grid; gap: 10px; justify-items: start; align-content: start;
+}
+.game-shell .combat-panel {
+  position: relative; top: auto; left: auto; width: 100%;
+  padding: 13px 16px 11px; color: #e9e0cc;
+  border: 1px solid rgba(216, 178, 113, .45);
+  background: linear-gradient(180deg, rgba(12, 15, 19, .88), rgba(6, 8, 11, .94));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .7), 0 12px 36px rgba(0, 0, 0, .6);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+.game-shell .combat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(216, 178, 113, .28); }
+.game-shell .combat-head strong { font: 600 19px/1 var(--font-display); letter-spacing: .16em; color: #ffe6ab; text-shadow: 0 0 16px rgba(255, 214, 140, .35); }
+.game-shell .combat-clock { font: 500 15px/1 var(--font-display); color: #cbb488; font-variant-numeric: tabular-nums; }
+.game-shell .combat-wave { margin-top: 10px; }
+.game-shell .combat-wave p { font-size: 12px; letter-spacing: .12em; color: #b6a98d; }
+.game-shell .combat-wave b { font: 700 30px/1 var(--font-display); color: #fff3d4; margin: 0 3px; text-shadow: 0 0 20px rgba(255, 214, 140, .4); }
+.game-shell .combat-bar { position: relative; height: 8px; margin-top: 9px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(216, 178, 113, .5), inset 0 1px 3px rgba(0, 0, 0, .6); overflow: hidden; }
+.game-shell .combat-bar i { display: block; height: 100%; min-width: 3px; background: linear-gradient(90deg, #b98a3c, #ffe6ab); box-shadow: 0 0 12px rgba(255, 230, 171, .6); transition: width .25s ease-out; }
+.game-shell .combat-stats { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+.game-shell .combat-stats li { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0 3px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.game-shell .combat-stats li:first-child { border-top: 0; }
+.game-shell .combat-stats span { font-size: 11px; letter-spacing: .2em; color: #a89f8c; }
+.game-shell .combat-stats b { font: 600 17px/1 var(--font-display); color: #ffe6ab; font-variant-numeric: tabular-nums; }
+.game-shell .combat-alert { margin-top: 8px; font-size: 11px; letter-spacing: .22em; color: #ff9c86; }
+
+/* ---------- 总击杀卡：从战况里独立出来的一张牌 ---------- */
+.game-shell .kill-card {
+  display: grid; justify-items: start; gap: 3px;
+  min-width: 148px; padding: 9px 16px 11px;
+  color: #ece3cc; transition: color .55s ease, border-color .55s ease;
+  border: 1px solid rgba(216, 178, 113, .34);
+  background: linear-gradient(180deg, rgba(22, 28, 34, .92), rgba(8, 11, 14, .95));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .65), 0 10px 26px rgba(0, 0, 0, .45);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  pointer-events: none;
+}
+.game-shell .kill-label { font: 600 10px/1 var(--font-display); letter-spacing: .34em; color: #a89f8c; }
+.game-shell .kill-value {
+  font: 800 34px/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  animation: kill-pop 240ms cubic-bezier(.2, .9, .2, 1) both;
+}
+/* 每次加一都重放一次：比波次倒计时的弹入轻，但要有明显的一跳 */
+@keyframes kill-pop {
+  0% { transform: translateY(-7px) scale(1.32); opacity: .5; filter: blur(3px); }
+  55% { transform: translateY(0) scale(.97); opacity: 1; filter: blur(0); }
+  100% { transform: none; opacity: 1; }
+}
+/* 击杀数跨档：颜色靠 transition 渐变过去，不闪切。50 金 → 100 深金 → 200 橙 → 500 红橙 → 1000 红 */
+.game-shell .kill-card.tier-5 { color: #ff4032; border-color: rgba(255, 64, 50, .62); text-shadow: 0 0 22px rgba(255, 64, 50, .45); }
+.game-shell .kill-card.tier-1 { color: #f6d79a; border-color: rgba(246, 215, 154, .5); }
+.game-shell .kill-card.tier-2 { color: #e0ac4f; border-color: rgba(224, 172, 79, .55); }
+.game-shell .kill-card.tier-3 { color: #f0973f; border-color: rgba(240, 151, 63, .56); text-shadow: 0 0 16px rgba(240, 151, 63, .26); }
+.game-shell .kill-card.tier-4 { color: #ef6a42; border-color: rgba(239, 106, 66, .58); text-shadow: 0 0 18px rgba(239, 106, 66, .32); }
+.game-shell .kill-card.tier-5 { color: #ff4032; border-color: rgba(255, 64, 50, .62); text-shadow: 0 0 22px rgba(255, 64, 50, .45); }
+
+/* ---------- 生命条：屏幕中下方，一条连续血条 ---------- */
+.game-shell .health-panel {
+  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  width: min(360px, 46vw); display: grid; gap: 5px; justify-items: center;
+  pointer-events: none; z-index: 2;
+}
+.game-shell .health-head { display: flex; align-items: baseline; gap: 9px; }
+.game-shell .health-head span { font-size: 11px; letter-spacing: .3em; color: #b6a98d; }
+.game-shell .health-head b { font: 700 20px/1 var(--font-display); color: #ffd9a0; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(255, 190, 120, .35); }
+.game-shell .health-head b i { font: 500 12px/1 var(--font-display); font-style: normal; color: #a89f8c; margin-left: 2px; }
+.game-shell .health-panel.is-low .health-head b { color: #ff8b74; animation: health-warn 1s ease-in-out infinite; }
+@keyframes health-warn { 50% { opacity: .55; } }
+.game-shell .health-pips { display: flex; gap: 4px; width: 100%; }
+.game-shell .health-pips > i {
+  position: relative; flex: 1; height: 12px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(28, 20, 16, .95), rgba(8, 9, 11, .95));
+  box-shadow: inset 0 0 0 1px rgba(216, 178, 113, .5), inset 0 2px 4px rgba(0, 0, 0, .75);
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+.game-shell .health-pips > i > em { display: block; height: 100%; background: linear-gradient(180deg, #ff9d6f, #d8443a 55%, #7d1b14); box-shadow: 0 0 12px rgba(255, 110, 80, .55); transition: width .18s linear; }
+.game-shell .health-panel.is-low .health-pips > i > em { animation: health-pulse 900ms ease-in-out infinite; }
+@keyframes health-pulse { 50% { filter: brightness(1.45); } }
+
+/* 受击红屏：每次挨咬重播一次，不挡操作 */
+.game-shell .hurt-flash {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(ellipse at 50% 55%, rgba(150, 20, 12, 0) 42%, rgba(176, 22, 14, .58) 100%);
+  animation: hurt-flash 520ms ease-out both;
+}
+@keyframes hurt-flash {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 倒计时：每次换数字都从大字压回小字 */
+.game-shell .wave-countdown { border-left-color: var(--rpg-gold); background: rgba(6, 8, 11, .74); }
+.game-shell .countdown-number {
+  display: block; transform-origin: 50% 0;
+  font: 800 clamp(56px, 8vw, 112px)/1 var(--font-display); color: #fff3d4;
+  text-shadow: 0 0 40px rgba(255, 214, 140, .5), 0 6px 0 rgba(0, 0, 0, .55);
+  animation: countdown-drop 540ms cubic-bezier(.2, .9, .18, 1) both;
+}
+@keyframes countdown-drop {
+  0% { transform: translateY(-8%) scale(2.7); opacity: 0; filter: blur(7px); }
+  45% { opacity: 1; filter: blur(0); }
+  100% { transform: translateY(0) scale(1); opacity: 1; filter: blur(0); }
+}
+
+/* 技能球：图标 + 名称 + 状态（PC 挂在血条正上方，见 rpg.css） */
+.game-shell .skill-hud { display: grid; justify-items: center; gap: 3px; width: auto; height: auto; left: 50%; right: auto; bottom: 96px; transform: translateX(-50%); }
+.game-shell .skill-name { font: 600 13px/1.2 var(--font-display); letter-spacing: .14em; color: #f2e6cc; text-shadow: 0 1px 4px #000; }
+.game-shell .skill-state { font-size: 12px; letter-spacing: .08em; color: #cbb488; font-variant-numeric: tabular-nums; }
+.game-shell .skill-hud.ready .skill-state { color: #ffe6ab; }
+.game-shell .skill-hud.active .skill-state { color: #bfe4ff; }
+.game-shell .skill-hud.is-touch { padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.game-shell .skill-hud.is-touch:disabled { opacity: .85; cursor: default; }
+
+/* 新手引导：斜向右下的箭头指向技能球，来回移动；比技能球本身还大一圈，第一眼就能看到 */
+.game-shell .skill-hint {
+  position: absolute; top: -34px; left: -46px; width: 68px; height: 68px;
+  display: grid; place-items: center; color: #ffe6ab; pointer-events: none;
+  filter: drop-shadow(0 0 14px rgba(255, 214, 140, .95)) drop-shadow(0 0 26px rgba(255, 180, 80, .55));
+  animation: skill-hint-nudge 1.15s ease-in-out infinite;
+}
+.game-shell .skill-hint svg { width: 100%; height: 100%; }
+@keyframes skill-hint-nudge {
+  0%, 100% { transform: translate(-11px, -11px) scale(.94); opacity: .6; }
+  50% { transform: translate(7px, 7px) scale(1.06); opacity: 1; }
+}
+[data-platform="mobile"] .skill-hint { top: -28px; left: -38px; width: 56px; height: 56px; }
+
+/* 设置：独立二级弹窗 */
+.game-shell .settings-modal {
+  position: absolute; inset: 0; z-index: 40; display: grid; place-items: center;
+  /* #ui-root 默认不接收指针事件，只有按钮例外。卡片自己不接事件，
+   * 手指按在内容区拖动就对滚动容器无效——表现就是「设置页滑不动」。 */
+  pointer-events: auto;
+  padding: 24px; background: radial-gradient(ellipse at 50% 40%, rgba(10, 13, 17, .82), rgba(3, 4, 6, .92));
+}
+.game-shell .settings-card {
+  width: min(100%, 520px); max-height: calc(100svh - 48px); overflow-y: auto;
+  display: grid; gap: 12px; padding: 20px 24px 16px;
+  border: 1px solid var(--rpg-line);
+  background: linear-gradient(180deg, rgba(20, 24, 29, .99), rgba(6, 8, 11, .995));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .8), 0 30px 80px rgba(0, 0, 0, .85);
+}
+.game-shell .settings-head { display: flex; align-items: center; justify-content: space-between; }
+.game-shell .settings-head h2 { font: 700 26px/1 var(--font-display); letter-spacing: .24em; color: var(--rpg-gold-bright); }
+.game-shell .settings-card .pause-settings { padding: 0 14px; }
+.game-shell .settings-done { margin-top: 4px; }
+/* 重置进度：危险操作，红色次级按钮 + 二次确认 */
+.game-shell .settings-reset {
+  margin-top: 10px; padding: 9px 12px; font-size: .84rem; letter-spacing: .14em;
+  color: #ff8d7f; border-color: rgba(255, 90, 70, .45);
+  background: linear-gradient(180deg, rgba(56, 20, 16, .78), rgba(22, 8, 7, .86));
+}
+.game-shell .settings-reset:hover { color: #ffd9d2; border-color: rgba(255, 120, 96, .8); background: linear-gradient(180deg, rgba(78, 28, 22, .86), rgba(30, 10, 9, .92)); }
+/* 重置进度的二次确认：独立弹层压在设置卡片之上，避免在卡片里再展开一行 */
+.game-shell .reset-confirm {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center;
+  padding: 24px; background: rgba(3, 4, 6, .72);
+}
+.game-shell .reset-confirm-card {
+  width: min(100%, 400px); display: grid; gap: 12px; padding: 22px 24px 18px;
+  border: 1px solid rgba(255, 90, 70, .42);
+  background: linear-gradient(180deg, rgba(26, 16, 15, .995), rgba(9, 6, 7, .998));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .8), 0 26px 60px rgba(0, 0, 0, .85);
+  animation: reset-confirm-in .18s var(--ease-out) both;
+}
+.game-shell .reset-confirm-card h3 { margin: 0; font: 700 21px/1.2 var(--font-display); letter-spacing: .16em; color: #ffd9d2; }
+.game-shell .reset-confirm-card p { margin: 0; font-size: .84rem; line-height: 1.7; color: #e8d8cf; }
+.game-shell .reset-confirm-card p b { color: #ffb3a5; font-weight: 600; }
+.game-shell .reset-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; }
+@keyframes reset-confirm-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.game-shell .pause-action.is-danger {
+  color: #fff1ec; border-color: #ff6a55;
+  background: linear-gradient(180deg, #c8392a, #7d2016);
+}
+.game-shell .pause-action.is-danger:hover { background: linear-gradient(180deg, #e04a37, #91291c); }
+
+/* 排行榜字号放大 */
+.game-shell .leaderboard-table th { font-size: 15px; letter-spacing: .12em; }
+.game-shell .leaderboard-table td { font-size: 16px; }
+.game-shell .board-heading h3 { font-size: 20px; }
+.game-shell .leaderboard-dialog h2 { font-size: 28px; }
+
+/* 图鉴：五列铺满、右侧纯文字、字号加大 */
+.game-shell .bestiary-dialog { width: min(1180px, calc(100% - 40px)); }
+.game-shell .bestiary-layout { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
+/* 十种怪物：桌面 4 列 3 行整屏放得下；行高交给内容，避免多出一行被面板裁掉。 */
+.game-shell .bestiary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; gap: 8px; }
+.game-shell .bestiary-portrait { height: 108px; }
+.game-shell .bestiary-slot svg { height: 108px; }
+.game-shell .bestiary-slot-name { font-size: 14px; }
+.game-shell .bestiary-detail { padding: 16px 18px; }
+.game-shell .bestiary-detail-head { flex-direction: row; align-items: baseline; gap: 12px; }
+.game-shell .bestiary-detail-head h3 { font-size: 38px; }
+.game-shell .bestiary-detail-head span { font-size: 15px; }
+.game-shell .bestiary-detail-stats { gap: 12px 18px; margin-top: 6px; }
+.game-shell .bestiary-detail-stats dt { font-size: 15px; }
+.game-shell .bestiary-detail-stats dd { font-size: 30px; }
+.game-shell .bestiary-detail-note { font-size: 16px; line-height: 1.85; margin-top: 4px; }
+.game-shell .bestiary-empty { font-size: 15px; }
+
+@media (max-width: 900px) {
+  .game-shell .skill-hud { bottom: 92px; }
+  .game-shell .skill-orb { width: 84px; height: 84px; }
+  .game-shell .skill-orb-core { width: 66px; height: 66px; }
+  .game-shell .skill-orb-core .skill-art { width: 36px; height: 36px; }
+  .game-shell .left-stack { top: 84px; left: 22px; width: 236px; }
+}
+@media (max-width: 700px) {
+  .game-shell .skill-hud { bottom: 88px; }
+  .game-shell .left-stack { top: 76px; left: 14px; width: 210px; }
+  .game-shell .combat-panel { padding: 10px 12px 8px; }
+  .game-shell .combat-wave b { font-size: 24px; }
+  .game-shell .bestiary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .game-shell .bestiary-layout { grid-template-columns: 1fr; }
+}
+
+/* ---------- 全服排行榜：加宽 + 两列布局，保证表格完整可见 ---------- */
+.game-shell .leaderboard-dialog {
+  width: min(880px, calc(100% - 32px));
+  max-height: calc(100svh - 32px);
+  overflow-y: auto;
+}
+.game-shell .leaderboard-browser {
+  display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start;
+}
+.game-shell .leaderboard-weapons { display: grid; gap: 6px; }
+.game-shell .leaderboard-weapons button {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; text-align: left;
+  border: 1px solid rgba(216, 178, 113, .3); background: rgba(13, 16, 20, .8); color: #cfc4ab;
+  font-size: 13px;
+}
+.game-shell .leaderboard-weapons button img { width: 54px; height: 27px; object-fit: contain; }
+.game-shell .leaderboard-weapons button[aria-pressed="true"] {
+  border-color: var(--rpg-gold-bright); color: var(--rpg-gold-bright);
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 171, .35), 0 0 16px rgba(216, 178, 113, .25);
+}
+.game-shell .leaderboard-board { min-width: 0; }
+/* 说明行收一收：把高度让给榜单，正好放下表头 + 前十名 */
+.game-shell[data-platform="pc"] .leaderboard-dialog .settings-intro { margin: 8px 0 14px; }
+/* 榜内滚动区：正好放下「表头 + 前 10 名」，第 11 行（自己那条）才需要滚动。
+   行高在这里锁死，字号或内边距一改也不会再把第 10 名挤出可视区。 */
+.game-shell[data-platform="pc"] .leaderboard-scroll { max-height: 505px; overflow: auto; }
+.game-shell[data-platform="pc"] .leaderboard-dialog .leaderboard-table tbody td {
+  height: 44px; padding-top: 0; padding-bottom: 0;
+}
+.game-shell[data-platform="pc"] .leaderboard-dialog .leaderboard-table thead th {
+  height: 36px; padding-top: 0; padding-bottom: 0;
+}
+.game-shell .cloud-board-loading { margin-top: 8px; font-size: 12px; line-height: 1.6; color: #a89f8c; }
+.game-shell .cloud-board-status { padding: 24px 8px; font-size: 14px; line-height: 1.8; color: #cfc4ab; }
+.game-shell .cloud-board-status small { display: block; margin-top: 6px; font-size: 12px; color: #a89f8c; }
+/* 平台诊断行：只在读不到全服榜时出现，说明是与宿主的连接还是身份没到。 */
+.game-shell .cloud-board-diag { margin-top: 10px; font-size: 11px; letter-spacing: .04em; color: #7d7566; }
+/* 恢复动作：身份没就绪时这是唯一出路，必须做成一眼能点的按钮，不能只是一行文字。 */
+.game-shell .cloud-board-action {
+  margin-top: 14px; padding: 9px 22px; display: inline-flex; align-items: center; justify-content: center;
+  font: 600 13px/1 var(--font-display); letter-spacing: .14em; color: #2b1a05;
+  background: linear-gradient(180deg, #ffe8b0, #e9b757 60%, #bd8129);
+  border: 1px solid #ffe9b6;
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.game-shell .cloud-board-action:hover { background: linear-gradient(180deg, #fff6d6, #f6c46a 60%, #c98c2f); }
+.game-shell .cloud-board-action:active { transform: translateY(1px); }
+@media (max-width: 760px) {
+  .game-shell .leaderboard-dialog { width: calc(100% - 24px); padding: 20px; }
+  .game-shell .leaderboard-browser { grid-template-columns: 1fr; gap: 10px; }
+  .game-shell .leaderboard-weapons { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .game-shell .leaderboard-weapons button { justify-content: center; padding: 6px 4px; font-size: 12px; }
+  .game-shell .leaderboard-weapons button img { display: none; }
+  .game-shell .leaderboard-scroll { max-height: 46svh; }
+}
+
+/* 弹药面板的武器图跟随当前枪械，不再固定步枪剪影 */
+.game-shell .weapon-icon { width: 84px; height: 30px; object-fit: contain; filter: brightness(1.25) drop-shadow(0 2px 6px rgba(0, 0, 0, .7)); }
+[data-platform="mobile"] .weapon-icon { width: 54px; height: 22px; }
+
+/* ---------- 图鉴详情立绘：整只怪物，缩略图之外再看一眼造型 ---------- */
+.game-shell .bestiary-detail-art { display: grid; place-items: center; padding: 2px 0 4px; }
+.game-shell .bestiary-detail-portrait { width: min(100%, 220px); height: min(28vh, 220px); object-fit: contain; filter: drop-shadow(0 10px 20px rgba(0, 0, 0, .85)); }
+.game-shell .bestiary-detail-art .bestiary-portrait { width: 132px; height: 132px; }
+
+/* ---------- 图鉴：未遭遇的僵尸也显示造型，只是压暗并遮住名字 ---------- */
+.game-shell .bestiary-slot.is-locked { opacity: .72; }
+.game-shell .bestiary-slot.is-locked .bestiary-portrait,
+.game-shell .bestiary-slot.is-locked svg { filter: grayscale(.9) brightness(.45) drop-shadow(0 6px 12px rgba(0, 0, 0, .85)); }
+.game-shell .bestiary-slot.is-locked .bestiary-slot-name { color: #7d776a; letter-spacing: .16em; }
+.game-shell .bestiary-detail-portrait.is-locked { filter: grayscale(.9) brightness(.5); }
+.game-shell .bestiary-locked-note { color: #9c9481; }
+
+/* ---------- 图鉴：怪物 / 升级两个页签 ---------- */
+.game-shell .dialog-heading { gap: 10px; }
+.game-shell .dex-back { display: none; }
+.game-shell .dex-tabs { display: flex; gap: 8px; margin: 2px 0 12px; }
+.game-shell .dex-tabs button {
+  padding: 7px 18px; font-size: 13px; letter-spacing: .14em; color: #cfc4ab;
+  border: 1px solid rgba(216, 178, 113, .34); background: rgba(13, 16, 20, .82);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+.game-shell .dex-tabs button b { color: #8f8878; font-weight: 500; margin-left: 4px; }
+.game-shell .dex-tabs button.is-active { color: var(--rpg-gold-bright); border-color: var(--rpg-gold-bright); box-shadow: inset 0 0 0 1px rgba(255, 230, 171, .28), 0 0 16px rgba(216, 178, 113, .2); }
+.game-shell .dex-tabs button.is-active b { color: #d8c9a6; }
+
+/* 升级图鉴：每条写明四级品质的数值，列表可滚动但滚动条按暗金风格画 */
+.game-shell .upgrade-dex {
+  display: grid; gap: 10px; align-content: start;
+  max-height: min(58svh, 520px); overflow-y: auto; padding-right: 8px;
+  scrollbar-width: thin; scrollbar-color: #d8b271 rgba(216, 178, 113, .14);
+}
+.game-shell .upgrade-dex::-webkit-scrollbar { width: 8px; }
+.game-shell .upgrade-dex::-webkit-scrollbar-track { background: rgba(216, 178, 113, .12); }
+.game-shell .upgrade-dex::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e3c184, #8a5f22); border-radius: 4px; }
+/* 分组标题：五把枪 + 通用各一段，滚动时一眼知道自己在看哪把枪的升级。 */
+.game-shell .upgrade-dex-group {
+  display: flex; align-items: center; gap: 6px;
+  margin: 10px 0 3px; padding: 0 2px 5px;
+  font: 700 12.5px/1.2 var(--font-display); letter-spacing: .18em; color: #f0cd8a;
+  border-bottom: 1px solid rgba(216, 178, 113, .34);
+  text-shadow: 0 0 10px rgba(216, 178, 113, .35);
+}
+/* 左侧一小段金色竖条：分组标题和条目名一眼能分开。 */
+.game-shell .upgrade-dex-group::before {
+  content: ''; width: 3px; height: 12px; border-radius: 2px;
+  background: linear-gradient(180deg, #ffe6ab, #b8863c);
+}
+.game-shell .upgrade-dex-group:first-child { margin-top: 0; }
+.game-shell .upgrade-dex-item {
+  padding: 10px 14px 12px; border: 1px solid rgba(216, 178, 113, .26);
+  background: linear-gradient(180deg, rgba(18, 22, 27, .92), rgba(7, 9, 12, .95));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .65);
+}
+.game-shell .upgrade-dex-item header { display: flex; align-items: baseline; gap: 10px; }
+.game-shell .upgrade-dex-item header strong { font: 700 18px/1.2 var(--font-display); color: #ffe6ab; letter-spacing: .06em; }
+.game-shell .upgrade-dex-item header span { font-size: 12px; letter-spacing: .1em; color: #a89f8c; }
+.game-shell .upgrade-dex-item p { margin: 5px 0 8px; font-size: 13px; line-height: 1.6; color: #d9cfb8; }
+.game-shell .upgrade-dex-values { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.game-shell .upgrade-dex-values li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12px; color: #cfc4ab; }
+/* 专属只有一档：数值单独占一行，不再留出品质标签那一列。 */
+.game-shell .upgrade-dex-values li.is-single { grid-template-columns: minmax(0, 1fr); }
+.game-shell .upgrade-dex-values b { font-weight: 600; color: var(--rarity-color, #e8e2d2); letter-spacing: .06em; }
+.game-shell .upgrade-dex-values .rarity-common { --rarity-color: #e8e2d2; }
+.game-shell .upgrade-dex.is-empty { display: grid; grid-template-rows: minmax(0, 1fr); }
+.game-shell .dex-empty {
+  display: grid; place-items: center; align-content: center; gap: 6px; height: 100%; min-height: 0; margin: 0; padding: 26px 18px;
+  text-align: center; color: #a89f8c; font-size: 14px; line-height: 1.8;
+  border: 1px dashed rgba(216, 178, 113, .3); background: rgba(10, 13, 17, .7);
+}
+.game-shell .dex-empty::before { content: '未解锁'; display: block; font: 600 13px/1 var(--font-display); letter-spacing: .3em; color: #7d776a; margin-bottom: 4px; }
+
+/* 结算页左上返回（手机端显示） */
+.game-shell .result-back { display: none; }
+
+/* ---------- 图鉴：未遭遇条目也要看得清、信息不塌陷 ---------- */
+.game-shell .dex-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px;
+  font-size: 11px; letter-spacing: .12em; color: #d8c9a6;
+  border: 1px solid rgba(216, 178, 113, .45); background: rgba(216, 178, 113, .12);
+}
+.game-shell .bestiary-slot.is-locked { opacity: .92; }
+/* 未遭遇：只留灰色剪影，名字留空。brightness(0) 压成纯黑轮廓，invert 拉成中灰。 */
+.game-shell .bestiary-slot.is-locked .bestiary-portrait,
+.game-shell .bestiary-slot.is-locked svg.bestiary-portrait {
+  filter: brightness(0) invert(.42);
+}
+.game-shell .bestiary-detail-portrait.is-locked { filter: brightness(0) invert(.42); }
+.game-shell .bestiary-slot.is-locked .bestiary-slot-name { color: #b9ae97; letter-spacing: .06em; }
+.game-shell .bestiary-slot .bestiary-slot-name { color: #d9cfb8; font-size: 13px; }
+.game-shell .bestiary-slot.is-active .bestiary-slot-name { color: var(--rpg-gold-bright); }
+.game-shell .bestiary-locked-note { color: #b6a98d; }
+
+/* ---------- 专属升级：沿用品质色（史诗紫 / 传奇金），不再单独用红色 ---------- */
+/* 卡片与悬浮详情都走 rarity-<品质> 的 --rarity-color，这里只把「专属」两个字标出来。 */
+.game-shell .upgrade-card.rarity-epic .card-index small { color: #c3a4ff; }
+.game-shell .upgrade-card.rarity-legendary .card-index small { color: #ffe08a; }
+.game-shell .upgrade-card.rarity-mythic .card-index small { color: transparent; background: linear-gradient(90deg, #ff8a7a, #ffd76a, #7ee8fa, #c3a4ff); -webkit-background-clip: text; background-clip: text; }
+
+/* ---------- 波次倒计时：屏幕正中，倒计时结束后整体淡出 ---------- */
+.game-shell .wave-countdown {
+  position: absolute; inset: 0; z-index: 3; transform: none;
+  display: grid; place-content: center; justify-items: center;
+  gap: 2px; width: auto; max-width: none; padding: 0 24px;
+  background: none; border: 0; box-shadow: none; text-align: center;
+  transition: opacity 560ms ease, transform 560ms ease, filter 560ms ease;
+}
+.game-shell .wave-countdown.is-leaving { opacity: 0; transform: scale(1.06); filter: blur(4px); }
+.game-shell .wave-countdown-title {
+  font: 600 15px/1.3 var(--font-display); letter-spacing: .3em; color: #e9e0cc;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .95);
+}
+.game-shell .wave-countdown strong { font-size: 40px; line-height: .92; }
+
+/* 本波新登场的僵尸：倒计时下方单独一块，比普通说明更醒目 */
+.game-shell .wave-intel {
+  display: grid; justify-items: center; gap: 6px; margin-top: 14px;
+  padding: 10px 22px; max-width: min(620px, 82vw);
+  background: linear-gradient(180deg, rgba(38, 16, 12, .94), rgba(12, 7, 6, .94));
+  border: 1px solid rgba(255, 106, 85, .5); border-left: 3px solid #ff6a55;
+  box-shadow: 0 0 28px rgba(255, 70, 40, .3), inset 0 0 26px rgba(255, 90, 60, .12);
+  animation: wave-intel-in 340ms cubic-bezier(.2, .9, .18, 1) both;
+}
+.game-shell .wave-intel-label { font: 700 12px/1 var(--font-display); letter-spacing: .36em; color: #ff8d7f; }
+.game-shell .wave-intel .enemy-intel { margin: 0; font-size: 15px; line-height: 1.6; color: #ffe3d6; }
+@keyframes wave-intel-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 第 20 波：地狱难度提示用血红 */
+.game-shell .wave-boss-alert {
+  margin: 6px 0 2px; padding: 5px 16px;
+  background: rgba(28, 6, 4, .82); border: 1px solid rgba(255, 120, 90, .7);
+  color: #ffd9cc; font-size: 15px; font-weight: 700; letter-spacing: .18em; text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .9);
+}
+/* 无尽第 21 波起的僵尸血量倍率：常驻在战况卡里，不只在倒计时那一瞬出现。 */
+.game-shell .combat-scale { margin: 2px 0 0; color: #ff9a7a; font-size: .84rem; letter-spacing: .04em; }
+.game-shell .wave-countdown.is-hell .wave-countdown-title { color: #ff4a3a; text-shadow: 0 0 18px rgba(255, 60, 40, .65); letter-spacing: .1em; }
+.game-shell .wave-countdown.is-hell strong { color: #ff6a55; text-shadow: 0 0 26px rgba(255, 60, 40, .7); }
+
+/* ---------- 升级图鉴：与怪物页同一套「左列表 + 右详情」 ---------- */
+.game-shell .upgrade-dex-layout { align-items: start; }
+.game-shell .upgrade-dex-list {
+  display: grid; gap: 6px; align-content: start;
+  max-height: min(58svh, 520px); overflow-y: auto; padding-right: 6px;
+  scrollbar-width: thin; scrollbar-color: #d8b271 rgba(216, 178, 113, .14);
+}
+.game-shell .upgrade-dex-list::-webkit-scrollbar { width: 8px; }
+.game-shell .upgrade-dex-list::-webkit-scrollbar-track { background: rgba(216, 178, 113, .12); }
+.game-shell .upgrade-dex-list::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e3c184, #8a5f22); border-radius: 4px; }
+.game-shell .upgrade-dex-slot {
+  display: grid; gap: 2px; padding: 9px 12px; text-align: left; width: 100%;
+  border: 1px solid rgba(216, 178, 113, .26); background: rgba(13, 16, 20, .88); color: #cfc4ab;
+}
+.game-shell .upgrade-dex-slot span { font: 600 15px/1.2 var(--font-display); letter-spacing: .06em; }
+.game-shell .upgrade-dex-slot small { font-size: 11px; color: #9c9481; letter-spacing: .1em; }
+.game-shell .upgrade-dex-slot.is-active {
+  border-color: var(--rpg-gold-bright); color: var(--rpg-gold-bright);
+  box-shadow: inset 0 0 0 1px var(--rpg-gold-bright), 0 0 20px rgba(216, 178, 113, .2);
+}
+.game-shell .upgrade-dex-slot.is-exclusive small { color: var(--rarity-color, #ffd76a); }
+.game-shell .upgrade-dex-detail {
+  padding: 16px 18px; background: rgba(9, 11, 14, .92); border-left: 2px solid var(--rpg-gold);
+  display: grid; gap: 8px; align-content: start;
+}
+.game-shell .upgrade-dex-detail .bestiary-detail-head h3 { font-size: 30px; }
+.game-shell .upgrade-dex-detail .bestiary-detail-head .is-exclusive { color: var(--rarity-color, #ffd76a); }
+.game-shell .upgrade-dex-note { margin: 0; font-size: 14px; line-height: 1.7; color: #d9cfb8; }
+
+/* 升级图鉴：未解锁条目与提示 */
+.game-shell .upgrade-dex-slot.is-locked { opacity: .55; }
+.game-shell .upgrade-dex-slot.is-locked span { color: #9c9481; }
+.game-shell .upgrade-dex-locked { margin: 0; font-size: 13px; line-height: 1.7; color: #9c9481; }
+
+/* ---------- 升级图标 ---------- */
+.game-shell .upgrade-glyph { display: inline-block; color: #ffe6ab; stroke: currentColor; vertical-align: -2px; }
+.game-shell .armory-rank-dex { display: inline-flex; align-items: center; gap: 6px; }
+.game-shell .dex-tabs button .upgrade-glyph { margin-left: 4px; opacity: .9; }
+.game-shell .dex-tabs button.is-active .upgrade-glyph { color: var(--rpg-gold-bright); }
+
+/* 升级图标再明显一点 */
+.game-shell .armory-rank-dex .upgrade-glyph { width: 18px; height: 18px; margin-left: 2px; filter: drop-shadow(0 0 6px rgba(255, 214, 140, .45)); }
+
+/* 升级图鉴：详情区顶部「图标 + 名称」一行 */
+.game-shell .upgrade-dex-head { display: flex; align-items: center; gap: 12px; }
+.game-shell .upgrade-dex-head .upgrade-badge { flex: none; }
+[data-platform="mobile"] .upgrade-dex-head { gap: 8px; }
+[data-platform="mobile"] .upgrade-dex-head .upgrade-badge { width: 44px !important; height: 44px !important; }
+.game-shell .upgrade-dex-values.is-locked { opacity: .55; }
+
+/* 命中伤害数字：画布上方的 DOM 浮层，位置由相机投影逐帧更新。
+   锚点在怪物头顶再往上半个身位，数字只向上飘，不会压住模型。 */
+.damage-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; contain: strict;
+  font-family: var(--font-display); font-weight: 700; letter-spacing: .5px; line-height: 1; }
+.damage-number { position: absolute; left: 0; top: 0; transform: translate3d(-9999px, -9999px, 0);
+  font-size: var(--damage-size, 18px); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: #f5efdf; text-shadow: 0 2px 4px rgba(4, 7, 10, .9), 0 0 10px rgba(4, 7, 10, .65);
+  will-change: transform, opacity; }
+.damage-number.is-critical { color: #ffd451; text-shadow: 0 2px 5px rgba(38, 21, 0, .85), 0 0 14px rgba(255, 190, 60, .45); }
+.damage-number.is-overcharge { color: #ff4a30; text-shadow: 0 2px 5px rgba(45, 6, 0, .9), 0 0 16px rgba(255, 70, 40, .55); }
+
+/* ---------- 通关字幕 → 选择弹窗（两步分开） ---------- */
+.game-shell .victory-caption {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 10px;
+  padding: 24px; text-align: center; cursor: pointer;
+  background: radial-gradient(circle at 50% 45%, rgba(10, 14, 18, .72), rgba(3, 5, 8, .95));
+  animation: victory-caption-in .8s ease both;
+}
+.game-shell .victory-caption-rule { width: min(320px, 60vw); height: 1px; background: linear-gradient(90deg, transparent, #dfbb72, transparent); }
+.game-shell .victory-caption-line {
+  margin: 0; font: 600 clamp(2rem, 7vw, 3.4rem)/1.25 var(--font-display); letter-spacing: .16em;
+  color: #ffe6ab; text-shadow: 0 0 28px rgba(223, 187, 114, .45);
+}
+.game-shell .victory-caption-sub { margin: 0; font-size: clamp(1rem, 2.9vw, 1.2rem); letter-spacing: .28em; color: #ecdfc4; text-shadow: 0 1px 8px rgba(0, 0, 0, .85); }
+.game-shell .victory-caption-skip {
+  margin-top: 18px; padding: 8px 26px; min-height: 40px;
+  border: 1px solid rgba(223, 187, 114, .55); background: none; color: #e9d9b4;
+  font-family: var(--font-display); font-size: .95rem; letter-spacing: .18em;
+}
+@keyframes victory-caption-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 通关瞬间会同时弹成就横幅（72）：结算面板在选择阶段要整体高过它，否则标题被盖。 */
+.game-shell .result-screen.has-victory-choice { z-index: 90; }
+/* 结算页已经有完整成绩与排行榜：成就横幅会横跨两列盖住排行榜标题，结算时不再叠一层。 */
+.game-shell:has(.result-screen) .achievement-toasts { display: none; }
+.game-shell .victory-dialog-backdrop {
+  /* 层级要高于成就横幅（z-index 72）：通关那一下会同时弹成就，压在弹窗上会遮住标题。 */
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+  padding: 24px; background: rgba(3, 5, 8, .78);
+}
+.game-shell .victory-dialog .victory-dialog {
+  width: min(420px, 92vw); display: grid; gap: 10px; padding: 22px 22px 18px; text-align: center;
+  background: linear-gradient(168deg, #171b21, #0a0d11 82%);
+  border: 1px solid rgba(216, 178, 113, .5); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), 0 18px 40px rgba(0, 0, 0, .6);
+}
+.game-shell .victory-dialog h3 { margin: 0; font: 600 1.6rem/1.2 var(--font-display); letter-spacing: .12em; color: #ffe6ab; }
+.game-shell .victory-dialog p { margin: 0 0 4px; font-size: .95rem; line-height: 1.7; color: #cfc4ab; }
+.game-shell .victory-dialog .start-button {
+  /* 两个选项都铺满弹窗宽度，文字中线才对得齐（基础样式是固定 268px 宽）。 */
+  width: 100%; margin-top: 0;
+  /* 主标题独占一行居中，括号说明另起一行；并排会让「进入无尽模式」整体偏左。 */
+  flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 10px 14px; min-height: 46px; font-size: .98rem; line-height: 1.3; text-align: center;
+}
+.game-shell .victory-dialog .start-button span { flex: 0 0 auto; font-size: .82rem; opacity: .85; }
+/* 手机屏窄，括号里的补充说明不显示，主按钮只留四个字，和下方按钮同一条中线。 */
+[data-platform="mobile"] .victory-dialog .start-button span { display: none; }
+/* 两个选项都要有按钮外观：退回首屏那条原来是纯文字，触控面积和层级都不清楚。 */
+.game-shell .victory-dialog .text-button {
+  width: 100%; min-height: 44px; padding: 8px 14px; font-size: .95rem; letter-spacing: .08em;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  color: #ded5c2; background: rgba(12, 18, 24, .72);
+  border: 1px solid rgba(216, 178, 113, .42);
+}
+.game-shell .victory-dialog .text-button:hover { color: #fff6df; border-color: rgba(255, 230, 171, .8); }
+
+/* 手机战况卡里的僵尸生命倍率 */
+.game-shell .touch-status .touch-scale { color: #ffb08f; font-size: 12px; letter-spacing: .02em; }
+
+/* ---------- 成就：列表与局内提示 ---------- */
+/* 和全服排行榜同一个尺寸：宽弹窗，列表排成多列，不再是一条窄缝。
+ * 弹窗固定成 flex 列、列表吃剩余高度：窗口变矮时由列表自己滚动，
+ * 而不是整块内容被弹窗的 overflow:hidden 从底部裁掉。 */
+.game-shell .achievements-dialog[open] {
+  display: flex; flex-direction: column; gap: 10px;
+  width: min(880px, calc(100% - 32px));
+  max-height: calc(100svh - 32px);
+  overflow: hidden;
+}
+.game-shell .achievements-dialog .achievement-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px;
+  margin: 8px 0 0; padding: 0 2px 4px 0; list-style: none;
+  /* 两条约束同时给：flex 吃剩余高度，max-height 兜住「弹窗本身没被压小」的情况。
+     15 条两列共 8 行（8×62 + 7×6 + 底部留白 ≈ 546），上限给到 550 才能一屏看全。 */
+  flex: 1 1 auto; min-height: 0;
+  max-height: calc(100svh - 170px);
+  padding: 0 2px 8px 0;
+  overflow-y: auto; scrollbar-gutter: stable;
+}
+/* 固定行高：无论已解锁还是未解锁，条目高度都一样，整列才对得齐。 */
+.game-shell .achievement-item {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  height: 62px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid rgba(216, 178, 113, .22); background: rgba(12, 16, 20, .82);
+}
+/* 稀有成就：金色描边 + 左侧一道光，和普通成就拉开档次。 */
+.game-shell .achievement-item.is-rare {
+  border-color: rgba(255, 213, 130, .5);
+  box-shadow: inset 3px 0 0 rgba(255, 213, 130, .55);
+}
+.game-shell .achievement-item.is-rare.is-locked { border-color: rgba(216, 178, 113, .4); }
+.game-shell .achievement-rarity {
+  font-style: normal; font-size: .6rem; font-weight: 700; letter-spacing: .12em;
+  margin-left: 6px; padding: 1px 5px; border-radius: 4px;
+  color: #2b1a05; background: linear-gradient(180deg, #ffe8b0, #e2ae56);
+  vertical-align: 2px;
+}
+.game-shell .achievement-item.is-done {
+  border-color: rgba(223, 187, 114, .62);
+  background: linear-gradient(90deg, rgba(38, 31, 15, .92), rgba(12, 16, 20, .86));
+  box-shadow: inset 0 0 18px rgba(223, 187, 114, .12);
+}
+/* 彩色图标块：底色、描边、光晕都跟着该成就自己的强调色走。 */
+.game-shell .achievement-icon {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px;
+  color: var(--achievement-accent, #ffd98f);
+  background: color-mix(in srgb, var(--achievement-accent, #ffd98f) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--achievement-accent, #ffd98f) 40%, transparent);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--achievement-accent, #ffd98f) 18%, transparent);
+}
+/* 未解锁也保留图标与名称，只是压暗——玩家能看出「这是哪一条、长什么样」。 */
+.game-shell .achievement-item.is-locked .achievement-icon { opacity: .55; }
+.game-shell .achievement-text { display: grid; align-content: center; gap: 2px; min-width: 0; }
+.game-shell .achievement-text strong { display: block; font: 600 .95rem/1.3 var(--font-display); letter-spacing: .06em; color: #ffe6ab; }
+.game-shell .achievement-text p {
+  margin: 0; font-size: .78rem; line-height: 1.35; color: #c2b8a2;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.game-shell .achievement-item.is-locked .achievement-text strong { color: #979da1; }
+.game-shell .achievement-item.is-locked .achievement-text p { color: #7c8388; }
+/* 右侧：已解锁是勾，未解锁是灰字。 */
+.game-shell .achievement-state {
+  display: grid; place-items: center; font-style: normal; white-space: nowrap;
+  font-size: .74rem; letter-spacing: .1em; color: #8f8778;
+}
+.game-shell .achievement-item.is-done .achievement-state { color: #ffd98f; }
+/* 未解锁项的右侧改成进度分数，等宽数字才对得齐。 */
+.game-shell .achievement-state.is-progress { font-variant-numeric: tabular-nums; color: #9aa0a4; font-size: .8rem; letter-spacing: .04em; }
+.game-shell .achievement-item.is-done .achievement-state svg { filter: drop-shadow(0 0 6px rgba(255, 217, 143, .55)); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+
+/* ---------- 天赋：主菜单里的永久成长 ---------- */
+.game-shell .talents-dialog[open] {
+  display: flex; flex-direction: column; gap: 10px;
+  width: min(760px, calc(100% - 32px));
+  max-height: calc(100svh - 32px);
+  overflow: hidden;
+}
+.game-shell .talents-dialog .talent-list {
+  display: grid; gap: 6px; margin: 6px 0 0; padding: 0 2px 4px 0; list-style: none;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable;
+}
+/* 固定行高：五条天赋一眼对齐，价格按钮也在同一条竖线上。 */
+.game-shell .talent-row {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  height: 64px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid rgba(216, 178, 113, .22); background: rgba(12, 16, 20, .82);
+}
+.game-shell .talent-row.is-full {
+  border-color: rgba(223, 187, 114, .55);
+  background: linear-gradient(90deg, rgba(38, 31, 15, .9), rgba(12, 16, 20, .86));
+}
+.game-shell .talent-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px;
+  color: var(--talent-color, #ffd98f);
+  background: color-mix(in srgb, var(--talent-color, #ffd98f) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--talent-color, #ffd98f) 40%, transparent);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--talent-color, #ffd98f) 18%, transparent);
+}
+.game-shell .talent-text { display: grid; align-content: center; gap: 2px; min-width: 0; }
+.game-shell .talent-text strong { display: flex; align-items: baseline; gap: 8px; font: 600 .96rem/1.3 var(--font-display); letter-spacing: .06em; color: #ffe6ab; }
+.game-shell .talent-text strong em { font-style: normal; font-size: .72rem; letter-spacing: .08em; color: #b3a68f; }
+/* 等级方格：亮起的是已升级的格子，比数字更醒目。 */
+.game-shell .talent-pips { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; }
+.game-shell .talent-pips i {
+  width: 11px; height: 15px; border-radius: 2px;
+  border: 1px solid rgba(216, 178, 113, .4); background: rgba(255, 255, 255, .05);
+}
+.game-shell .talent-pips i.is-on {
+  border-color: #ffe6ab;
+  background: linear-gradient(180deg, #ffe9b6, #d8a24a);
+  box-shadow: 0 0 9px rgba(255, 214, 140, .6), inset 0 1px 0 #fff6e0;
+}
+.game-shell .talent-text p { margin: 0; font-size: .78rem; line-height: 1.35; color: #a9a094; }
+.game-shell .talent-buy {
+  min-width: 88px; height: 34px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid rgba(223, 187, 114, .55);
+  background: linear-gradient(180deg, rgba(48, 38, 18, .95), rgba(16, 12, 8, .95));
+  color: #ffe6ab; font: 600 .82rem/1 var(--font-display); letter-spacing: .08em; cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.game-shell .talent-buy:hover:not(:disabled) { background: linear-gradient(180deg, rgba(72, 56, 24, .95), rgba(24, 18, 10, .95)); border-color: #ffe6ab; }
+.game-shell .talent-buy:disabled { opacity: .42; cursor: not-allowed; }
+
+/* 天赋页右上角的重置：和关闭按钮并排，未买过天赋时置灰。 */
+.game-shell .talent-heading-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.game-shell .talent-reset {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; padding: 0 14px; border-radius: var(--radius-sm);
+  border: 1px solid rgba(223, 187, 114, .55);
+  background: linear-gradient(180deg, rgba(48, 38, 18, .95), rgba(16, 12, 8, .95));
+  color: #ffe6ab; font: 600 .8rem/1 var(--font-display); letter-spacing: .08em;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.game-shell .talent-reset:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(72, 56, 24, .95), rgba(24, 18, 10, .95));
+  border-color: #ffe6ab;
+}
+.game-shell .talent-reset:disabled {
+  border-color: rgba(223, 187, 114, .22);
+  background: linear-gradient(180deg, rgba(32, 28, 22, .82), rgba(14, 12, 9, .82));
+  color: #7d7668;
+  cursor: not-allowed;
+}
+
+/* ---------- 游戏风格的滚动条（替代浏览器原生样式） ---------- */
+/* 原生滚动条是灰白方块，和整套深金 UI 完全不是一回事；这里统一成细轨道 + 金色滑块。 */
+.game-shell .settings-dialog,
+.game-shell .achievements-dialog,
+.game-shell .achievement-list,
+.game-shell .talent-list,
+.game-shell .leaderboard-dialog,
+.game-shell .leaderboard-scroll,
+.game-shell .bestiary-dialog,
+.game-shell .bestiary-grid {
+  scrollbar-width: thin;
+  scrollbar-color: #d8b271 rgba(216, 178, 113, .14);
+}
+.game-shell .settings-dialog::-webkit-scrollbar,
+.game-shell .achievements-dialog::-webkit-scrollbar,
+.game-shell .achievement-list::-webkit-scrollbar,
+.game-shell .talent-list::-webkit-scrollbar,
+.game-shell .leaderboard-dialog::-webkit-scrollbar,
+.game-shell .leaderboard-scroll::-webkit-scrollbar,
+.game-shell .bestiary-dialog::-webkit-scrollbar,
+.game-shell .bestiary-grid::-webkit-scrollbar { width: 8px; height: 8px; }
+.game-shell .settings-dialog::-webkit-scrollbar-track,
+.game-shell .achievements-dialog::-webkit-scrollbar-track,
+.game-shell .achievement-list::-webkit-scrollbar-track,
+.game-shell .leaderboard-dialog::-webkit-scrollbar-track,
+.game-shell .leaderboard-scroll::-webkit-scrollbar-track,
+.game-shell .bestiary-dialog::-webkit-scrollbar-track,
+.game-shell .bestiary-grid::-webkit-scrollbar-track { background: rgba(216, 178, 113, .12); border-radius: 4px; }
+.game-shell .settings-dialog::-webkit-scrollbar-thumb,
+.game-shell .achievements-dialog::-webkit-scrollbar-thumb,
+.game-shell .achievement-list::-webkit-scrollbar-thumb,
+.game-shell .leaderboard-dialog::-webkit-scrollbar-thumb,
+.game-shell .leaderboard-scroll::-webkit-scrollbar-thumb,
+.game-shell .bestiary-dialog::-webkit-scrollbar-thumb,
+.game-shell .bestiary-grid::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e3c184, #8a5f22);
+}
+.game-shell .settings-dialog::-webkit-scrollbar-thumb:hover,
+.game-shell .achievement-list::-webkit-scrollbar-thumb:hover,
+.game-shell .leaderboard-scroll::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #f6dca4, #a8742c); }
+
+/* 提示条回到顶部正中，字号与描边都加大——这是玩家唯一会注意到的解锁反馈。 */
+.game-shell .achievement-toasts {
+  position: fixed; top: clamp(8px, 1.6vh, 16px); left: 50%; transform: translateX(-50%); z-index: 72;
+  display: grid; gap: 10px; justify-items: center;
+  width: min(92vw, 640px); pointer-events: none;
+}
+/* 主菜单的大标题正压在顶部中间：这时提示条下移到金线之下，别把字切断。 */
+.game-shell .achievement-toasts.under-title { top: clamp(62px, 21vh, 156px); }
+.game-shell .achievement-toast {
+  display: flex; align-items: center; gap: 14px; padding: 12px 30px 12px 20px;
+  min-width: min(80vw, 420px); max-width: 100%;
+  background: linear-gradient(180deg, rgba(40, 31, 12, .97), rgba(8, 10, 12, .97));
+  border: 1px solid rgba(255, 219, 148, .85); border-left: 4px solid #ffd98f;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .6), inset 0 0 26px rgba(223, 187, 114, .2), 0 0 26px rgba(255, 196, 92, .18);
+  animation: achievement-toast-in .34s cubic-bezier(.2, .9, .2, 1) both;
+}
+.game-shell .achievement-toast-icon { color: var(--achievement-accent, #ffe3a6); display: grid; place-items: center; }
+.game-shell .achievement-toast-text small { display: block; font-size: .78rem; letter-spacing: .38em; color: #d8c9a8; }
+.game-shell .achievement-toast-text b { font: 600 1.34rem/1.24 var(--font-display); letter-spacing: .1em; color: #ffe6ab; }
+/* 矮屏（手机横屏）：高度紧张，等比收一档，但仍比原先大。 */
+@media (max-height: 560px) {
+  .game-shell .achievement-toasts { gap: 7px; }
+  .game-shell .achievement-toasts.under-title { top: clamp(46px, 20vh, 84px); }
+  .game-shell .achievement-toast { padding: 7px 18px 7px 12px; gap: 10px; min-width: min(86vw, 340px); }
+  .game-shell .achievement-toast-text small { font-size: .64rem; letter-spacing: .28em; }
+  .game-shell .achievement-toast-text b { font-size: 1.04rem; }
+}
+@keyframes achievement-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* ---------- 开局字幕：直接浮在地图背景上，没有黑底 ---------- */
+.game-shell .intro-caption {
+  /* 放在画面上三分之一：避开中央准星与底部技能 HUD，字幕不会被 UI 压住。 */
+  position: absolute; inset: 20% 0 auto; z-index: 3;
+  display: grid; justify-items: center; gap: 6px;
+  padding: 0 24px; text-align: center; pointer-events: none;
+  animation: intro-caption-in 700ms ease both;
+}
+.game-shell .intro-caption-line {
+  margin: 0; font: 700 clamp(24px, 3.4vw, 40px)/1.25 var(--font-display);
+  letter-spacing: .18em; color: #ffe6ab;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .95), 0 0 34px rgba(240, 180, 80, .35);
+}
+.game-shell .intro-caption-sub {
+  margin: 0; font: 600 clamp(15px, 1.7vw, 21px)/1.3 var(--font-display);
+  letter-spacing: .34em; color: #e6dcc6;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .95);
+}
+@keyframes intro-caption-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@container (orientation: portrait) {
+  [data-platform="mobile"] .intro-caption { top: 24%; }
+}
+
+/* ---------- 开局加载界面：黑色底，遮住着色器编译 ---------- */
+.game-shell .loading-screen {
+  position: absolute; inset: 0; z-index: 60;
+  display: grid; place-content: center; justify-items: center;
+  /* 默认就是全黑：出现必须即时，否则编译一结束遮罩还没淡入完就被移除，玩家根本看不到。 */
+  background: #000; opacity: 1; pointer-events: none;
+  transition: opacity 320ms ease;
+}
+.game-shell .loading-screen.is-on { opacity: 1; pointer-events: auto; }
+.game-shell .loading-screen:not(.is-on) { opacity: 0; pointer-events: none; }
+.game-shell .loading-inner { display: grid; justify-items: center; gap: 10px; }
+.game-shell .loading-title {
+  margin: 0; font: 600 20px/1.2 var(--font-display);
+  letter-spacing: .34em; color: #d9cfb8;
+}
+.game-shell .loading-sub {
+  margin: 0; font: 400 13px/1.4 var(--font-display);
+  letter-spacing: .12em; color: #6f6a60;
+}
+.game-shell .loading-bar {
+  display: block; width: 168px; height: 2px; margin-top: 6px;
+  background: linear-gradient(90deg, transparent, #c9a24a, transparent);
+  background-size: 60% 100%; background-repeat: no-repeat;
+  animation: loading-sweep 900ms ease-in-out infinite;
+}
+@keyframes loading-sweep {
+  0% { background-position: -60% 0; }
+  100% { background-position: 160% 0; }
+}

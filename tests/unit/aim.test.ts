@@ -2,7 +2,7 @@ import { CONFIG } from '../../src/game/config';
 import { PRACTICE_POSITIONS } from '../../src/game/encounter';
 import { describe, expect, it } from 'vitest';
 import { PerspectiveCamera, Vector2, Vector3 } from 'three';
-import { dragReticle, fieldOfView, pointerToNdc, weaponQuaternion } from '../../src/game/aim';
+import { beamDirection, dragReticle, fieldOfView, pointerToNdc, weaponQuaternion } from '../../src/game/aim';
 
 describe('有限视角契约', () => {
   it('绝对屏幕坐标映射，越界输入仍被钳制', () => {
@@ -54,5 +54,33 @@ describe('手机战场取景', () => {
   it('桌面窄窗与手机宽屏保留原视场', () => {
     expect(fieldOfView(61, 0.5, false)).toBe(61);
     expect(fieldOfView(61, 2, true)).toBe(61);
+  });
+});
+
+describe('狙击激光的射击方向', () => {
+  const origin = new Vector3(0, 1.5, 9);
+
+  it('有吸附点时朝吸附点（僵尸头部）打，而不是准星方向', () => {
+    const aimPoint = new Vector3(1.4, 1.83, -14);
+    const head = new Vector3(0, 1.83, -14);
+    const direction = beamDirection(origin, aimPoint, head);
+    // 方向必须落在「枪口 → 头部」这条线上，与准星指向明显不同。
+    expect(direction.clone().multiplyScalar(head.distanceTo(origin)).add(origin).distanceTo(head)).toBeCloseTo(0, 6);
+    const stray = beamDirection(origin, aimPoint, null);
+    expect(direction.distanceTo(stray)).toBeGreaterThan(.05);
+  });
+
+  it('没有吸附目标时退回准星方向', () => {
+    const aimPoint = new Vector3(1.4, 1.83, -14);
+    const direction = beamDirection(origin, aimPoint, null);
+    expect(direction.clone().multiplyScalar(aimPoint.distanceTo(origin)).add(origin).distanceTo(aimPoint)).toBeCloseTo(0, 6);
+  });
+
+  it('不改动传入的点，激光每 tick 都能拿同一份准星与吸附点重算', () => {
+    const aimPoint = new Vector3(1.4, 1.83, -14);
+    const head = new Vector3(0, 1.83, -14);
+    beamDirection(origin, aimPoint, head);
+    expect(aimPoint.toArray()).toEqual([1.4, 1.83, -14]);
+    expect(head.toArray()).toEqual([0, 1.83, -14]);
   });
 });

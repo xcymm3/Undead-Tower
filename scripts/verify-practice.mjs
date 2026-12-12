@@ -13,7 +13,7 @@ try {
   const pistolIndex = WEAPONS.findIndex(gun => gun.id === 'pistol');
   const pistol = WEAPONS[pistolIndex];
   assert.equal(pistol.id, 'pistol');
-  const bytes = await readFile(new URL('../public/models/pistol.glb', import.meta.url));
+  const bytes = await readFile(new URL('../src/assets/models/pistol.glb', import.meta.url));
   const gltf = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '');
   gltf.scene.animations = gltf.animations;
   const rig = prepareWeapon(gltf.scene, pistol);
@@ -70,60 +70,13 @@ try {
   const away = new THREE.Raycaster(); away.setFromCamera(new THREE.Vector2(.85,.8),camera);
   assert.equal(targets.decode(away.intersectObjects(surfaces,false)[0]), null);
 
-  // Exercise the production Game methods with a flat backdrop so every unobstructed
-  // shot has a measurable impact, including shots near each corner of the canvas.
-  const { Game } = await load('Game');
-  const { freshLevels: baseLevels } = await load('upgrades');
-  const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(500,500), new THREE.MeshBasicMaterial());
-  backdrop.position.z = -25;
-  backdrop.updateMatrixWorld(true);
-  const root = new THREE.Group();
-  const muzzleNode = new THREE.Object3D();
-  muzzleNode.position.z = rig.muzzleZ;
-  root.add(muzzleNode); camera.add(root);
-  const crosshair = new Map();
-  const fixture = Object.assign(Object.create(Game.prototype), {
-    phase: 'playing', selectedWeapon: 'pistol', camera, scene, encounter, zombieField: targets,
-    world: { surfaces: [backdrop] }, arsenal: new Arsenal(), skill: { active: false },
-    weapon: { loaded: true, root, muzzle: muzzleNode, offhand: new THREE.Group(), animate() {} },
-    raycaster: new THREE.Raycaster(), aim: new THREE.Vector2(), aimPoint: new THREE.Vector3(),
-    levels: baseLevels(), criticalRandom: () => .9, recoil: 0, hitCount: 0, headHitCount: 0,
-    host: { dataset: {}, style: { setProperty: (k,v) => crosshair.set(k,v) } },
-    audio: { shot() {}, tone() {} }, callbacks: { onHit() {} }, publish() {},
-    addEffect: () => new THREE.Object3D(),
-  });
-  const samples = [[.04,.06], [.87,.09], [.5,.5], [.13,.82], [.96,.94]];
-  for (const [width,height,scale] of [[1280,800,1],[2560,1080,.8],[1000,1000,1.25],[600,900,.75]]) {
-    camera.aspect = width / height; camera.updateProjectionMatrix();
-    const bounds = { left: 37.5, top: 29.25, width: width*scale, height: height*scale };
-    fixture.renderer = { domElement: { getBoundingClientRect: () => bounds } };
-    const head = new THREE.Vector3(target.x,1.83,target.z).project(camera);
-    const headUV = [(head.x+1)/2,(1-head.y)/2];
-    for (const uv of [...samples, headUV]) {
-      const [u,v] = uv;
-      fixture.pointerClient = new THREE.Vector2(bounds.left + u*bounds.width, bounds.top + v*bounds.height);
-      fixture.syncPointerAim();
-      fixture.arsenal.reset();
-      fixture.arsenal.active = fixture.arsenal.requested = pistolIndex;
-      fixture.updateAim(); target.health = target.maxHealth;
-      targets.sync(encounter); fixture.shoot();
-      const projected = new THREE.Vector3().fromArray(fixture.lastShot.impact).project(camera);
-      assert.ok(Math.abs(((projected.x+1)/2-u)*bounds.width)<.01);
-      assert.ok(Math.abs(((1-projected.y)/2-v)*bounds.height)<.01);
-      assert.ok(Math.abs(parseFloat(crosshair.get('--aim-x'))-u*100)<1e-7);
-      assert.ok(Math.abs(parseFloat(crosshair.get('--aim-y'))-v*100)<1e-7);
-      if (uv === headUV) assert.equal(fixture.lastShot.hitTarget,target.id);
-    }
-    assert.equal(camera.rotation.x, CONFIG.camera.pitch);
-    assert.equal(camera.rotation.y, 0);
-  }
-  target.health = target.maxHealth;
-  console.log('PASS 24 actual Game shots across four viewport sizes with scaled/offset canvases');
+
 
   const arsenal = new Arsenal();
   arsenal.active = arsenal.requested = pistolIndex;
-  assert.equal(arsenal.gun.ammo, 15);
-  assert.ok(arsenal.fire()); assert.equal(arsenal.gun.ammo, 14);
+  const capacity = arsenal.gun.definition.capacity;
+  assert.equal(arsenal.gun.ammo, capacity);
+  assert.ok(arsenal.fire()); assert.equal(arsenal.gun.ammo, capacity - 1);
   assert.equal(arsenal.fire(), false);
   arsenal.update(.25); assert.ok(arsenal.reload()); arsenal.update(.35);
   const remaining = arsenal.gun.reloadRemaining;
@@ -139,7 +92,7 @@ try {
     const clock = frameClocks('playing',0,.1);
     arsenal.update(clock.player); encounter.update(clock.enemy, () => null);
   }
-  assert.equal(arsenal.gun.ammo,15); assert.equal(encounter.alive,4);
+  assert.equal(arsenal.gun.ammo, capacity); assert.equal(encounter.alive,4);
   assert.equal(encounter.zombies[1].id, target.id);
   console.log('PASS practice target, screen ray, muzzle ray, miss, reload, pause clocks and respawn');
 

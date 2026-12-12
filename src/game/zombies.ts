@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { SURVIVAL, zombieScale, type ZombieKind } from './config';
 import type { Encounter, Zombie } from './encounter';
+import { SWALLOW_TIME, SUMMON_RISE_TIME } from './encounter';
 import {
   bodyHits,
+  bodyHitsFor,
   gearHits,
   look,
   makePose,
@@ -109,6 +111,21 @@ export class ZombieField extends THREE.BatchedMesh {
         for (const slot of a.slots) this.setColorAt(slot, this.color);
         a.tint = key;
       }
+      // 召唤破土：riseRemaining 从 1.8 秒递减到 0，模型从地下 2.4 米线性升到地面。
+      if ((z.riseRemaining ?? 0) > 0) {
+        const emerged = 1 - Math.min(1, z.riseRemaining! / SUMMON_RISE_TIME);
+        const lift = new THREE.Matrix4().makeTranslation(0, -2.4 * (1 - emerged), 0);
+        for (const bone in a.pose) a.pose[bone].premultiply(lift);
+      }
+      // 被黑洞吞噬：0.9 秒内绕自身轴旋转着沉进地面，再由上层把尸体移出场景。
+      if (z.swallowed && z.downTime > 0) {
+        const progress = Math.max(0, Math.min(1, 1 - z.downTime / SWALLOW_TIME));
+        const sink = new THREE.Matrix4()
+          .makeTranslation(z.x, -progress * 1.9, z.z)
+          .multiply(new THREE.Matrix4().makeRotationY(progress * Math.PI * 3))
+          .multiply(new THREE.Matrix4().makeTranslation(-z.x, 0, -z.z));
+        for (const bone in a.pose) a.pose[bone].premultiply(sink);
+      }
       a.parts.forEach((p, i) => this.setMatrixAt(a.slots[i], a.pose[p.bone]));
     }
   }
@@ -132,6 +149,7 @@ export class ZombieField extends THREE.BatchedMesh {
     const z = this.enemies.find((z) => z.id === id);
     if (!z) return [];
     const pose = this.poseOf(z);
+    // 必须用调用方给的 kind：护甲打穿后僵尸已经降级成普通僵尸，模型命中体会跟着变。
     return bodyHits(kind)
       .filter((h) => h.armor)
       .map((h) => ({ matrix: new THREE.Matrix4().multiplyMatrices(pose[h.bone], h.local), color: h.color }));
@@ -145,7 +163,7 @@ export class ZombieField extends THREE.BatchedMesh {
       if (!raycaster.ray.intersectsBox(this.box)) return;
       const pose = this.poseOf(z);
       let nearest: THREE.Intersection | undefined;
-      for (const set of [bodyHits(z.kind), gearHits(z.kind)])
+      for (const set of [bodyHitsFor(z), gearHits(z.kind)])
         for (const h of set) {
           if (h.armor && z.armorHealth <= 0) continue;
           this.transform.multiplyMatrices(pose[h.bone], h.local);

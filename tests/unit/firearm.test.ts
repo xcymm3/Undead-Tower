@@ -35,6 +35,20 @@ describe('射击与装填', () => {
     expect(gun.ammo).toBe(29); expect(gun.fire()).toBe(false);
     gun.update(1.15); expect(gun.ammo).toBe(30); expect(gun.reloading).toBe(false);
   });
+  it('replay 只重放开火动作：不扣弹、不进冷却、不打断换弹排队', () => {
+    // 死神之枪的 4 连发靠它补动作：弹容被锁在 1 发，扣弹会把连发打断成换弹。
+    const gun = new Firearm();
+    gun.fire();
+    const ammo = gun.ammo, cooldown = gun.cooldown;
+    gun.update(gun.definition.fireDuration);
+    expect(gun.fireRemaining).toBe(0);
+    gun.replay();
+    expect(gun.fireRemaining).toBe(gun.definition.fireDuration);
+    expect(gun.fireProgress).toBeLessThan(.01);
+    expect(gun.ammo).toBe(ammo);
+    expect(gun.cooldown).toBeLessThanOrEqual(cooldown);
+    expect(gun.shots).toBe(2);
+  });
   it('满弹匣不换弹，重置清除冷却与装填状态', () => {
     const gun = new Firearm();
     expect(gun.reload()).toBe(false);

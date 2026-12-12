@@ -24,3 +24,8 @@ export function withGlbLod(path: string, level: GlbLodLevel): string;
 export function pickGlbTextureVariant(gl: WebGLRenderingContext | WebGL2RenderingContext): GlbTextureVariant | null;
 /** 进阶：生成把库模型外部 PNG 改写为 KTX2 sidecar 的 LoadingManager URL 改写函数。 */
 export function glbCompressedTextureUrlModifier(variant: GlbTextureVariant): (url: string) => string;
+
+/** 官方材质绑定的生命周期；普通模型调用时无需特殊判断。 */
+export function disposeGlbMaterials(gltf: GLTF): void;
+export function renderGlbScene(renderer: Three.WebGLRenderer, scene: Three.Scene, camera: Three.Camera): void;
+export function disposeGlbRenderer(renderer: Three.WebGLRenderer): void;

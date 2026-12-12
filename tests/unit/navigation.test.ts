@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { Navigation, NAV_RADIUS } from '../../src/game/navigation';
 import { CrowdMovement } from '../../src/game/movement';
 import { Encounter, type Zombie } from '../../src/game/encounter';
-import { pieces } from '../../src/game/zombieRig';
 import { ZombieField } from '../../src/game/zombies';
 import { BreachSequence } from '../../src/game/breach';
 import { Matrix4, PerspectiveCamera, Raycaster, Scene, Vector3 } from 'three';
 import { createWorld } from '../../src/game/world';
 import { SpawnDirector } from '../../src/game/spawn';
 import { seededRandom } from '../../src/game/geometry';
+import { zombieScale } from '../../src/game/config';
 
 const obstacles = [
   { id: 'barrier', minX: -2, maxX: 2, minZ: -16, maxZ: -12 },
@@ -73,11 +73,12 @@ it('实际场景障碍占地与八区域出生共用导航，所有入口均可�
       encounter.zombies = [z]; encounter.failed = true; encounter.breachedId = z.id;
       for (const progress of [0.4, 0.6, 0.8, 1]) {
         actor.sync(encounter, progress);
-        for (const part of [0, 6]) {
-          const matrix = new Matrix4(); actor.getMatrixAt(pieces(z).findIndex(piece => piece.bone === part), matrix);
-          const direction = new Vector3(0, part === 0 ? 1.18 : 1.79, 0).applyMatrix4(matrix).sub(shotCamera.position);
+        // 特写镜头要看得见轮廓上的头与胸，而不是某个方块部件。
+        for (const height of [1.25, 1.83]) {
+          const target = new Vector3(z.x, height * zombieScale(z.kind), z.z);
+          const direction = target.clone().sub(shotCamera.position);
           const ray = new Raycaster(shotCamera.position, direction.clone().normalize(), 0.025, direction.length());
-          expect(ray.intersectObjects(world.surfaces, false), `${label} 的扑击头部/身体不能被哨塔挡住`).toHaveLength(0);
+          expect(ray.intersectObjects(world.surfaces, false), `${label} 的头部/身体不能被哨塔挡住`).toHaveLength(0);
         }
       }
     };

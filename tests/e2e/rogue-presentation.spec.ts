@@ -50,8 +50,8 @@ test('实际清波图案、三视口、淡出单次确认和持续构筑详情',
   const inventory = page.locator('.build-inventory.compact');
   await expect(inventory.locator(`[data-upgrade-icon="${id}"]`)).toBeVisible();
   await inventory.getByRole('button').focus();
-  await expect(inventory.getByRole('tooltip')).toBeVisible();
-  await expect(inventory.getByRole('tooltip')).toContainText('当前：');
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await expect(page.getByRole('tooltip')).toContainText('当前：');
   await page.screenshot({ path: info.outputPath('build-detail.png') });
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '重新开始坚守' }).click();

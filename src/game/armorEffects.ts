@@ -33,6 +33,7 @@ export class ArmorEffects extends THREE.InstancedMesh {
   }
 
   update(delta: number) {
+    if (!this.pieces.length) return;
     for (const piece of this.pieces) {
       piece.age += delta;
       piece.velocity.y -= 7 * delta;
@@ -44,7 +45,13 @@ export class ArmorEffects extends THREE.InstancedMesh {
         piece.bounced = true;
       }
     }
-    this.pieces = this.pieces.filter(piece => piece.age < 2);
+    // 原地压缩，避免每帧分配新数组。
+    let write = 0;
+    for (let read = 0; read < this.pieces.length; read++) {
+      const piece = this.pieces[read];
+      if (piece.age < 2) this.pieces[write++] = piece;
+    }
+    this.pieces.length = write;
     this.sync();
   }
 

@@ -14,6 +14,16 @@ export function dragReticle(aim: Vector2, dx: number, dy: number, width: number,
   );
 }
 
+/**
+ * 光束方向：有吸附点时朝吸附点（僵尸头部）打，否则沿准星指向。
+ *
+ * 子弹的吸附在开火那一刻取一个世界坐标点；激光每 0.5 秒结算一次，
+ * 每次结算重新取一次吸附点，目标倒下就自然换到下一个，不需要单独维护锁定状态。
+ */
+export function beamDirection(origin: Vector3, aimPoint: Vector3, assisted: Vector3 | null): Vector3 {
+  return (assisted ?? aimPoint).clone().sub(origin).normalize();
+}
+
 /** 模型以本地 -Z 为枪管轴，枪管和最终子弹共享这条方向。 */
 export function weaponQuaternion(origin: Vector3, target: Vector3): Quaternion {
   return new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), target.clone().sub(origin).normalize());

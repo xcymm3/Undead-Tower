@@ -1,0 +1,570 @@
+{
+  "target.bodyDamage": {
+    "title": "身体伤害",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 500,
+    "step": 1
+  },
+  "target.headDamage": {
+    "title": "爆头伤害",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 1000,
+    "step": 1
+  },
+  "target.respawn": {
+    "title": "靶子重生（秒）",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0.5,
+    "max": 30,
+    "step": 0.5
+  },
+  "pressure.spawnRate": {
+    "title": "初始刷新率",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0.05,
+    "max": 10,
+    "step": 0.05
+  },
+  "pressure.spawnGrowth": {
+    "title": "刷新率每秒增长",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0,
+    "max": 1,
+    "step": 0.005
+  },
+  "pressure.speed": {
+    "title": "基础移动速度",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0.2,
+    "max": 10,
+    "step": 0.05
+  },
+  "survival.maxSpawnRate": {
+    "title": "刷新率上限",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 40,
+    "step": 1
+  },
+  "survival.maxZombies": {
+    "title": "同屏上限",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 16,
+    "max": 512,
+    "step": 1
+  },
+  "survival.breachRadius": {
+    "title": "突破半径",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 30,
+    "step": 0.5
+  },
+  "survival.playerHealth": {
+    "title": "玩家生命",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 20,
+    "max": 2000,
+    "step": 10
+  },
+  "survival.hitDamage": {
+    "title": "僵尸啃咬伤害",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 200,
+    "step": 1
+  },
+  "crowd.separationRadius": {
+    "title": "拥挤分离半径",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0.2,
+    "max": 5,
+    "step": 0.05
+  },
+  "armorSpawns.normalPerCone": {
+    "title": "每几只普通出一个路障",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 20,
+    "step": 1
+  },
+  "armorSpawns.conesPerBucket": {
+    "title": "每几只路障出一个铁桶",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 1,
+    "max": 20,
+    "step": 1
+  },
+  "survival.playerX": {
+    "title": "玩家站位 X",
+    "tab": "敌人",
+    "group": "通用",
+    "min": -100,
+    "max": 100,
+    "step": 0.5
+  },
+  "survival.playerZ": {
+    "title": "玩家站位 Z",
+    "tab": "敌人",
+    "group": "通用",
+    "min": -100,
+    "max": 100,
+    "step": 0.5
+  },
+  "crowd.maxLateralSpeed": {
+    "title": "拥挤侧移上限",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0,
+    "max": 5,
+    "step": 0.02
+  },
+  "crowd.lateralFraction": {
+    "title": "侧移占速度比例",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0,
+    "max": 1,
+    "step": 0.02
+  },
+  "crowd.steeringDamping": {
+    "title": "转向阻尼",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0.1,
+    "max": 30,
+    "step": 0.1
+  },
+  "crowd.arrivalFade": {
+    "title": "逼近减速距离",
+    "tab": "敌人",
+    "group": "通用",
+    "min": 0.1,
+    "max": 10,
+    "step": 0.1
+  },
+  "types.normal.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "普通僵尸",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.normal.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "普通僵尸",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.normal.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "普通僵尸",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.normal.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "普通僵尸",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.cone.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "路障僵尸",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.cone.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "路障僵尸",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.cone.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "路障僵尸",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.cone.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "路障僵尸",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.bucket.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "铁桶僵尸",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.bucket.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "铁桶僵尸",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.bucket.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "铁桶僵尸",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.bucket.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "铁桶僵尸",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.football.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "橄榄球僵尸",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.football.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "橄榄球僵尸",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.football.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "橄榄球僵尸",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.football.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "橄榄球僵尸",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.giant.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "巨人僵尸",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.giant.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "巨人僵尸",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.giant.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "巨人僵尸",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.giant.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "巨人僵尸",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.wizard.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "巫师僵尸",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.wizard.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "巫师僵尸",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.wizard.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "巫师僵尸",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.wizard.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "巫师僵尸",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.charger.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "突进者",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.charger.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "突进者",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.charger.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "突进者",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.charger.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "突进者",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.howler.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "号令者",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.howler.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "号令者",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.howler.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "号令者",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.howler.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "号令者",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "types.berserker.health": {
+    "title": "生命",
+    "tab": "敌人",
+    "group": "狂暴者",
+    "min": 1,
+    "max": 20000,
+    "step": 10
+  },
+  "types.berserker.armor": {
+    "title": "护甲",
+    "tab": "敌人",
+    "group": "狂暴者",
+    "min": 0,
+    "max": 20000,
+    "step": 10
+  },
+  "types.berserker.speed": {
+    "title": "移速倍率",
+    "tab": "敌人",
+    "group": "狂暴者",
+    "min": 0.1,
+    "max": 5,
+    "step": 0.05
+  },
+  "types.berserker.scale": {
+    "title": "体型倍率",
+    "tab": "敌人",
+    "group": "狂暴者",
+    "min": 0.2,
+    "max": 6,
+    "step": 0.05
+  },
+  "rules.charger.windup": {
+    "title": "蓄力时间（秒）",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 0.1,
+    "max": 10,
+    "step": 0.05
+  },
+  "rules.charger.staggerDuration": {
+    "title": "打断硬直（秒）",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 0,
+    "max": 20,
+    "step": 0.1
+  },
+  "rules.charger.cooldown": {
+    "title": "冲刺后冷却（秒）",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 0,
+    "max": 20,
+    "step": 0.1
+  },
+  "rules.charger.speedMultiplier": {
+    "title": "冲刺速度倍率",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 1,
+    "max": 10,
+    "step": 0.1
+  },
+  "rules.charger.chargeDuration": {
+    "title": "冲刺时长（秒）",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 0.1,
+    "max": 10,
+    "step": 0.1
+  },
+  "rules.charger.minimumRange": {
+    "title": "起手最近距离",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 1,
+    "max": 80,
+    "step": 0.5
+  },
+  "rules.charger.maximumRange": {
+    "title": "起手最远距离",
+    "tab": "敌人",
+    "group": "突进者规则",
+    "min": 1,
+    "max": 80,
+    "step": 0.5
+  },
+  "rules.howler.windup": {
+    "title": "蓄势时间（秒）",
+    "tab": "敌人",
+    "group": "号令者规则",
+    "min": 0.1,
+    "max": 10,
+    "step": 0.05
+  },
+  "rules.howler.cooldown": {
+    "title": "冷却（秒）",
+    "tab": "敌人",
+    "group": "号令者规则",
+    "min": 0,
+    "max": 20,
+    "step": 0.1
+  },
+  "rules.howler.duration": {
+    "title": "加速持续（秒）",
+    "tab": "敌人",
+    "group": "号令者规则",
+    "min": 0.5,
+    "max": 30,
+    "step": 0.1
+  },
+  "rules.howler.radius": {
+    "title": "作用半径",
+    "tab": "敌人",
+    "group": "号令者规则",
+    "min": 1,
+    "max": 40,
+    "step": 0.5
+  },
+  "rules.howler.requiredAllies": {
+    "title": "所需盟友数",
+    "tab": "敌人",
+    "group": "号令者规则",
+    "min": 1,
+    "max": 20,
+    "step": 1
+  },
+  "rules.howler.speedMultiplier": {
+    "title": "加速倍率",
+    "tab": "敌人",
+    "group": "号令者规则",
+    "min": 1,
+    "max": 5,
+    "step": 0.05
+  },
+  "rules.berserker.threshold": {
+    "title": "狂暴生命比例",
+    "tab": "敌人",
+    "group": "狂暴者规则",
+    "min": 0.05,
+    "max": 1,
+    "step": 0.05
+  },
+  "rules.berserker.speedMultiplier": {
+    "title": "狂暴速度倍率",
+    "tab": "敌人",
+    "group": "狂暴者规则",
+    "min": 1,
+    "max": 6,
+    "step": 0.05
+  }
+}

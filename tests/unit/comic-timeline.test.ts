@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { AUTO_ADVANCE_MS, PROLOGUE_OUT_MS, SCENE_FADE_MS } from '../../src/ui/comicTimeline';
+
+/**
+ * 序幕的节奏：前六幕每 3.5 秒自动翻页，最后一幕停够同样时间后出现「进入哨站」按钮。
+ */
+describe('序幕：自动翻页 + 末幕按钮', () => {
+  const prologue = readFileSync('src/ui/ComicPrologue.tsx', 'utf8');
+  const panels = readFileSync('src/ui/comicPanels.ts', 'utf8');
+  const css = readFileSync('src/ui/comic.css', 'utf8');
+  const assets = readFileSync('configs/assets.json', 'utf8');
+
+  it('每一幕停够 3.5 秒自动翻到下一幕', () => {
+    expect(AUTO_ADVANCE_MS).toBe(3500);
+    expect(prologue).toContain('}, AUTO_ADVANCE_MS);');
+    expect(prologue).toContain('setSceneIndex(sceneIndex + 1);');
+    // 图没就绪不计时：先把这一幅放出来，再开始算停留
+    expect(prologue).toContain('if (!sceneReady) return;');
+  });
+
+  it('翻幕不是硬切：先压到全黑再换图，字幕与画面同帧', () => {
+    expect(SCENE_FADE_MS).toBe(240);
+    expect(prologue).toContain('setFading(true);');
+    expect(prologue).toContain('setSceneIndex(sceneIndex + 1);');
+    // 换图发生在淡出结束之后（同一个 setTimeout 里），不是立刻替换
+    expect(prologue).toContain('}, SCENE_FADE_MS));');
+    expect(css).toContain('.comic-fade {');
+    expect(css).toContain('.comic-prologue.is-fading .comic-fade { opacity: 1; }');
+    expect(css).toContain('transition: opacity 240ms ease-in-out;');
+  });
+
+  it('最后一幕不自动跳，改为出现「进入哨站」按钮', () => {
+    expect(prologue).toContain('if (lastScene) { setDoneFor(sceneIndex); return; }');
+    expect(prologue).toContain('const buttonDue = lastScene && doneFor === sceneIndex;');
+    expect(prologue).toContain('{buttonDue && <button');
+    // 前六幕没有可点的翻页按钮，玩家不需要操作
+    expect(prologue).not.toContain('const advance = () => {');
+    expect(PROLOGUE_OUT_MS).toBe(420);
+  });
+
+  it('八幕文案：只显示第几幕与描述，不再有标题', () => {
+    for (const chapter of ['第一幕', '第二幕', '第三幕', '第四幕', '第五幕', '第六幕', '第七幕', '第八幕']) {
+      expect(panels).toContain(`chapter: '${chapter}'`);
+    }
+    expect(panels).not.toContain('title:');
+    expect(prologue).not.toContain('<h2>');
+    expect(css).not.toContain('.comic-caption h2');
+  });
+
+  it('八张图的键位与面板槽位都在（第 8 格先用现有图占位）', () => {
+    for (let i = 1; i <= 8; i++) expect(panels).toContain(`'comic_panel_${i}'`);
+    for (let i = 1; i <= 8; i++) expect(assets).toContain(`"comic_panel_${i}"`);
+    // 第 8 格先接一张现有剧情图占位：资源控件必须是完整的（有分类、有默认地址），
+    // 后台接入第八幕专属图后 value 会覆盖它。
+    expect(assets).toMatch(/"comic_panel_8": "https?:\/\/[^"]+"/);
+  });
+
+  it('剧情文字固定左下角，末幕按钮在右下角', () => {
+    expect(css).toContain('left: clamp(18px, 4.2%, 54px); bottom: clamp(18px, 8.5%, 62px);');
+    expect(css).toContain('right: clamp(12px, 3.2%, 36px); bottom: clamp(12px, 5.2%, 38px);');
+  });
+
+  it('画面只有一层大图：不做 transform 动画，占位层只在缺图时可见', () => {
+    // 默认铺满四边（cover），竖屏保持完整画幅（contain）
+    expect(css).toContain('object-fit: cover; object-position: center;');
+    expect(css).toContain('[data-platform="mobile"] .comic-scene img { object-fit: contain; }');
+    // 整屏大图不做缩放动画：合成层被截断时会只画出顶部一条。
+    expect(css).not.toContain('comic-pull');
+    expect(css).not.toContain('will-change');
+    expect(css).not.toContain('mix-blend-mode');
+    // 放映层绝对铺满，不靠百分比高度撑开。
+    expect(css).toContain('position: absolute; inset: 0;');
+    // 图片正常时占位层是纯黑：contain 的上下留黑不会露出斜纹与章节字样。
+    expect(css).toContain('.comic-scene.has-image .comic-scene-fallback { background: #030506; }');
+  });
+
+  it('渲染用的图片解码完成后才显示，避免半张图', () => {
+    expect(prologue).toContain('image.decode()');
+    expect(prologue).toContain('markShown(index)');
+    expect(prologue).toContain("className={shown[index] ? 'is-loaded' : ''}");
+  });
+});

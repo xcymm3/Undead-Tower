@@ -71,6 +71,10 @@ export class BloodEffects extends THREE.InstancedMesh {
       if (droplet.age < droplet.lifetime) active++;
     });
     this.visible = active > 0;
+    // 全部消散时不再上传：这一步每帧要搬 count×16 个浮点，空场时纯属浪费。
+    if (!active) return;
+    this.instanceMatrix.clearUpdateRanges();
+    this.instanceMatrix.addUpdateRange(0, this.count * 16);
     this.instanceMatrix.needsUpdate = true;
   }
 

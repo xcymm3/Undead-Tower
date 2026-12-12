@@ -19,8 +19,8 @@ it('实际 Game 瞄准方法保留死眼目标，死亡/离屏后重选，世界
   wall.position.set(0, 3, -15); wall.updateMatrixWorld(true);
   const fixture = { camera, encounter, zombieField: field, arsenal, selectedWeapon: 'revolver', skill: { active: true },
     world: { surfaces: [] as Mesh[] }, host: { style: { setProperty: vi.fn() }, dataset: {} as Record<string, string> },
-    weapon: { root, muzzle, offhand, animate: vi.fn() }, width: 1440, height: 900, view: new Vector2(), aim: new Vector2(),
-    aimPoint: new Vector3(), raycaster: new Raycaster(), phase: 'playing', lockedId: null as number | null, recoil: 0 };
+    weapon: { root, muzzle, offhand, animate: vi.fn(), setBarrage: vi.fn(), animateExtra: vi.fn(), extraLeft: new Group(), extraRight: new Group(), extraLeftMuzzle: new Group(), extraRightMuzzle: new Group() }, width: 1440, height: 900, view: new Vector2(), aim: new Vector2(),
+    aimPoint: new Vector3(), raycaster: new Raycaster(), phase: 'playing', lockedId: null as number | null, lockFrames: 0, recoil: 0 };
   const game = Object.assign(Object.create(Game.prototype), fixture) as typeof fixture & { updateAim(delta: number): void };
   const update = () => { field.sync(encounter); camera.updateMatrixWorld(true); game.updateAim(0); };
   try {
@@ -30,7 +30,9 @@ it('实际 Game 瞄准方法保留死眼目标，死亡/离屏后重选，世界
     const barrel = new Vector3(0, 0, -1).transformDirection(root.matrixWorld);
     expect(barrel.dot(game.aimPoint.clone().sub(origin).normalize())).toBeCloseTo(1, 10);
     expect(field.decode(new Raycaster(origin, barrel).intersectObject(field)[0])?.id).toBe(7);
+    // 已锁定的目标只要还通得过就保持不变：更近的 3 号抢不走锁定。
     encounter.zombies[1].z = -12; update(); expect(game.lockedId).toBe(7);
+    // 目标死亡立刻重选，不等到下一轮整表扫描。
     encounter.zombies[0].health = 0; update(); expect(game.lockedId).toBe(3);
     encounter.zombies[0].health = 100; encounter.zombies[1].x = 100; update(); expect(game.lockedId).toBe(7);
     encounter.zombies[1].x = 4; encounter.zombies[1].z = -25;

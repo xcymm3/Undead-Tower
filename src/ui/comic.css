@@ -1,0 +1,283 @@
+/* 全屏放映层：只保留一张前景大图，四周多余空间用纯黑承接。
+   不再叠模糊同图、颗粒混合层或上一幕的交叉淡出，避免 WebView 合成大图时缺块。 */
+.comic-prologue {
+  position: fixed; inset: 0; z-index: 40;
+  /* 不用 grid + place-items 撑高：绝对铺满的 stage 在部分 WebView 上更可靠，
+     不会把整块画面算成「内容高度一条」，导致整屏图只画出一部分。 */
+  display: block;
+  background: #030506;
+  color: #f4efdf;
+  overflow: hidden;
+  animation: comic-prologue-in .32s var(--ease-out) both;
+}
+.comic-prologue.is-leaving { animation: comic-prologue-out .42s var(--ease-in) both; }
+/* 第一幕图片解码完成前：这一层只有纯黑，幕内容不挂载，避免字幕动画在黑底上先跑完。 */
+.comic-prologue.is-waiting { background: #030506; }
+
+.comic-stage {
+  /* 绝对铺满：不再用 width/height: 100% 去撑，避免百分比高度被解析成内容高度。 */
+  position: absolute; inset: 0;
+  background: #05080a;
+}
+.comic-viewport { position: absolute; inset: 0; overflow: hidden; background: #05080a; }
+
+/* ---------- 单幕画面 ----------
+ * 每一幕直接落到画面上，和字幕同一帧出现；图片的拉远镜头同步从头开始。
+ * 同一时刻画面上只有一张大图，避免叠加合成造成缺块。
+ */
+.comic-scene {
+  position: absolute; inset: 0; margin: 0; overflow: hidden;
+  background: #080d10;
+}
+
+.comic-scene img {
+  position: absolute; inset: 0;
+  display: block; width: 100%; height: 100%;
+  /* cover：让插图铺满四边，比例差由裁切吸收，不再在四周露出黑边。
+     竖屏例外（见文件末尾的 orientation: portrait 段）：竖屏裁切太狠，
+     那里保持 contain，让上下黑区留给剧情文字。 */
+  object-fit: cover; object-position: center;
+  user-select: none; pointer-events: none;
+  opacity: 0;
+  /* 整屏大图不做透明度过渡、也不做 transform 缩放动画：
+     2~3MB 的图在部分 WebView 上会被合成层只画出一部分（典型是只出顶部一条，
+     其余区域透明，露出下面的占位斜纹）。一次性出图最稳。 */
+}
+.comic-scene img.is-loaded { opacity: 1; }
+
+/* 图片没接线 / 加载失败时的占位：保持同一节奏，不出现破图。 */
+.comic-scene-fallback {
+  position: absolute; inset: 0;
+  display: grid; place-content: center; gap: .5em;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(96, 68, 32, .35), transparent 52%),
+    repeating-linear-gradient(135deg, #0c1419 0 14px, #080d11 14px 28px);
+}
+.comic-scene-fallback span {
+  font: 600 clamp(.58rem, 1.25vmin, .86rem)/1.2 var(--font-body);
+  letter-spacing: .22em; color: rgba(238, 193, 120, .66);
+}
+.comic-scene-fallback b {
+  font: 700 clamp(1.25rem, 3.1vmin, 2.4rem)/1.1 var(--font-display);
+  letter-spacing: .12em; color: rgba(255, 240, 210, .84);
+}
+
+/* 图片正常时占位层只当纯黑底：竖屏 contain 留出的上下黑区不能露出斜纹与章节字样。 */
+.comic-scene.has-image .comic-scene-fallback { background: #030506; }
+.comic-scene.has-image .comic-scene-fallback span { display: none; }
+
+/* 上下压暗，让标题、章节和按钮始终有足够对比度。 */
+.comic-scene-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(2, 5, 7, .72) 0%, rgba(2, 5, 7, .12) 22%, transparent 44%),
+    linear-gradient(0deg, rgba(2, 5, 7, .92) 0%, rgba(2, 5, 7, .45) 20%, transparent 46%),
+    linear-gradient(90deg, rgba(2, 5, 7, .58) 0%, transparent 42%);
+}
+
+/* 四幕不再添加各自的灯光或天气叠加，画面只保留同一条拉远镜头。 */
+
+/* ---------- 顶部标识与幕数 ---------- */
+.comic-topline {
+  position: absolute; z-index: 6; top: clamp(12px, 3.2%, 26px); left: clamp(14px, 3.8%, 42px); right: clamp(14px, 3.8%, 42px);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+  pointer-events: none;
+  animation: comic-ui-in .6s var(--ease-out) .15s both;
+}
+.comic-brand {
+  display: flex; align-items: baseline; gap: .75em;
+  font: 600 clamp(.58rem, 1.25vmin, .86rem)/1 var(--font-body);
+  letter-spacing: .24em; color: rgba(237, 223, 193, .78);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .8);
+}
+.comic-brand em {
+  font-style: normal;
+  color: #d7aa5f;
+  letter-spacing: .3em;
+  padding-left: .8em;
+  border-left: 1px solid rgba(215, 170, 95, .4);
+}
+.comic-counter {
+  font: 700 clamp(.72rem, 1.8vmin, 1.12rem)/1 var(--font-display);
+  letter-spacing: .14em; color: #f0d6a4;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, .85);
+  /* 矮屏会隐藏左边的品牌名，只剩幕号；靠 auto 外边距把它钉在右边 */
+  margin-left: auto;
+}
+.comic-counter i { font-style: normal; color: rgba(240, 214, 164, .38); margin: 0 .12em; }
+
+/* 右上角跳过：任意一幕都能离开序幕；40px 高度保证在手机上是独立触控目标。 */
+.comic-skip {
+  pointer-events: auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 0 16px;
+  border: 1px solid rgba(223, 187, 114, .55);
+  border-radius: var(--radius-sm);
+  background: rgba(6, 9, 11, .62);
+  color: #ffe6ab;
+  font: 600 .82rem/1 var(--font-display);
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.comic-skip:hover, .comic-skip:focus-visible { background: rgba(72, 56, 24, .8); border-color: #ffe6ab; }
+[data-platform="mobile"] .comic-skip { padding: 0 12px; font-size: .78rem; }
+
+/* ---------- 剧情文字：固定左下角，和画面主体错开 ---------- */
+.comic-caption {
+  position: absolute; z-index: 6; left: clamp(18px, 4.2%, 54px); bottom: clamp(18px, 8.5%, 62px);
+  width: min(46%, 40rem);
+  padding: .95rem 1.15rem 1rem 1.3rem;
+  text-align: left;
+  background: linear-gradient(90deg, rgba(3, 7, 9, .9) 0%, rgba(3, 7, 9, .72) 64%, rgba(3, 7, 9, .16) 100%);
+  border-left: 2px solid #c9a45d;
+  pointer-events: none;
+}
+/* 字幕与画面同帧出现：刻意不做淡入。
+   淡入会留下一段「画面已到、字幕还透明」的窗口，切幕时看着就是不同步；
+   现在两者同一次渲染落到画面上，任何一帧都应该同时看到。 */
+.comic-chapter {
+  display: inline-block;
+  font: 600 clamp(.56rem, 1.22vmin, .82rem)/1 var(--font-body);
+  letter-spacing: .26em; color: #d9ad66;
+  margin-bottom: .55em;
+}
+.comic-caption p {
+  margin: 0;
+  max-width: 34em;
+  font: 400 clamp(.72rem, 1.55vmin, 1rem)/1.72 var(--font-body);
+  letter-spacing: .08em; color: rgba(241, 232, 212, .86);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .8);
+}
+
+/* 幕数进度：顶右，和上方的 01 / 04 读数配合。 */
+.comic-progress {
+  position: absolute; z-index: 6; right: clamp(14px, 3.8%, 42px); top: clamp(38px, 8.6%, 62px);
+  display: flex; gap: 5px; pointer-events: none;
+}
+.comic-progress i {
+  display: block; width: clamp(16px, 3.2vmin, 30px); height: 2px;
+  background: rgba(242, 221, 183, .2);
+  transition: background .4s ease-out, box-shadow .4s ease-out;
+}
+.comic-progress i.is-done { background: rgba(222, 176, 98, .58); }
+.comic-progress i.is-current { background: #f0c172; box-shadow: 0 0 10px rgba(240, 193, 114, .7); }
+
+/* 翻幕过渡：一层纯黑压在画面与字幕之上，压满的那一刻换图，再亮回来。
+   放在 z-index 7（字幕 6 之上、收尾按钮 8 之下），并且不吃指针事件。
+   时长与 comicTimeline.ts 的 SCENE_FADE_MS 一致（240ms）。 */
+.comic-fade {
+  position: absolute; inset: 0; z-index: 7;
+  background: #030506; opacity: 0; pointer-events: none;
+  transition: opacity 240ms ease-in-out;
+}
+.comic-prologue.is-fading .comic-fade { opacity: 1; }
+
+/* 全画面细节层：只保留一层暗角，避免额外合成层。 */
+.comic-vignette {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(1, 4, 6, .44) 100%);
+}
+
+/* ---------- 右下角「进入哨站」：只在最后一幕停稳 3.5 秒后出现；前六幕自动翻页 ---------- */
+.comic-next {
+  position: absolute; z-index: 8;
+  right: clamp(12px, 3.2%, 36px); bottom: clamp(12px, 5.2%, 38px);
+  display: flex; align-items: center; gap: .8em;
+  min-height: clamp(2.55rem, 6.2vmin, 3.7rem);
+  padding: 0 clamp(.9rem, 2.2vmin, 1.6rem);
+  font: 600 clamp(.68rem, 1.45vmin, .96rem)/1 var(--font-display);
+  letter-spacing: .18em; color: #2b1a05;
+  background: linear-gradient(180deg, #ffe8b0 0%, #f0b850 52%, #bd8129 100%);
+  border: 1px solid #ffe9b6;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: 0 0 30px rgba(240, 180, 80, .4), inset 0 1px 0 #fff8e2;
+  cursor: pointer;
+  animation: comic-next-in .34s var(--ease-out) both;
+}
+.comic-next b {
+  font: 700 clamp(1rem, 2.4vmin, 1.55rem)/1 var(--font-display);
+  letter-spacing: .08em;
+}
+.comic-next:hover { background: linear-gradient(180deg, #fff6d6 0%, #f6c46a 52%, #c98c2f 100%); }
+.comic-next:active { transform: translateY(1px); }
+.comic-next:focus-visible { outline: 2px solid #fff6d6; outline-offset: 3px; }
+
+/* ---------- 竖屏：保留 16:9 画幅，文案缩到能放下的两行 ---------- */
+@media (orientation: portrait) {
+  .comic-caption { width: 66%; bottom: 12%; }
+  .comic-caption p {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .comic-brand em { display: none; }
+  .comic-progress { top: 13%; }
+  .comic-next { bottom: 4%; }
+  .comic-next span { display: none; }
+}
+
+/* 超短屏（横屏手机）：字幕与按钮都会挤，收起次要信息，保住画面和推进按钮。 */
+@media (max-height: 430px) {
+  .comic-caption { bottom: 10%; }
+  .comic-caption p { display: none; }
+  .comic-chapter { margin-bottom: .45em; }
+  .comic-brand { display: none; }
+  .comic-progress { top: 12%; }
+}
+
+/* ---------- 手机：剧情文字全部保留，字号收小、容器半透明，尽量不压画面 ---------- */
+[data-platform="mobile"] .comic-caption {
+  left: calc(3.2% + env(safe-area-inset-left, 0px));
+  bottom: calc(6% + env(safe-area-inset-bottom, 0px));
+  width: min(62%, 34rem);
+  padding: .5rem .7rem .55rem .75rem;
+  /* 半透明底：够读清字就行，其余透出画面 */
+  background: linear-gradient(90deg, rgba(3, 7, 9, .62) 0%, rgba(3, 7, 9, .42) 70%, rgba(3, 7, 9, .08) 100%);
+  border-left-width: 1px;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+[data-platform="mobile"] .comic-chapter {
+  font-size: .6rem; letter-spacing: .18em; margin-bottom: .3em;
+}
+[data-platform="mobile"] .comic-caption p {
+  /* 上面矮屏那条 display: none 只该管桌面短窗口：手机一律保留正文 */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  margin: 0; font-size: clamp(.7rem, 1.8vmin, .84rem); line-height: 1.5; letter-spacing: .02em;
+}
+
+/* 竖屏：整层铺满，16:9 插图按 contain 居中，字幕与按钮落进上下的黑区，
+   一点画面都不盖。 */
+@media (orientation: portrait) {
+  [data-platform="mobile"] .comic-stage { width: 100%; height: 100%; aspect-ratio: auto; }
+  /* 竖屏把 16:9 的图裁成满屏会切掉太多：这里保持完整画幅，上下黑区留给剧情文字。 */
+  [data-platform="mobile"] .comic-scene img { object-fit: contain; }
+  [data-platform="mobile"] .comic-caption {
+    left: 4%; right: 4%; width: auto; bottom: 13%;
+  }
+  [data-platform="mobile"] .comic-caption p { -webkit-line-clamp: 4; }
+  [data-platform="mobile"] .comic-progress { top: 6%; }
+  [data-platform="mobile"] .comic-next { bottom: 3.5%; }
+}
+
+
+@keyframes comic-prologue-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes comic-prologue-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes comic-ui-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes comic-next-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 全片唯一的镜头运动已移除：整屏大图在部分 WebView 上会被合成层截断，
+   稳定出图优先于镜头拉远。 */
+
+@media (prefers-reduced-motion: reduce) {
+  .comic-prologue,
+  .comic-prologue * {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .comic-scene img { transform: none !important; }
+}

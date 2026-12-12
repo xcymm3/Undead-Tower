@@ -18,21 +18,29 @@ export function synthesizeDeath(sampleRate: number, variant: number) {
   return samples;
 }
 
+/**
+ * BGM 兜底合成：夜战围城的低频压迫感，而不是原来明亮的大三和弦循环。
+ * 小调根音 + 小三度 + 三全音泛音 + 每 1.2 秒一次心跳；首尾淡入淡出保证循环无声接缝。
+ */
 export function synthesizeMusic(sampleRate: number) {
   const beat = 0.6, duration = beat * 16;
   const samples = new Float32Array(Math.round(sampleRate * duration));
-  const chords = [[146.83, 174.61, 220], [116.54, 146.83, 174.61], [130.81, 164.81, 196], [110, 146.83, 164.81]];
-  const melody = [293.66, 0, 349.23, 329.63, 293.66, 0, 261.63, 220];
+  const roots = [55, 51.91, 49, 43.65]; // A1 / G#1 / G1 / F1，小调下行
   for (let i = 0; i < samples.length; i++) {
     const t = i / sampleRate;
-    const chordTime = t % (beat * 4), chordIndex = Math.floor(t / (beat * 4));
-    const chordEnvelope = Math.min(1, chordTime / 0.10, (beat * 4 - chordTime) / 0.14);
-    const chord = chords[chordIndex];
-    let value = chord.reduce((sum, note) => sum + Math.sin(t * note * Math.PI * 2) * 0.10, 0) * chordEnvelope;
-    value += Math.sin(t * chord[0] * Math.PI) * 0.10 * chordEnvelope;
-    const noteTime = t % (beat * 2), note = melody[Math.floor(t / (beat * 2))];
-    if (note) value += Math.sin(noteTime * note * Math.PI * 2) * Math.min(1, noteTime / 0.015) * Math.exp(-noteTime * 4) * 0.16;
-    samples[i] = value * Math.min(1, t / 0.025, (duration - t) / 0.025);
+    const bar = t % (beat * 4), root = roots[Math.floor(t / (beat * 4))];
+    const swell = Math.min(1, bar / 0.55, (beat * 4 - bar) / 0.65);
+    // 低频嗡鸣：根音、低八度、小三度、三全音，构成不解决的紧张和声。
+    let value = Math.sin(t * root * Math.PI * 2) * 0.052
+      + Math.sin(t * root * 0.5 * Math.PI * 2) * 0.038
+      + Math.sin(t * root * 1.1892 * Math.PI * 2) * 0.022 * swell
+      + Math.sin(t * root * 1.4142 * Math.PI * 2) * 0.014 * swell;
+    // 远处传来的高音警兆，缓慢漂移，避免出现明快旋律。
+    value += Math.sin(t * root * 8 * Math.PI * 2 + Math.sin(t * 0.7) * 1.4) * 0.012 * swell;
+    // 心跳：每两拍一次的低频冲击，慢衰减。
+    const pulse = t % (beat * 2);
+    value += Math.sin(pulse * 46 * Math.PI * 2) * Math.exp(-pulse * 11) * 0.055;
+    samples[i] = value * Math.min(1, t / 0.04, (duration - t) / 0.04);
   }
   return samples;
 }

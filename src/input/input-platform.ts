@@ -88,5 +88,9 @@ function detect(): InputPlatform {
     typeof scope.matchMedia === 'function'
       ? scope.matchMedia('(pointer: coarse)').matches
       : true;
-  return coarse ? 'mobile' : 'pc';
+  // 触屏笔记本同时满足「有触摸 + coarse」，但它们用鼠标玩、屏幕也宽。
+  // 再加一条「短边不超过 820px」，把这类设备留给 PC 布局。
+  const rect = (globalThis as unknown as { innerWidth?: number; innerHeight?: number });
+  const shortSide = Math.min(rect.innerWidth ?? 1920, rect.innerHeight ?? 1080);
+  return coarse && shortSide <= 820 ? 'mobile' : 'pc';
 }

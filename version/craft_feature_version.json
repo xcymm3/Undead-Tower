@@ -23,8 +23,9 @@
     {
       "id": "multiplayer",
       "displayName": "多人联机",
-      "currentVersion": "1.1.0",
-      "oldestCompatibleVersion": "1.1.0"
+      "currentVersion": "1.2.0",
+      "oldestCompatibleVersion": "1.1.0",
+      "suggestUnregistered": true
     },
     {
       "id": "cloudsave",

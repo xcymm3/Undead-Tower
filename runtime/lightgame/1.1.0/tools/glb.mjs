@@ -293,9 +293,9 @@ async function loadPlain(path, signal) {
  * @param THREE    Three 命名空间（取 `LoadingManager`），与其它 tools 的显式注入风格一致。
  * @param renderer 已创建的 `THREE.WebGLRenderer`，用于压缩贴图格式探测。
  * @param url      已归一化的模型 URL（通常直接传 `configs/*.json` 的资源字段值）。
- * @returns GLTFLoader 的解析结果（`.scene` / `.animations` 等由调用方使用与 dispose）。
+ * @returns GLTFLoader 的解析结果，保留原始模型、动作及解析器。
  */
-export async function loadGlbModel(THREE, renderer, url, options = {}) {
+async function loadGlbFile(THREE, renderer, url, options) {
   if (!THREE || typeof THREE.LoadingManager !== 'function') {
     throw new TypeError('loadGlbModel: THREE（含 LoadingManager 的命名空间）为必填参数');
   }
@@ -348,4 +348,80 @@ export async function loadGlbModel(THREE, renderer, url, options = {}) {
     }
   }
   throw lastError;
+}
+
+const materialHosts = new WeakMap();
+const modelBindings = new WeakMap();
+const rendererGeneration = new WeakMap();
+
+// 只有正式发布目录里的库模型可执行文件携带的 shader。同 CDN 下的用户上传和 AIGC 使用原材质。
+function isPublishedModel(path) {
+  try {
+    const url = new URL(path, globalThis.location?.href);
+    if (url.origin !== 'https://file.craft.qq.com' || url.username || url.password) return false;
+    const name = decodeURIComponent(url.pathname);
+    return (name.startsWith('/Glb/Game/') || name.startsWith('/Game/资产/相关资产/'))
+      && /\.glb$/i.test(name)
+      && !name.split('/').some(part => part === '..' || part === '.')
+      && !/[\\%]/.test(name);
+  } catch { return false; }
+}
+
+/** 普通模型直接返回原加载器结果；官方扩展模型才加载材质模块。 */
+export async function loadGlbModel(THREE, renderer, url, options = {}) {
+  const generation = rendererGeneration.get(renderer);
+  const gltf = await loadGlbFile(THREE, renderer, url, options);
+  if (!isPublishedModel(url) || !gltf.parser?.json.materials?.some(m => m.extensions?.WXUP_materials_shader)) return gltf;
+  const api = await import('./custom-materials/index.mjs');
+  const checkActive = () => {
+    options.signal?.throwIfAborted();
+    if (rendererGeneration.get(renderer) !== generation) throw new DOMException('Renderer disposed', 'AbortError');
+  };
+  checkActive();
+  const binding = await api.bindModelMaterials(gltf, renderer);
+  try { checkActive(); } catch (error) { binding.dispose(); throw error; }
+
+  let host = materialHosts.get(renderer);
+  if (!host) {
+    host = { api, models: new Set(), captures: 0 };
+    materialHosts.set(renderer, host);
+  }
+  host.models.add(gltf);
+  if (binding.needsSceneCapture) host.captures++;
+  modelBindings.set(gltf, { binding, host, renderer });
+  return gltf;
+}
+
+/** 卸载或更换档位时先恢复原材质；模型自身几何、动画和纹理仍由调用方释放。 */
+export function disposeGlbMaterials(gltf) {
+  const entry = modelBindings.get(gltf);
+  if (!entry) return;
+  const { host, binding, renderer } = entry;
+  modelBindings.delete(gltf);
+  host.models.delete(gltf);
+  if (binding.needsSceneCapture) host.captures--;
+  binding.dispose();
+  if (!host.models.size) {
+    host.api.disposeMaterialRenderer(renderer);
+    materialHosts.delete(renderer);
+  } else if (binding.needsSceneCapture && !host.captures) {
+    host.api.disposeMaterialFrame(renderer);
+  }
+}
+
+/** 游戏主循环、截图和编辑态预览共用这个入口。 */
+export function renderGlbScene(renderer, scene, camera) {
+  const host = materialHosts.get(renderer);
+  if (host) {
+    for (const gltf of host.models) modelBindings.get(gltf).binding.prepareShadows();
+  }
+  if (host?.captures) host.api.renderMaterialScene(renderer, scene, camera);
+  else renderer.render(scene, camera);
+}
+
+export function disposeGlbRenderer(renderer) {
+  rendererGeneration.set(renderer, (rendererGeneration.get(renderer) ?? 0) + 1);
+  const host = materialHosts.get(renderer);
+  if (!host) return;
+  for (const gltf of host.models) disposeGlbMaterials(gltf);
 }

@@ -1,0 +1,31 @@
+{
+  "enabled": {
+    "title": "启用手机辅瞄",
+    "tab": "辅瞄",
+    "group": "吸附"
+  },
+  "radiusPx": {
+    "title": "手机吸附半径（屏幕像素）",
+    "tab": "辅瞄",
+    "group": "吸附",
+    "min": 5,
+    "max": 400,
+    "step": 1
+  },
+  "desktopRadiusPx": {
+    "title": "电脑吸附半径（屏幕像素）",
+    "tab": "辅瞄",
+    "group": "吸附",
+    "min": 5,
+    "max": 400,
+    "step": 1
+  },
+  "maxDistance": {
+    "title": "生效距离（米，0 表示不限）",
+    "tab": "辅瞄",
+    "group": "吸附",
+    "min": 0,
+    "max": 200,
+    "step": 1
+  }
+}

@@ -1,0 +1,1267 @@
+/* ===== 手机端完整布局（在 mobile.css 之后加载，统一收口） ===== */
+
+/* ---------- 顶部：暂停按钮贴右上角，状态条单独定位 ---------- */
+/* 暂停按钮必须落在宿主预留带下方。
+   竖屏宿主遮挡是从顶边起 120 高的全宽带，横屏是左上 96×96 与右上 240×96；
+   原来写 top: max(6px, safe-top)，正好压在宿主胶囊下面，看得见却点不到。
+   改从 --host-band 起算：竖屏落在 120 下方，横屏落在 96 下方，两向都避开。 */
+[data-platform="mobile"] .touch-tools {
+  position: absolute; top: calc(var(--host-band) + 2px); right: max(10px, var(--safe-right));
+  display: flex; gap: 8px; pointer-events: auto; z-index: 3;
+}
+[data-platform="mobile"] .touch-tool {
+  width: 46px; height: 46px; padding: 0; display: grid; place-items: center;
+  font-size: 20px; line-height: 1; color: #ffe0a6;
+  background: linear-gradient(180deg, #16302e, #08110f);
+  border: 1px solid #e8b26080;
+  clip-path: polygon(12% 0, 100% 0, 100% 88%, 88% 100%, 0 100%, 0 12%);
+}
+[data-platform="mobile"] .touch-tool:active { transform: scale(.95); }
+[data-platform="mobile"] .touch-status {
+  position: absolute; top: calc(var(--host-band) + 2px); left: var(--edge-left);
+  max-width: calc(100% - 150px); pointer-events: none;
+  display: grid; gap: 2px;
+}
+[data-platform="mobile"] .touch-status b { font-size: 16px; color: #ffe6ab; letter-spacing: 1px; }
+[data-platform="mobile"] .touch-status span { font-size: 13px; color: #cfd8cd; }
+[data-platform="mobile"] .touch-status em { font-size: 12px; font-style: normal; color: #ff9c86; }
+
+/* 总击杀卡：手机固定在左侧中部，躲开左下角的波次状态条（部分机型会叠在一起） */
+[data-platform="mobile"] .kill-card {
+  position: absolute; left: var(--edge-left); top: 50%; bottom: auto;
+  transform: translateY(-50%);
+  margin: 0; padding: 7px 12px 9px; min-width: 104px;
+  background: linear-gradient(180deg, rgba(14, 20, 24, .86), rgba(6, 9, 12, .9));
+}
+[data-platform="mobile"] .kill-label { font-size: 9px; letter-spacing: .26em; }
+[data-platform="mobile"] .kill-value { font-size: 28px; }
+
+/* 战况面板信息已并入状态条；波次横幅固定在屏幕正中 */
+[data-platform="mobile"] .combat-panel { display: none; }
+[data-platform="mobile"] .left-stack { display: none; }
+/* 手机端横幅不再居中：居中的整条会压到左下总击杀与左上战况。
+   改到画面上三分之一，横向居中，和两块 HUD 都拉开距离。 */
+[data-platform="mobile"] .wave-countdown {
+  padding: max(calc(var(--host-band) + 58px), 92px) 18px 0;
+  place-content: start center;
+}
+[data-platform="mobile"] .wave-countdown-title { font-size: 13px; letter-spacing: .12em; }
+[data-platform="mobile"] .wave-boss-alert { max-width: 82vw; margin-inline: auto; white-space: normal; }
+[data-platform="mobile"] .wave-countdown strong { font-size: 34px; }
+[data-platform="mobile"] .wave-intel { max-width: min(520px, 86vw); padding: 8px 16px; }
+[data-platform="mobile"] .wave-intel .enemy-intel { font-size: 13px; }
+
+/* ---------- 右下：开火圆钮 + 技能球（换弹上移到右侧） ---------- */
+[data-platform="mobile"] .touch-skill { display: none; }
+[data-platform="mobile"] .hud { --fire-size: 84px; --fire-gap: 10px; }
+[data-platform="mobile"] .touch-actions {
+  grid-template-columns: var(--fire-size); grid-template-areas: "fire";
+  justify-content: end; align-items: end; gap: 10px;
+}
+/* 换弹：挂在弹药面板正上方，间距 8px。
+   位置从弹药面板的底边与高度推导，面板字号改了也不会再压上去。 */
+[data-platform="mobile"] .touch-side {
+  --ammo-bottom: 116px;
+  --ammo-height: 90px;
+  position: absolute; right: var(--edge-right);
+  bottom: calc(var(--edge-bottom) + var(--ammo-bottom) + var(--ammo-height) + 8px);
+  pointer-events: auto;
+}
+[data-platform="mobile"] .touch-reload {
+  width: 64px; height: 64px; border-radius: 50%; padding: 0; clip-path: none;
+  display: grid; place-items: center; align-content: center; gap: 0;
+  font-size: 14px; letter-spacing: 1px; border: 1px solid #9aa79ab3; color: #e2e7dc;
+  background: linear-gradient(180deg, #1c2825, #0a1211);
+}
+[data-platform="mobile"] .touch-reload strong { font-size: 15px; letter-spacing: 1px; }
+[data-platform="mobile"] .touch-reload small { display: none; }
+
+/* ---------- 右侧：技能球 + 弹药（竖屏） ---------- */
+[data-platform="mobile"] .hud > .skill-hud { display: grid; }
+[data-platform="mobile"] .hud > .ammo-panel { display: block; }
+[data-platform="mobile"] .skill-hud {
+  left: auto; right: calc(var(--edge-right) + var(--fire-size) + var(--fire-gap));
+  bottom: calc(var(--edge-bottom) + 10px);
+  transform: none;
+  gap: 0; pointer-events: auto;
+}
+/* 技能名与状态不进贴身位：环形充能条 + ready/cooldown 配色已经表达状态 */
+[data-platform="mobile"] .skill-name,
+[data-platform="mobile"] .skill-state { display: none; }
+[data-platform="mobile"] .skill-orb { width: 72px; height: 72px; }
+[data-platform="mobile"] .skill-orb-core { width: 56px; height: 56px; }
+[data-platform="mobile"] .skill-orb-core .skill-art { width: 30px; height: 30px; }
+[data-platform="mobile"] .skill-name { font-size: 12px; }
+[data-platform="mobile"] .skill-state { font-size: 11px; }
+/* 弹药面板的底边与高度集中成两个变量：换弹按钮要按它的顶边定位，
+   两边各写一个魔数就会像之前那样叠在一起（竖屏实测重叠 21 像素，
+   换弹圆钮压住了武器名那一行）。 */
+[data-platform="mobile"] .ammo-panel {
+  --ammo-bottom: 116px;
+  --ammo-height: 90px;
+  right: var(--edge-right); bottom: calc(var(--edge-bottom) + var(--ammo-bottom));
+  width: auto; min-width: 0; text-align: right;
+}
+[data-platform="mobile"] .ammo-panel .weapon-label { justify-content: flex-end; gap: 6px; }
+[data-platform="mobile"] .ammo-panel .rifle-icon { display: none; }
+[data-platform="mobile"] .ammo-panel .weapon-label span { font-size: 12px; }
+[data-platform="mobile"] .ammo-panel .ammo-count { margin-top: 0; gap: 5px; }
+[data-platform="mobile"] .ammo-panel .ammo-count strong { font-size: 42px; }
+[data-platform="mobile"] .ammo-panel .ammo-count > span { font-size: 16px; margin-top: 5px; }
+[data-platform="mobile"] .ammo-panel .ammo-bars { display: none; }
+[data-platform="mobile"] .ammo-panel .reload-hint { font-size: 11px; margin-top: 4px; }
+
+/* ---------- 暂停：不铺黑底，只留暂停框 ---------- */
+[data-platform="mobile"] .pause-screen {
+  top: var(--panel-y); bottom: 0; height: auto;
+  padding: 0 var(--edge-right) var(--edge-bottom) var(--edge-left);
+  background: none; overflow: hidden; align-content: center; justify-items: center;
+}
+[data-platform="mobile"] .pause-frame {
+  width: min(100%, 400px); margin: auto; padding: 14px 16px 12px; gap: 8px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(0, 0, 0, .8);
+}
+[data-platform="mobile"] .pause-frame h2 { font-size: 22px; letter-spacing: .22em; padding-bottom: 8px; margin: 0; }
+[data-platform="mobile"] .pause-menu { gap: 8px; }
+[data-platform="mobile"] .pause-action { padding: 11px 14px; font-size: 16px; }
+[data-platform="mobile"] .pause-frame .frame-corner { width: 12px; height: 12px; }
+
+/* ---------- 设置：铺开显示、去掉黑框与可见滚动条 ---------- */
+[data-platform="mobile"] .settings-modal {
+  /* 全屏铺满：以前从宿主带下沿开始，看着像「没铺满」；安全区改由卡片内边距处理。 */
+  top: 0; left: 0; right: 0; bottom: 0; height: auto;
+  padding: 0;
+  background: rgba(5, 7, 10, .5);
+  align-content: stretch; justify-items: stretch; overflow: hidden;
+}
+[data-platform="mobile"] .settings-card {
+  width: min(100%, 460px); max-height: 100%; margin: auto;
+  padding: 14px 16px 12px; gap: 8px;
+  border: 1px solid var(--rpg-line);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .55);
+  overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  scrollbar-width: none;
+}
+[data-platform="mobile"] .settings-card::-webkit-scrollbar { width: 0; height: 0; }
+[data-platform="mobile"] .settings-head h2 { font-size: 20px; }
+[data-platform="mobile"] .settings-card .pause-settings { padding: 0 8px; }
+[data-platform="mobile"] .pause-settings .toggle-row { padding: 8px 0; font-size: 15px; }
+[data-platform="mobile"] .pause-settings .volume-control { padding: 8px 0; font-size: 15px; }
+
+/* ---------- 升级：铺满可用高度、一行三张、字号放大 ---------- */
+[data-platform="mobile"] .hover-detail { display: none !important; }
+[data-platform="mobile"] .upgrade-screen {
+  top: var(--panel-y); bottom: 0; height: auto;
+  padding: 0 var(--edge-right) var(--edge-bottom) var(--edge-left);
+  overflow: hidden; align-content: stretch;
+}
+[data-platform="mobile"] .upgrade-panel {
+  width: 100%; height: 100%; display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; padding: 4px 0; margin: 0;
+  max-width: none;
+}
+/* 三块内容各自钉死在自己的行上：标题隐藏后行数不变，卡片区拿可伸缩的那一行、
+   按钮永远在最后一行——否则 display:none 会让后两个子项上移，按钮被挤到屏幕外。 */
+[data-platform="mobile"] .upgrade-title { grid-row: 1; }
+[data-platform="mobile"] .upgrade-scroll { grid-row: 2; }
+[data-platform="mobile"] .upgrade-panel > .start-button { grid-row: 3; }
+/* 顶部装饰三角贴在屏幕边缘时会被裁成半截，手机端直接不画。 */
+[data-platform="mobile"] .upgrade-frame .frame-crest { display: none; }
+[data-platform="mobile"] .upgrade-panel h2 { font-size: 26px; margin: 0; text-align: center; }
+/* 手机竖屏/横屏的卡片正文都放不下时，先让掉顶部标题这一行：这块空间换给正文。
+   只有「升级已满」这种提示还保留标题，否则玩家不知道该点哪儿。 */
+[data-platform="mobile"] .upgrade-title:not([data-empty="true"]) { display: none; }
+/* 兜底：内容真的比可用高度还高时可以滑动，而不是被裁掉半行字。 */
+[data-platform="mobile"] .upgrade-scroll {
+  display: grid; min-height: 0; min-width: 0; padding: 0; margin: 0;
+  /* 三张卡要在一屏里放完：横向绝不产生滚动，纵向留给卡片区自己滚，
+   * 不让整块面板滚——否则末卡会滑到底部按钮下面。 */
+  overflow: hidden;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] .upgrade-scroll::-webkit-scrollbar { width: 0; height: 0; }
+[data-platform="mobile"] .upgrade-frame {
+  height: 100%; min-height: 0; margin: 0; padding: 10px 10px 12px;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px;
+  overflow: hidden;
+}
+[data-platform="mobile"] .upgrade-reroll {
+  position: static; display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; width: auto; min-height: 36px; height: 36px; padding: 0 16px;
+  margin: 0 0 0 auto; border-radius: 999px; border: 1px solid var(--rpg-gold);
+  font-size: 14px; line-height: 1; white-space: nowrap; clip-path: none;
+  background: linear-gradient(180deg, #2c2416, #100e09);
+  color: var(--rpg-gold-bright);
+  box-shadow: 0 0 0 3px rgba(6, 8, 11, .95), 0 0 16px rgba(216, 178, 113, .3);
+}
+[data-platform="mobile"] .upgrade-reroll::before { margin: 0; font-size: 11px; }
+[data-platform="mobile"] .upgrade-reroll small { font-size: 12px; letter-spacing: 0; }
+[data-platform="mobile"] .upgrade-screen .build-inventory { display: none; }
+[data-platform="mobile"] .upgrade-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  min-height: 0; margin: 0; align-content: stretch;
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] .upgrade-cards::-webkit-scrollbar { width: 0; height: 0; }
+/* 竖屏只有 390 多像素宽，三列会把正文挤成一列窄缝、还会互相压字：改成单列纵向排列。 */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .upgrade-cards {
+    grid-template-columns: minmax(0, 1fr); gap: 8px;
+    align-content: start; grid-auto-rows: max-content; padding-bottom: 4px;
+  }
+  /* 行高按内容算，卡片不再被拉成等高：正文写完就收，不会溢出到下一张卡上。 */
+  [data-platform="mobile"] .upgrade-card { min-height: 0; height: auto; }
+  /* 竖屏没有固定高度可用，底部对齐会让说明文字被推到卡片外面，改成紧跟正文。 */
+  [data-platform="mobile"] .upgrade-card strong { margin-top: 6px; }
+  [data-platform="mobile"] .upgrade-panel > .start-button { margin-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+[data-platform="mobile"] .upgrade-card {
+  display: flex; flex-direction: column; justify-content: flex-start;
+  min-width: 0; min-height: 0; padding: 10px 9px; gap: 6px;
+}
+[data-platform="mobile"] .upgrade-card .card-index { display: flex; flex-wrap: wrap; gap: 2px 6px; font-size: 12px; line-height: 1.25; }
+[data-platform="mobile"] .upgrade-card .card-title { gap: 8px; margin: 0; }
+[data-platform="mobile"] .upgrade-card .card-title .upgrade-badge { width: 52px !important; height: 52px !important; }
+[data-platform="mobile"] .upgrade-card h3 { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+[data-platform="mobile"] .upgrade-card strong {
+  font-size: 13px; line-height: 1.5; margin-top: auto; padding-top: 6px; border-top: 0;
+  /* 不能写 word-break: keep-all —— 它的语义是「中文不在字间断行」，
+     而这里长串汉字本来就放不下一行（竖屏三列卡片内容宽只有 80 多像素），
+     于是整串直接画到边框外。overflow-wrap: break-word 只在真的放不下时才断，
+     数字串（30 → 60%）仍优先在空格处断开。 */
+  text-wrap: balance; overflow-wrap: break-word; word-break: normal;
+}
+[data-platform="mobile"] .upgrade-panel > .start-button { min-height: 46px; font-size: 17px; }
+
+/* ---------- 横屏：状态条挪到左下，技能与弹药按高度分层 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .touch-status {
+    top: auto; bottom: calc(var(--edge-bottom) + 4px); left: var(--edge-left);
+    max-width: 46%;
+  }
+  [data-platform="mobile"] .touch-status b { font-size: 15px; }
+  [data-platform="mobile"] .touch-status span { font-size: 12px; }
+  [data-platform="mobile"] .touch-aim-hint { display: none; }
+
+  /* 横屏右侧是完整竖列（换弹→弹药→开火），375 高的短屏再塞一个暂停就会压住换弹；
+     左上留给击杀卡，放暂停会压到它。按避让规则，横屏只保留左上/右上两个角，
+     顶部中间可以放低频按钮——暂停挪到顶部正中，两角都避开。 */
+  [data-platform="mobile"] .touch-tools {
+    top: max(4px, var(--safe-top)); right: auto; left: 50%;
+    transform: translateX(-50%);
+  }
+
+  [data-platform="mobile"] .skill-orb { width: 60px; height: 60px; }
+  [data-platform="mobile"] .skill-orb-core { width: 46px; height: 46px; }
+  [data-platform="mobile"] .skill-orb-core .skill-art { width: 24px; height: 24px; }
+
+  /* 弹药面板上抬，给开火键与技能球让出位置 */
+  [data-platform="mobile"] .ammo-panel { --ammo-bottom: 104px; --ammo-height: 62px; right: calc(var(--edge-right) + 10px); }
+  [data-platform="mobile"] .touch-side { --ammo-bottom: 104px; --ammo-height: 62px; }
+  [data-platform="mobile"] .ammo-panel .ammo-count strong { font-size: 32px; }
+  [data-platform="mobile"] .ammo-panel .ammo-count > span { font-size: 14px; margin-top: 3px; }
+  [data-platform="mobile"] .ammo-panel .weapon-label span { font-size: 11px; }
+  [data-platform="mobile"] .ammo-panel .reload-hint { display: none; }
+
+  [data-platform="mobile"] .hud { --fire-size: 76px; }
+  [data-platform="mobile"] .touch-actions .touch-fire { width: 76px; height: 76px; font-size: 17px; }
+
+  /* 横屏升级：三列并排后每列只有 250px 左右，390 的高度还要分给顶部按钮和底部入口。
+   * 「激光穿透」这类 70 多字的专属说明能占到 3–4 行，字号和图标都必须让位，
+   * 否则末行会顶到卡片下边缘、把底部的数值行挤出卡外。 */
+  [data-platform="mobile"] .upgrade-screen { padding-left: calc(var(--edge-left) + 26px); }
+  [data-platform="mobile"] .upgrade-panel h2 { font-size: 22px; }
+  [data-platform="mobile"] .upgrade-panel h2 { font-size: 20px; }
+  [data-platform="mobile"] .upgrade-card { padding: 8px 7px; gap: 3px; }
+  [data-platform="mobile"] .upgrade-card .card-index { font-size: 11px; line-height: 1.2; gap: 0 5px; }
+  [data-platform="mobile"] .upgrade-card .card-title { gap: 6px; }
+  [data-platform="mobile"] .upgrade-card .card-title .upgrade-badge { width: 40px !important; height: 40px !important; }
+  [data-platform="mobile"] .upgrade-card h3 { font-size: 16px; line-height: 1.2; }
+  [data-platform="mobile"] .upgrade-card strong { font-size: 12px; line-height: 1.42; padding-top: 3px; }
+  [data-platform="mobile"] .upgrade-card .card-metrics { gap: 1px; }
+  [data-platform="mobile"] .upgrade-frame { padding: 10px 10px 12px; }
+  [data-platform="mobile"] .upgrade-panel > .start-button { min-height: 40px; font-size: 16px; }
+}
+
+/* ---------- 主菜单：竖屏纵向铺开、横屏紧凑，均不越界 ---------- */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .armory { padding-inline: 14px; height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+  [data-platform="mobile"] .armory-content { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; }
+  [data-platform="mobile"] .armory-rack { min-width: 0; }
+  [data-platform="mobile"] .armory-list { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
+  [data-platform="mobile"] .armory-list button { min-width: 0; padding-inline: 2px; font-size: 14px; }
+  [data-platform="mobile"] .armory-list img { display: none; }
+  [data-platform="mobile"] .armory-showcase {
+    min-width: 0; padding: 6px 8px;
+    background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 10, .7), rgba(5, 7, 10, .4) 74%, rgba(5, 7, 10, 0));
+  }
+  [data-platform="mobile"] .armory-heading h2 { font-size: 24px; line-height: 1.15; }
+  [data-platform="mobile"] .armory-art { height: clamp(84px, 14cqh, 120px); }
+  [data-platform="mobile"] .armory-skill { padding-top: 6px; margin-top: 4px; gap: 8px; }
+  [data-platform="mobile"] .armory-skill h3 { font-size: 16px; }
+  /* 技能介绍正文也要显示出来：两行截断，超出省略 */
+  [data-platform="mobile"] .armory-skill p {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; font-size: 12px; line-height: 1.5; margin: 2px 0 0;
+  }
+  [data-platform="mobile"] .armory-skill small { font-size: 12px; }
+  [data-platform="mobile"] .armory-specs { font-size: 13px; }
+  [data-platform="mobile"] .armory-specs b { font-size: 17px; }
+  /* 竖屏页脚只排一行：返回 / 重放剧情 / 进入游戏。
+     之前按 wrap 换到第三行，整页超出视口后主按钮会掉到屏幕外，玩家看不到也点不到。 */
+  [data-platform="mobile"] .armory-footer {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap;
+  }
+  [data-platform="mobile"] .armory-footer .armory-links { display: contents; }
+  [data-platform="mobile"] .armory-controls { display: none; }
+  [data-platform="mobile"] .armory-footer .armory-start { width: 100%; min-width: 0; justify-content: center; gap: 12px; }
+  [data-platform="mobile"] .aim-assist-card { padding: 8px 10px 10px; }
+  [data-platform="mobile"] .aim-assist-option { min-height: 44px; }
+  /* 竖屏：模式行在瞄准卡内部，跟着卡片内边距对齐 */
+  [data-platform="mobile"] .aim-assist-card .run-mode { gap: 6px; padding-top: 7px; margin-top: 2px; }
+  [data-platform="mobile"] .run-mode button { padding: 6px 8px; }
+  [data-platform="mobile"] .run-mode button strong { font-size: 13px; }
+  [data-platform="mobile"] .run-mode button span { font-size: 10px; }
+}
+
+@container (orientation: landscape) and (max-height: 460px) {
+  [data-platform="mobile"] .armory {
+    padding: 2px var(--edge-right) var(--edge-bottom) var(--edge-left);
+    gap: 4px; grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  [data-platform="mobile"] .armory-header { min-height: 32px; padding-right: 0; }
+  [data-platform="mobile"] .armory-header h1 { font-size: 22px; }
+  [data-platform="mobile"] .armory-content {
+    margin-top: 0; overflow-y: auto; gap: 8px 12px;
+    grid-template-columns: minmax(130px, 28%) minmax(0, 1fr) minmax(132px, 21%); align-items: start;
+  }
+  [data-platform="mobile"] .aim-assist-card { grid-column: 3; grid-row: 1 / span 2; align-self: center; padding: 6px 8px 8px; }
+  [data-platform="mobile"] .aim-assist-option { min-height: 40px; padding: 3px 6px; }
+  /* 选枪：立绘单独一行居中，别缩成右上角的小图标 */
+  [data-platform="mobile"] .armory-showcase { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  [data-platform="mobile"] .armory-art { height: 104px; width: 100%; }
+  [data-platform="mobile"] .armory-art img { width: auto; max-width: 100%; height: 100%; margin-inline: auto; object-fit: contain; }
+  [data-platform="mobile"] .armory-skill { width: 100%; }
+  [data-platform="mobile"] .armory-heading { flex-wrap: wrap; }
+  [data-platform="mobile"] .armory-heading h2 { font-size: 20px; }
+  [data-platform="mobile"] .armory-specs { font-size: 12px; gap: 8px; }
+  [data-platform="mobile"] .armory-skill { padding-top: 4px; margin-top: 2px; gap: 6px; }
+  [data-platform="mobile"] .armory-skill p {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; font-size: 11px; line-height: 1.45; margin: 2px 0 0;
+  }
+  [data-platform="mobile"] .armory-skill h3 { font-size: 15px; }
+  [data-platform="mobile"] .armory-showcase {
+    padding: 6px 8px;
+    background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 10, .72), rgba(5, 7, 10, .42) 72%, rgba(5, 7, 10, 0));
+  }
+  [data-platform="mobile"] .armory-skill small,
+  [data-platform="mobile"] .armory-specs { text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
+  [data-platform="mobile"] .armory-controls { display: none; }
+  [data-platform="mobile"] .armory-footer { padding-top: 6px; padding-bottom: 10px; gap: 6px 10px; justify-content: flex-end; }
+  [data-platform="mobile"] .armory-footer .armory-start { min-width: 150px; min-height: 38px; font-size: 15px; }
+  [data-platform="mobile"] .armory-list { --armory-row: 44px; }
+  [data-platform="mobile"] .armory-list button { height: var(--armory-row); min-height: var(--armory-row); font-size: 13px; padding: 2px; }
+}
+
+/* 全屏面板不再保留宿主整条占位带：只避开刘海，把顶部空间让给内容 */
+[data-platform="mobile"] .upgrade-screen,
+[data-platform="mobile"] .pause-screen,
+[data-platform="mobile"] .settings-modal {
+  top: max(6px, env(safe-area-inset-top));
+}
+
+/* 升级卡片放大一档：只在竖屏成立。
+ * 竖屏是单列、卡片几乎占满整宽，字大一点才读得舒服；
+ * 横屏是三列并排、每列只有 250px 宽，「激光穿透」这类 70 多字的说明会被这组字号
+ * 顶出卡片下边缘。横屏的紧凑值写在上面 landscape 段里，这里必须限定竖屏，
+ * 否则放在文件末尾会把那些值全部覆盖掉。 */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .upgrade-panel h2 { font-size: 28px; }
+  [data-platform="mobile"] .upgrade-card { padding: 12px 10px; gap: 8px; }
+  [data-platform="mobile"] .upgrade-card .card-index { font-size: 13px; }
+  [data-platform="mobile"] .upgrade-card .card-title .upgrade-badge { width: 60px !important; height: 60px !important; }
+  [data-platform="mobile"] .upgrade-card h3 { font-size: 22px; }
+  [data-platform="mobile"] .upgrade-card strong { font-size: 15px; line-height: 1.55; padding-top: 10px; }
+  [data-platform="mobile"] .upgrade-card .card-title { gap: 10px; }
+  [data-platform="mobile"] .upgrade-frame { padding: 12px 12px 14px; }
+  [data-platform="mobile"] .upgrade-panel > .start-button { min-height: 50px; font-size: 18px; }
+}
+
+/* 设置层只留极轻的压暗，透出后面的游戏画面 */
+[data-platform="mobile"] .settings-modal { background: rgba(3, 5, 8, .26); }
+
+
+/* ---------- 手机端二级界面：全屏铺开，只保留内部隐形容器 ---------- */
+[data-platform="mobile"] .settings-dialog {
+  position: fixed; inset: 0; margin: 0;
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  padding: 0; border: 0; border-radius: 0;
+  background: linear-gradient(180deg, rgba(9, 12, 16, .93), rgba(3, 5, 8, .97));
+  overflow: hidden;
+}
+[data-platform="mobile"] .settings-dialog::backdrop { background: rgba(2, 4, 6, .5); }
+[data-platform="mobile"] .settings-dialog .dialog-heading { padding: 0 0 6px; align-items: center; }
+[data-platform="mobile"] .settings-dialog .dialog-heading h2 { font-size: 22px; }
+[data-platform="mobile"] .settings-dialog .settings-intro { margin: 0; font-size: 12px; line-height: 1.5; }
+
+/* 图鉴：九宫格铺满，不再需要滚动 */
+[data-platform="mobile"] .bestiary-dialog[open] {
+  display: flex; flex-direction: column; gap: 6px;
+  height: 100%; max-height: 100%; overflow: hidden;
+  padding: max(calc(var(--host-band) * .42), 10px) var(--edge-right) calc(var(--edge-bottom) + 4px) var(--edge-left);
+}
+/* 手机端返回挪到左上角，底部那颗大按钮收起来 */
+[data-platform="mobile"] .bestiary-dialog .dialog-done { display: none; }
+[data-platform="mobile"] .dex-back {
+  display: inline-flex; align-items: center; gap: 2px;
+  min-height: 34px; height: 34px; padding: 0 12px 0 8px;
+  font-size: 13px; letter-spacing: .08em; color: #ffe0a6;
+  border: 1px solid rgba(216, 178, 113, .45); background: linear-gradient(180deg, #16302e, #08110f);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-platform="mobile"] .dex-back svg { width: 13px; height: 13px; transform: rotate(180deg); }
+[data-platform="mobile"] .dex-tabs { margin: 0; gap: 6px; }
+[data-platform="mobile"] .dex-tabs button { flex: 1; padding: 7px 6px; font-size: 13px; text-align: center; }
+[data-platform="mobile"] .bestiary-dialog .settings-intro { font-size: 11px; }
+[data-platform="mobile"] .upgrade-dex {
+  flex: 1 1 0; max-height: none; min-height: 0; height: auto; overflow-y: auto;
+  padding-right: 4px; gap: 8px; overscroll-behavior: contain;
+}
+/* 升级页复用怪物页的两栏：左侧列表可滑、右侧详情 */
+[data-platform="mobile"] .upgrade-dex-layout { flex: 1 1 0; min-height: 0; }
+[data-platform="mobile"] .upgrade-dex-list { max-height: none; height: 100%; min-height: 0; padding-right: 4px; gap: 5px; }
+[data-platform="mobile"] .upgrade-dex-slot { padding: 7px 8px; }
+[data-platform="mobile"] .upgrade-dex-slot span { font-size: 13px; }
+[data-platform="mobile"] .upgrade-dex-slot small { font-size: 10px; }
+[data-platform="mobile"] .upgrade-dex-detail { padding: 8px 10px; border-left: 2px solid var(--rpg-gold); overflow-y: auto; gap: 5px; }
+[data-platform="mobile"] .upgrade-dex-detail .bestiary-detail-head h3 { font-size: 20px; }
+[data-platform="mobile"] .upgrade-dex-note { font-size: 12px; line-height: 1.5; }
+[data-platform="mobile"] .upgrade-dex-values li { grid-template-columns: 44px minmax(0, 1fr); font-size: 11px; }
+[data-platform="mobile"] .upgrade-dex-item { padding: 8px 10px 9px; }
+[data-platform="mobile"] .upgrade-dex-item header strong { font-size: 16px; }
+[data-platform="mobile"] .upgrade-dex-item p { font-size: 12px; margin: 3px 0 6px; }
+[data-platform="mobile"] .upgrade-dex-values li { grid-template-columns: 48px minmax(0, 1fr); font-size: 11px; }
+[data-platform="mobile"] .upgrade-dex-values li.is-single { grid-template-columns: minmax(0, 1fr); }
+[data-platform="mobile"] .bestiary-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px; min-height: 0; flex: 1 1 0; overflow: hidden;
+}
+[data-platform="mobile"] .bestiary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 6px; min-height: 0; height: 100%; overflow: hidden; align-content: stretch;
+}
+[data-platform="mobile"] .bestiary-slot {
+  min-width: 0; min-height: 0; padding: 4px 3px 3px; gap: 2px; overflow: hidden;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center;
+}
+[data-platform="mobile"] .bestiary-portrait { width: 100%; height: 100%; }
+[data-platform="mobile"] .bestiary-slot svg { width: auto; height: 100%; max-width: 100%; }
+[data-platform="mobile"] .bestiary-slot-name { font-size: 12px; line-height: 1.2; color: #e2d8c0; }
+[data-platform="mobile"] .bestiary-slot.is-locked .bestiary-slot-name { color: #b9ae97; }
+
+[data-platform="mobile"] .bestiary-detail {
+  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "art head" "art stats" "note note";
+  gap: 2px 10px; padding: 8px 10px 7px; overflow: hidden;
+  border-left: 0; border-top: 2px solid var(--rpg-gold);
+}
+[data-platform="mobile"] .bestiary-detail-head { grid-area: head; flex-wrap: wrap; gap: 6px; }
+[data-platform="mobile"] .bestiary-detail-head h3 { font-size: 18px; }
+[data-platform="mobile"] .bestiary-detail-head span { font-size: 11px; }
+[data-platform="mobile"] .bestiary-detail-art { grid-area: art; width: 64px; padding: 0; align-self: center; }
+[data-platform="mobile"] .bestiary-detail-portrait,
+[data-platform="mobile"] .bestiary-detail-art .bestiary-portrait { width: 64px; height: 64px; }
+[data-platform="mobile"] .bestiary-detail-stats { grid-area: stats; display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0; }
+[data-platform="mobile"] .bestiary-detail-stats dt { font-size: 10px; }
+[data-platform="mobile"] .bestiary-detail-stats dd { font-size: 15px; }
+[data-platform="mobile"] .bestiary-detail-note {
+  grid-area: note; margin: 0; font-size: 11px; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+[data-platform="mobile"] .bestiary-detail { padding: 6px 10px 6px; gap: 1px 10px; }
+[data-platform="mobile"] .bestiary-detail-stats dd { font-size: 14px; }
+[data-platform="mobile"] .bestiary-empty { font-size: 13px; }
+[data-platform="mobile"] .bestiary-dialog .dialog-done { min-height: 44px; }
+
+/* 排行榜：全屏，武器列横向滑动但隐藏滑块，榜单本身可滚不显示条 */
+[data-platform="mobile"] .leaderboard-dialog[open] {
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 6px;
+  padding: calc(var(--host-band) + 4px) var(--edge-right) calc(var(--edge-bottom) + 6px) var(--edge-left);
+}
+[data-platform="mobile"] .leaderboard-browser {
+  grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  gap: 8px; min-height: 0; overflow: hidden; align-items: stretch;
+}
+[data-platform="mobile"] .leaderboard-weapons {
+  grid-auto-flow: row; grid-auto-columns: auto;
+  grid-template-columns: minmax(0, 1fr); align-content: start;
+  overflow-x: hidden; overflow-y: auto; padding-bottom: 2px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] .leaderboard-weapons::-webkit-scrollbar { width: 0; height: 0; }
+[data-platform="mobile"] .leaderboard-weapons button {
+  flex-direction: column; align-items: flex-start; gap: 2px;
+  font-size: 12px; padding: 6px 5px; min-width: 0;
+}
+[data-platform="mobile"] .leaderboard-weapons button span { max-width: 100%; }
+[data-platform="mobile"] .leaderboard-weapons button img { display: block; width: 100%; height: 18px; }
+[data-platform="mobile"] .leaderboard-board { min-height: 0; }
+[data-platform="mobile"] .leaderboard-scroll {
+  max-height: none; min-height: 0; height: 100%;
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] .leaderboard-scroll::-webkit-scrollbar { width: 0; height: 0; }
+[data-platform="mobile"] .leaderboard-table th,
+[data-platform="mobile"] .leaderboard-table td { font-size: 12px; padding: 6px 5px; }
+[data-platform="mobile"] .cloud-board-status { padding: 10px 2px; }
+[data-platform="mobile"] .cloud-board-status p { font-size: 14px; }
+
+/* 设置：卡片铺满可用高度；没有底部「完成」后内容从顶部排起，关闭只用右上角 × */
+[data-platform="mobile"] .settings-card {
+  width: 100%; max-width: 100%; min-width: 0;
+  height: 100%; max-height: 100%;
+  margin: 0; gap: 10px; border: 0;
+  /* 顶部不再留宿主整条占位带（120px），只避开刘海；否则标题会掉到屏幕中间，上半屏是空黑。 */
+  padding: max(10px, env(safe-area-inset-top, 0px)) var(--edge-right) calc(env(safe-area-inset-bottom, 0px) + 14px) var(--edge-left);
+  align-content: start; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+/* 卡片内容一律允许收缩，避免某个控件把整张卡片撑宽、左右被裁。 */
+[data-platform="mobile"] .settings-card > * { min-width: 0; max-width: 100%; }
+/* 标题条固定在顶部：滚动内容时关闭按钮始终可点。 */
+[data-platform="mobile"] .settings-card .settings-head {
+  position: sticky; top: 0; z-index: 2;
+  padding-bottom: 6px; background: linear-gradient(180deg, rgba(12, 16, 21, .98), rgba(12, 16, 21, .86));
+}
+[data-platform="mobile"] .settings-card::-webkit-scrollbar { width: 0; height: 0; }
+
+/* 横屏：图鉴改成五列两行，详情挪到右侧 */
+@container (orientation: landscape) {
+  /* 横屏同样 3 列 + 底部信息条：十只僵尸靠网格自己滚动看全，不改成 5×2 留出空格。 */
+  [data-platform="mobile"] .bestiary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
+  [data-platform="mobile"] .bestiary-detail { grid-template-columns: auto minmax(0, 1fr); }
+  [data-platform="mobile"] .bestiary-detail-note { -webkit-line-clamp: 2; }
+}
+
+/* ---------- 生命条：竖屏放左下空地，横屏抬到操作区上方居中 ---------- */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .health-panel {
+    left: var(--edge-left); bottom: calc(var(--edge-bottom) + 8px);
+    transform: none; width: min(46vw, 190px);
+  }
+  [data-platform="mobile"] .health-head span { font-size: 10px; letter-spacing: .22em; }
+  [data-platform="mobile"] .health-head b { font-size: 18px; }
+  [data-platform="mobile"] .health-head b i { font-size: 11px; }
+  [data-platform="mobile"] .health-pips > i { height: 10px; }
+}
+
+@container (orientation: landscape) {
+  /* 和开火同一行：底部黑色操作区正中，不再浮到画面上方 */
+  [data-platform="mobile"] .health-panel {
+    left: 50%; bottom: calc(var(--edge-bottom) + 10px);
+    transform: translateX(-50%); width: min(30vw, 200px);
+  }
+  [data-platform="mobile"] .health-head b { font-size: 17px; }
+  [data-platform="mobile"] .health-pips > i { height: 9px; }
+}
+
+/* 排行榜右栏：排名 / 玩家 / 波数 三列就够，第四列在窄屏隐藏 */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .leaderboard-table th:nth-child(4),
+  [data-platform="mobile"] .leaderboard-table td:nth-child(4) { display: none; }
+  [data-platform="mobile"] .leaderboard-table th,
+  [data-platform="mobile"] .leaderboard-table td { font-size: 12px; padding: 6px 4px; }
+  [data-platform="mobile"] .leaderboard-table td:nth-child(2) { max-width: 7ch; }
+}
+
+/* ---------- 失败结算：一屏放下，重新开始始终可见，不用滑动 ---------- */
+[data-platform="mobile"] .result-screen {
+  /* 全屏铺满：不再从宿主顶栏下沿开始，背景一直到屏幕顶部 */
+  top: 0;
+  height: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, rgba(5, 7, 10, .995), rgba(2, 3, 5, 1));
+  /* 内容仍从宿主顶栏下方开始，左上角「返回」不被压住 */
+  padding: calc(var(--host-band) + 8px) var(--edge-right) calc(var(--edge-bottom) + 10px) var(--edge-left);
+  /* 结束页本身不滚动：按钮固定在视口里，只有排行榜自己的容器可以滑。 */
+  overflow: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
+  align-content: stretch; align-items: stretch;
+}
+[data-platform="mobile"] .result-screen::-webkit-scrollbar { width: 0; height: 0; }
+[data-platform="mobile"] .result-panel {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* 和电脑端同一结构：左列成绩与按钮，右列全服排行榜。整块撑满结束页高度。 */
+  gap: 14px; width: 100%; max-height: none; height: 100%; min-height: 0; margin: 0; padding: 0;
+  overflow: hidden; align-content: stretch; align-items: stretch;
+}
+[data-platform="mobile"] .result-summary { display: grid; gap: 3px; align-content: center; min-height: 0; overflow: hidden; }
+[data-platform="mobile"] .result-summary h2 { font-size: 26px; margin: 0; }
+[data-platform="mobile"] .result-summary > p { font-size: 12px; line-height: 1.45; margin: 0; }
+[data-platform="mobile"] .result-summary .build-inventory { display: none; }
+[data-platform="mobile"] .result-time-label { margin-top: 6px; font-size: 11px; }
+[data-platform="mobile"] .result-time { font-size: 46px; line-height: 1.1; }
+[data-platform="mobile"] .result-summary .personal-record { margin: 4px 0 0; font-size: 12px; }
+[data-platform="mobile"] .result-stats { gap: 10px; margin-top: 4px; }
+[data-platform="mobile"] .result-stats span { font-size: 12px; }
+[data-platform="mobile"] .result-stats b { font-size: 18px; }
+[data-platform="mobile"] .result-summary .record-notice { margin: 4px 0 0; font-size: 11px; line-height: 1.4; }
+[data-platform="mobile"] .result-summary .start-button { margin-top: 8px; width: 100%; min-height: 48px; font-size: 16px; }
+[data-platform="mobile"] .result-summary .text-button { display: none; }
+[data-platform="mobile"] .result-back {
+  display: inline-flex; align-items: center; justify-content: center;
+  position: absolute; top: 4px; left: var(--edge-left);
+  min-height: 34px; height: 34px; padding: 0 12px;
+  font-size: 13px; letter-spacing: .08em; color: #ffe0a6;
+  border: 1px solid rgba(216, 178, 113, .45); background: linear-gradient(180deg, #16302e, #08110f);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  z-index: 2;
+}
+/* 结算里的排行榜和电脑端一致，放在右列；榜单单独装进可滚容器，父容器随整页固定。 */
+[data-platform="mobile"] .result-leaderboard {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+}
+[data-platform="mobile"] .result-leaderboard .board-heading { flex: 0 0 auto; }
+[data-platform="mobile"] .result-leaderboard .board-footnote { flex: 0 0 auto; font-size: 10px; line-height: 1.4; }
+[data-platform="mobile"] .result-board-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] .result-board-scroll::-webkit-scrollbar { width: 0; height: 0; }
+/* 只让外层 result-board-scroll 滚，CloudLeaderboard 自己的滚动层不要再套一层。 */
+[data-platform="mobile"] .result-board-scroll .leaderboard-scroll {
+  height: auto; max-height: none; overflow: visible;
+}
+[data-platform="mobile"] .result-leaderboard .board-heading h3 { font-size: 16px; }
+[data-platform="mobile"] .result-leaderboard .board-heading span { font-size: 10px; }
+[data-platform="mobile"] .result-summary .result-talents-button { min-height: 40px; margin-top: 6px; font-size: 14px; }
+
+/* 横屏结算：可用高度更少，字号再收一档，保证「重新开始」不用滑动就点得到 */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .result-panel { align-content: stretch; gap: 10px; }
+  [data-platform="mobile"] .result-summary { gap: 1px; }
+  [data-platform="mobile"] .result-summary h2 { font-size: 20px; margin: 0; }
+  [data-platform="mobile"] .result-summary > p { font-size: 10px; line-height: 1.35; }
+  [data-platform="mobile"] .result-time-label { margin-top: 2px; font-size: 10px; }
+  [data-platform="mobile"] .result-time { font-size: 28px; }
+  [data-platform="mobile"] .result-stats { gap: 8px; margin-top: 2px; }
+  [data-platform="mobile"] .result-stats span { font-size: 10px; }
+  [data-platform="mobile"] .result-stats b { font-size: 14px; }
+  [data-platform="mobile"] .result-talents { margin: 0; font-size: 11px; }
+  [data-platform="mobile"] .result-summary .start-button { min-height: 36px; margin-top: 4px; font-size: 14px; }
+  [data-platform="mobile"] .result-summary .result-talents-button { min-height: 32px; margin-top: 3px; font-size: 13px; }
+  [data-platform="mobile"] .result-summary .text-button { min-height: 30px; }
+  [data-platform="mobile"] .result-leaderboard .board-heading h3 { font-size: 14px; }
+  [data-platform="mobile"] .result-leaderboard .board-footnote { font-size: 9px; }
+}
+
+/* ---------- 底部控件避开手机手势条：按钮与生命条一起上抬 ---------- */
+[data-platform="mobile"] .touch-actions { bottom: calc(var(--edge-bottom) + 10px); }
+[data-platform="mobile"] .touch-actions .touch-fire,
+[data-platform="mobile"] .touch-side .touch-reload { box-shadow: 0 10px 26px rgba(0, 0, 0, .55); }
+
+@container (orientation: portrait) {
+  [data-platform="mobile"] .health-panel { bottom: calc(var(--edge-bottom) + 18px); }
+}
+@container (orientation: landscape) {
+  [data-platform="mobile"] .health-panel { bottom: calc(var(--edge-bottom) + 20px); }
+}
+
+/* ---------- 字幕期的开火键：只有它一个控件，往里收一点，别贴着屏幕边缘 ---------- */
+[data-platform="mobile"] .hud.is-caption .touch-actions {
+  right: calc(var(--edge-right) + 8px);
+  bottom: calc(var(--edge-bottom) + 18px);
+}
+
+/* ---------- 手机横屏选枪：立绘整行居中放大（覆盖上面的短屏规则） ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-showcase { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  [data-platform="mobile"] .armory-heading { flex-wrap: wrap; gap: 4px 8px; }
+  [data-platform="mobile"] .armory-art {
+    height: clamp(96px, 20cqh, 156px); width: 100%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  [data-platform="mobile"] .armory-art img { width: 100%; height: 100%; object-fit: contain; margin-inline: auto; }
+  [data-platform="mobile"] .armory-skill { width: 100%; }
+  [data-platform="mobile"] .armory-specs { gap: 14px; }
+}
+
+/* ---------- 手机横屏选枪：显式单列，标题→立绘→数值→技能 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-content {
+    grid-template-columns: minmax(150px, 24%) minmax(0, 1fr) minmax(150px, 22%);
+    align-items: start; gap: 10px 14px; overflow: hidden;
+  }
+  [data-platform="mobile"] .aim-assist-card { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  /* 横屏：模式行在瞄准卡内部，按钮压到卡宽之内（两列等分） */
+  [data-platform="mobile"] .aim-assist-card .run-mode { gap: 4px; padding-top: 6px; }
+  [data-platform="mobile"] .run-mode button { padding: 4px 5px; }
+  [data-platform="mobile"] .run-mode button strong { font-size: 12px; }
+  [data-platform="mobile"] .run-mode button span { font-size: 9px; }
+  [data-platform="mobile"] .armory {
+    padding-top: max(calc(var(--host-band) * .22), 8px);
+    padding-bottom: max(var(--edge-bottom), 8px);
+    gap: 6px;
+  }
+  [data-platform="mobile"] .armory-showcase {
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto;
+    align-content: start; align-items: stretch; gap: 4px; min-width: 0; min-height: 0;
+  }
+  /* mobile.css 把立绘指定到第 2 列（1/2/3/3），这里必须清掉，否则大图会飘到右上角 */
+  [data-platform="mobile"] .armory-art { grid-area: auto; grid-column: auto; grid-row: auto; }
+  [data-platform="mobile"] .armory-art {
+    width: 100%; height: clamp(96px, 19cqh, 150px);
+    display: grid; place-items: center; min-width: 0;
+  }
+  [data-platform="mobile"] .armory-art img {
+    width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+    object-fit: contain; object-position: center; margin: 0 auto;
+  }
+  [data-platform="mobile"] .armory-heading h2 { font-size: 26px; }
+  [data-platform="mobile"] .armory-skill { padding-top: 4px; margin-top: 2px; }
+  [data-platform="mobile"] .armory-footer {
+    border-top: 0; background: none;
+    padding: 4px 0 2px;
+  }
+  [data-platform="mobile"] .armory-controls { display: none; }
+}
+
+/* ---------- 手机排行榜：左栏加宽 + 空状态铺满右栏 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .leaderboard-browser { grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
+  [data-platform="mobile"] .leaderboard-weapons::before {
+    content: '武器'; display: block; margin-bottom: 2px;
+    font-size: 10px; letter-spacing: .3em; color: #9c9481;
+  }
+}
+[data-platform="mobile"] .leaderboard-board { display: grid; grid-template-rows: minmax(0, 1fr); }
+[data-platform="mobile"] .cloud-board-status {
+  display: grid; align-content: center; justify-items: center; gap: 10px;
+  height: 100%; padding: 18px 16px; text-align: center;
+  border: 1px dashed rgba(216, 178, 113, .28); background: rgba(10, 13, 17, .6);
+}
+[data-platform="mobile"] .cloud-board-status p { font-size: 14px; line-height: 1.6; max-width: 34em; }
+[data-platform="mobile"] .cloud-board-status small { font-size: 12px; line-height: 1.6; color: #a89f8c; }
+[data-platform="mobile"] .cloud-board-status .text-button {
+  min-height: 38px; padding: 0 18px; margin-top: 2px;
+  border: 1px solid rgba(216, 178, 113, .5); color: #ffe0a6;
+  background: linear-gradient(180deg, #16302e, #08110f);
+}
+
+@container (orientation: landscape) {
+  [data-platform="mobile"] .wave-countdown strong { font-size: 30px; line-height: 1; }
+  [data-platform="mobile"] .wave-countdown-title { font-size: 12px; }
+  [data-platform="mobile"] .wave-intel { max-width: min(560px, 62vw); }
+}
+
+/* ---------- 手机选枪：左列「缩略图 + 名称」，右侧「立绘 + 数值 + 技能」 ---------- */
+[data-platform="mobile"] .armory-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+[data-platform="mobile"] .armory-list button {
+  flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; padding: 4px 3px; font-size: 12px; min-height: 0;
+  border-inline-start-width: 2px;
+}
+[data-platform="mobile"] .armory-list img {
+  display: block; width: 100%; height: 20px; object-fit: contain;
+  filter: brightness(1.2) drop-shadow(0 2px 4px rgba(0, 0, 0, .8));
+}
+
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-list { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  [data-platform="mobile"] .armory-list button {
+    flex-direction: row; justify-content: flex-start; gap: 6px;
+    padding: 3px 6px; font-size: 13px;
+  }
+  [data-platform="mobile"] .armory-list img { width: 44px; height: 22px; flex: none; }
+}
+
+/* ---------- 手机图鉴：左侧僵尸图片列表（可滑动）+ 右侧详细数值 ---------- */
+[data-platform="mobile"] .bestiary-layout {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px; min-height: 0; flex: 1 1 0;
+}
+[data-platform="mobile"] .bestiary-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none; grid-auto-rows: 92px;
+  overflow-y: auto; overflow-x: hidden; align-content: start;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: #d8b271 rgba(216, 178, 113, .14);
+}
+/* 这里刻意不写 touch-action：天赋列表（未声明）在真机能滚，而声明了 pan-y 的
+ * 成就 / 图鉴列表在手机内置 WebView 里反而滚不动。 */
+[data-platform="mobile"] .bestiary-grid::-webkit-scrollbar { width: 6px; }
+[data-platform="mobile"] .bestiary-grid::-webkit-scrollbar-track { background: rgba(216, 178, 113, .1); }
+[data-platform="mobile"] .bestiary-grid::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e3c184, #8a5f22); border-radius: 3px; }
+[data-platform="mobile"] .bestiary-slot { padding: 3px 3px 2px; gap: 1px; }
+[data-platform="mobile"] .bestiary-slot-name { font-size: 11px; }
+
+[data-platform="mobile"] .bestiary-detail {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "art" "stats" "note";
+  align-content: start; gap: 4px; padding: 8px 10px;
+  border-left: 2px solid var(--rpg-gold); border-top: 0;
+  overflow-y: auto; scrollbar-width: none;
+}
+[data-platform="mobile"] .bestiary-detail::-webkit-scrollbar { width: 0; }
+[data-platform="mobile"] .bestiary-detail-art { width: 100%; }
+[data-platform="mobile"] .bestiary-detail-portrait,
+[data-platform="mobile"] .bestiary-detail-art .bestiary-portrait { width: 84px; height: 84px; }
+[data-platform="mobile"] .bestiary-detail-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 10px; }
+[data-platform="mobile"] .bestiary-detail-note { -webkit-line-clamp: 3; font-size: 11px; }
+
+@container (orientation: portrait) {
+  /*
+   * 竖屏：九宫格铺满宽度，详情接在下面，整张图鉴只滚一层。
+   *
+   * 滚动容器必须是普通 div（.bestiary-layout），不能是 <dialog>：
+   * 移动端浏览器对 dialog 自身的 overflow-y: auto 经常只认滚动条拖动、
+   * 不认手指滑动，表现就是「必须按住那条细滚动条才能往下看」。
+   */
+  [data-platform="mobile"] .bestiary-dialog[open] { overflow: hidden; }
+  [data-platform="mobile"] .bestiary-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start; gap: 8px;
+    flex: 1 1 0; min-height: 0;
+    overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: #d8b271 rgba(216, 178, 113, .14);
+  }
+  [data-platform="mobile"] .bestiary-layout::-webkit-scrollbar { width: 6px; }
+  [data-platform="mobile"] .bestiary-layout::-webkit-scrollbar-track { background: rgba(216, 178, 113, .1); }
+  [data-platform="mobile"] .bestiary-layout::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #e3c184, #8a5f22); border-radius: 3px; }
+  [data-platform="mobile"] .bestiary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none; grid-auto-rows: 84px;
+    height: auto; overflow: visible;
+  }
+  [data-platform="mobile"] .bestiary-detail { overflow: visible; }
+  [data-platform="mobile"] .bestiary-slot-name { font-size: 10px; }
+}
+
+/* ---------- 手机横屏选枪：立绘再放大，作为主视觉承托 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-art {
+    height: clamp(120px, 30cqh, 220px); width: 100%;
+    display: grid; place-items: center; grid-area: auto;
+  }
+  [data-platform="mobile"] .armory-art img {
+    width: 100%; height: 100%; object-fit: contain; object-position: center;
+    filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .85));
+  }
+  [data-platform="mobile"] .armory-showcase {
+    grid-template-columns: minmax(0, 1fr);
+    background: radial-gradient(ellipse at 50% 42%, rgba(216, 178, 113, .08), transparent 72%);
+  }
+}
+
+/* ---------- 手机横屏选枪收尾：标题收小、文字提亮、右下补操作提示 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory { padding-top: max(calc(var(--host-band) * .16), 8px); }
+  [data-platform="mobile"] .armory-header { min-height: 30px; padding-left: 0; }
+  [data-platform="mobile"] .armory-header h1 { font-size: 24px; letter-spacing: .04em; }
+  [data-platform="mobile"] .armory-content { gap: 8px 18px; }
+  [data-platform="mobile"] .armory-rack h2 { font-size: 13px; margin-bottom: 4px; letter-spacing: .18em; }
+  [data-platform="mobile"] .armory-specs { color: #d9cfb8; }
+  [data-platform="mobile"] .armory-specs b { color: #ffe6ab; }
+  [data-platform="mobile"] .armory-skill p { color: #e6dcc6; }
+  [data-platform="mobile"] .armory-skill small { color: #cbb488; }
+  /* 底部右半边原本空着，把操作提示放回去，顺便平衡版式 */
+  [data-platform="mobile"] .armory-controls {
+    display: block; margin-left: auto; text-align: right;
+    font-size: 12px; letter-spacing: .08em; color: #b6a98d;
+  }
+  [data-platform="mobile"] .armory-footer { justify-content: flex-start; gap: 6px 10px; }
+  [data-platform="mobile"] .armory-footer .armory-controls { order: 2; flex: 1 1 auto; }
+  [data-platform="mobile"] .armory-footer .armory-start { order: 3; }
+}
+
+/* ---------- 手机横屏选枪：标题收小、去顶部装饰长线 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory { padding-top: max(calc(var(--host-band) * .1), 12px); }
+  [data-platform="mobile"] .armory-header { min-height: 26px; gap: 8px; }
+  [data-platform="mobile"] .armory-header h1 { font-size: 22px; line-height: 1.1; }
+  [data-platform="mobile"] .armory-header::before { display: none; }
+  [data-platform="mobile"] .armory-controls { color: #cfc4ab; }
+}
+
+/* ---------- 手机横屏选枪：内容可滚，技能块不被底栏裁掉 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-content {
+    overflow-y: auto; overflow-x: hidden; padding-bottom: 4px;
+    scrollbar-width: none; overscroll-behavior: contain;
+  }
+  [data-platform="mobile"] .armory-content::-webkit-scrollbar { width: 0; height: 0; }
+  [data-platform="mobile"] .armory-art { height: clamp(92px, 20cqh, 150px); }
+  [data-platform="mobile"] .armory-skill { padding-bottom: 2px; }
+}
+
+/* ---------- 手机排行榜：左列加宽、右栏撑满 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .leaderboard-browser {
+    grid-template-columns: 142px minmax(0, 1fr);
+    align-content: stretch; align-items: stretch; height: 100%; min-height: 0;
+  }
+}
+[data-platform="mobile"] .leaderboard-dialog[open] { align-content: stretch; }
+[data-platform="mobile"] .leaderboard-board { align-self: stretch; min-height: 0; }
+[data-platform="mobile"] .leaderboard-board .cloud-board-status,
+[data-platform="mobile"] .leaderboard-board .leaderboard-scroll { align-self: stretch; height: 100%; }
+[data-platform="mobile"] .leaderboard-weapons button span {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+[data-platform="mobile"] .leaderboard-weapons button { font-size: 11.5px; padding: 5px 6px; }
+
+/* ---------- 选枪：用 .armory-screen 提特异性，彻底压掉两列栅格 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-screen .armory-showcase {
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto; align-content: start; gap: 4px;
+  }
+  [data-platform="mobile"] .armory-screen .armory-heading { grid-column: 1; grid-row: 1; }
+  [data-platform="mobile"] .armory-screen .armory-art {
+    grid-column: 1; grid-row: 2; grid-area: auto;
+    width: 100%; height: clamp(96px, 22cqh, 160px); display: grid; place-items: center;
+  }
+  [data-platform="mobile"] .armory-screen .armory-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
+  [data-platform="mobile"] .armory-screen .armory-specs { grid-column: 1; grid-row: 3; }
+  [data-platform="mobile"] .armory-screen .armory-skill { grid-column: 1; grid-row: 4; }
+}
+
+/* ---------- 排行榜空状态：居中卡片 + 表头骨架，别做成巨大空框 ---------- */
+[data-platform="mobile"] .leaderboard-board .cloud-board-status {
+  align-self: start; justify-self: stretch;
+  width: 100%; height: auto; min-height: 0;
+  margin: 0; padding: 14px 16px; gap: 8px;
+}
+[data-platform="mobile"] .leaderboard-board .cloud-board-status::before {
+  content: '排名 · 玩家 · 通过波数 · 末波击杀';
+  display: block; width: 100%; padding-bottom: 7px; margin-bottom: 8px;
+  border-bottom: 1px solid rgba(216, 178, 113, .3);
+  font-size: 11px; letter-spacing: .16em; color: #9c9481; text-align: left;
+}
+
+/* 立绘与标题同列左对齐，形成「标题 → 立绘 → 数值 → 技能」的纵向序列 */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-screen .armory-art {
+    justify-items: start; align-items: center;
+    display: grid; place-items: center start;
+  }
+  [data-platform="mobile"] .armory-screen .armory-art img {
+    width: auto; max-width: 100%; height: 100%; object-fit: contain; object-position: left center;
+  }
+  [data-platform="mobile"] .armory-screen .armory-showcase { max-width: min(100%, 660px); }
+}
+
+/* ---------- 横屏刘海：选枪面板整体上移并避开左侧安全区 ---------- */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .armory-screen .armory {
+    padding-left: max(var(--edge-left), calc(env(safe-area-inset-left, 0px) + 12px), 52px);
+    padding-top: max(calc(var(--host-band) * .08), 6px);
+  }
+  [data-platform="mobile"] .armory-screen .armory-header { margin-left: max(0px, calc(96px - 52px)); margin-right: 96px; }
+  [data-platform="mobile"] .armory-content {
+    margin-top: 0;                 /* 原来这里留了 44px，把整块内容压下去了 */
+    gap: 8px 14px;
+  }
+  [data-platform="mobile"] .armory-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 排行榜：贴顶，不再留出整块 host-band ---------- */
+/* dialog 会进入 top layer，@container 对它不生效，这里改用视口级媒体查询 */
+@media (orientation: landscape) {
+  [data-platform="mobile"] .leaderboard-dialog[open] {
+    padding-top: max(8px, calc(var(--host-band) * .08));
+    padding-bottom: calc(var(--edge-bottom) + 10px);
+    align-content: start; justify-items: stretch;
+  }
+  [data-platform="mobile"] .leaderboard-dialog .dialog-heading { padding-bottom: 4px; }
+  [data-platform="mobile"] .leaderboard-dialog .settings-intro { margin-bottom: 4px; }
+  [data-platform="mobile"] .leaderboard-browser {
+    grid-template-columns: 142px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch; align-items: stretch; height: 100%; min-height: 0;
+  }
+  [data-platform="mobile"] .leaderboard-weapons { grid-auto-flow: row; grid-auto-columns: auto; }
+}
+
+/* 选枪界面底部不再留硬黑边：用渐变过渡到场景 */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .intro.armory-screen {
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(6, 10, 12, .35), rgba(4, 6, 8, 0) 70%),
+      linear-gradient(180deg, rgba(6, 10, 12, .2) 45%, rgba(4, 6, 8, .72) 82%, rgba(3, 4, 6, .92));
+  }
+}
+
+/* 选枪界面：铺满视口、去掉底部硬黑边（渐变更透，让 3D 场景透出） */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .intro.armory-screen {
+    inset: 0; height: 100%; max-height: 100%; overflow: hidden;
+    background: linear-gradient(180deg, rgba(6, 10, 12, .12) 0%, rgba(5, 8, 10, .28) 55%, rgba(4, 6, 8, .58) 88%, rgba(3, 4, 6, .72) 100%);
+  }
+  [data-platform="mobile"] .armory-screen .armory { height: 100%; min-height: 0; }
+}
+
+/* ===== 手机开始界面：标题靠左上，入口收到右下 =====
+ * 桌面是「标题顶部居中 + 入口右下竖排」。手机上把两样都摆到同一条竖中轴上时，
+ * 五个入口按桌面尺寸排下来有 284px 高，从底部往上顶，第一项正好压在大标题上。
+ * 改成两角分开：标题贴左上，入口贴右下并整体收一档，横屏 390 高也留得住空隙。 */
+[data-platform="mobile"] .title-screen {
+  background: linear-gradient(180deg, rgba(4, 8, 12, .5) 0%, rgba(4, 8, 12, .06) 34%, rgba(4, 8, 12, .06) 62%, rgba(3, 6, 9, .5) 100%);
+}
+[data-platform="mobile"] .title-brand {
+  top: max(calc(var(--host-band) * .42), 16px);
+  left: var(--edge-left); right: auto; max-width: none;
+  /* 抵消桌面端「left:50% + translateX」的居中方式，改成左上角起排。 */
+  width: min(60%, 20rem); transform: none; text-align: left;
+}
+[data-platform="mobile"] .title-brand h1 {
+  font-size: clamp(1.3rem, 4.4vw, 1.85rem); letter-spacing: .01em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .62), 0 0 26px rgba(255, 214, 140, .22);
+}
+/* 金线跟着标题左对齐，长度收在标题宽度以内。 */
+[data-platform="mobile"] .title-rule { height: 2px; margin: .42em 0 0; width: min(100%, 12rem); }
+[data-platform="mobile"] .title-rule::after { width: 22px; height: 10px; top: 1px; }
+
+[data-platform="mobile"] .title-actions {
+  left: auto; right: var(--edge-right); transform: none;
+  bottom: max(calc(var(--edge-bottom) + 12px), 16px);
+  width: min(46%, 15rem); min-width: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+}
+[data-platform="mobile"] .title-action {
+  width: 100%; min-height: 36px; padding: 0 8px; gap: .45rem;
+  font-size: 12.5px; letter-spacing: .05em;
+  /* 手机端去掉实时模糊：背面滤镜在小屏上掉帧，改用更实的半透明底。 */
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  background: rgba(10, 16, 22, .55);
+  border-radius: 4px;
+}
+[data-platform="mobile"] .title-action svg { width: 15px; height: 15px; }
+/* 主入口靠高度与配色拉开档位；宽度跟其余一致，边缘才对得齐。 */
+[data-platform="mobile"] .title-action.is-primary {
+  width: 100%; min-height: 46px; font-size: 15px; letter-spacing: .09em;
+}
+[data-platform="mobile"] .title-action.is-primary svg { width: 17px; height: 17px; }
+
+/* 竖屏横向更窄：标题给足宽度避免折行，入口仍留在右下角。 */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .title-brand { width: min(92%, 20rem); }
+  [data-platform="mobile"] .title-brand h1 { font-size: clamp(1.5rem, 6vw, 2rem); }
+  [data-platform="mobile"] .title-actions { width: min(58%, 15rem); }
+}
+
+/*
+ * 竖屏三列时单卡内容宽只有 80 多像素：图标（60px）与标题并排会把名字挤成一字一行，
+ * 「最终正义」会竖着排成四行。竖屏改成图标在上、标题独占整行，
+ * 字号收到 18px，四字名字（全部升级名都不超过四字）正好一行放得下。
+ */
+@container (orientation: portrait) {
+  [data-platform="mobile"] .upgrade-card .card-title {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center; gap: 6px;
+  }
+  /*
+   * 顶部「专属 · 传奇」和「3 / 3 级」加起来放不下一行，必须分行。
+   * 但 .card-index 原本是 flex——中文的 min-content 只有 1 个字宽，
+   * 两个标签会先被 flex-shrink 压窄、再各自在内部折行，结果「传奇」被拆成
+   * 「…传」/「奇」两块。改成 grid + nowrap：一个标签占一行，不再被压缩。
+   */
+  [data-platform="mobile"] .upgrade-card .card-index {
+    display: grid; justify-items: start; gap: 0; line-height: 1.4;
+  }
+  /*
+   * 字号必须写在 small 上：small 自己有 mobile.css 的 14px，
+   * 加上 rpg.css 的 .14em 字距，「专属 · 传奇」实测要 99px，
+   * 而卡片内容宽只有 84px——写在父元素上的字号对它不生效，这是之前没修好的原因。
+   */
+  [data-platform="mobile"] .upgrade-card .card-index small {
+    white-space: nowrap; font-size: 11px; letter-spacing: 0;
+  }
+  [data-platform="mobile"] .upgrade-card .card-title .upgrade-badge { width: 44px !important; height: 44px !important; }
+  [data-platform="mobile"] .upgrade-card h3 { font-size: 18px; text-align: center; }
+}
+
+/* 短屏横屏（高 ≤460）：瞄准卡和模式选择都挤在第三列，按钮再收一档才能整块放下。
+   这一条必须写在文件末尾：上面「手机横屏选枪」的通用规则在它之后，会覆盖同特异性的字号。 */
+@container (orientation: landscape) and (max-height: 460px) {
+  [data-platform="mobile"] .aim-assist-card .run-mode { gap: 3px; padding-top: 4px; }
+  [data-platform="mobile"] .run-mode button { padding: 3px 4px; border-radius: 4px; }
+  [data-platform="mobile"] .run-mode button strong { font-size: 11px; }
+  [data-platform="mobile"] .run-mode button span { font-size: 8px; }
+}
+
+/* 天赋：手机端整屏铺开，列表自己滚，行高与字号收一档。 */
+[data-platform="mobile"] .talents-dialog {
+  padding: max(calc(var(--host-band) * .42), 6px) var(--edge-right) calc(var(--edge-bottom) + 4px) var(--edge-left);
+}
+[data-platform="mobile"] .talents-dialog[open] {
+  display: flex; flex-direction: column; gap: 6px;
+  width: 100%; height: 100%; max-height: 100%; max-width: none; overflow: hidden;
+}
+[data-platform="mobile"] .talents-dialog .dialog-heading { flex: 0 0 auto; padding: 0 0 6px; align-items: center; gap: 10px; }
+/* 右上角重置：窄屏仍保持 40px 高的独立触控目标。 */
+[data-platform="mobile"] .talents-dialog .dialog-heading > div:first-child { min-width: 0; }
+[data-platform="mobile"] .talents-dialog .dialog-heading .settings-intro { display: block; margin: 2px 0 0; font-size: .66rem; line-height: 1.45; }
+[data-platform="mobile"] .talents-dialog .talent-heading-actions { gap: 6px; }
+[data-platform="mobile"] .talents-dialog .talent-reset { height: 40px; padding: 0 12px; font-size: .78rem; }
+[data-platform="mobile"] .talents-dialog .talent-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+[data-platform="mobile"] .talent-row { height: 56px; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; padding: 0 10px; }
+[data-platform="mobile"] .talent-icon { width: 38px; height: 38px; }
+[data-platform="mobile"] .talent-text strong { font-size: .88rem; }
+[data-platform="mobile"] .talent-text strong em { font-size: .66rem; }
+[data-platform="mobile"] .talent-text p { font-size: .72rem; }
+[data-platform="mobile"] .talent-buy { min-width: 74px; height: 30px; padding: 0 8px; font-size: .74rem; }
+
+/* 成就弹窗：按安全区留边，右上角关闭按钮不能被视口裁掉。 */
+[data-platform="mobile"] .achievements-dialog {
+  /* 全屏铺满：顶部不再留宿主占位带的 42%（约 50px 空白），只避开刘海。 */
+  padding: max(6px, env(safe-area-inset-top, 0px)) var(--edge-right) calc(env(safe-area-inset-bottom, 0px) + 6px) var(--edge-left);
+}
+/* 九条成就放不下一屏，列表必须自己滚动。
+ * 之前只给列表写了 flex:1，但弹窗本身还是 block + overflow:hidden，
+ * flex 不生效、高度又被外层裁掉，于是手指往下拖也拖不动。
+ * 这里把弹窗变成定高的 flex 列，列表拿剩余高度做触摸滚动区，滚动条仍然不显示。 */
+[data-platform="mobile"] .achievements-dialog[open] {
+  display: block; position: fixed; inset: 0;
+  /* 用 inset 定位撑满，不写 width/margin：UA 对 dialog 有默认 max-width + margin auto，
+   * 只设 width: 100% 时右边缘会留一条缝、露出后面的主菜单。 */
+  position: fixed; inset: 0; margin: 0;
+  width: auto; max-width: none;
+  height: auto; max-height: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+[data-platform="mobile"] .achievements-dialog .dialog-heading { flex: 0 0 auto; padding: 0 0 6px; align-items: center; gap: 10px; }
+[data-platform="mobile"] .achievements-dialog .achievement-list {
+  grid-template-columns: minmax(0, 1fr);
+  /* 定高滚动：高度直接算出来，不再靠 flex 收缩（弹窗不是 flex 列时 flex-basis 会失效）。
+   * 58px 是标题条高度；全屏后把它改成 52px，给列表多留一点。 */
+  /* 同图鉴：绝对定位定高，不依赖 flex / 百分比 / svh。 */
+  position: absolute; left: var(--edge-left); right: var(--edge-right);
+  top: 54px; bottom: 4px;
+  height: auto; max-height: none; min-height: 0;
+  padding-bottom: 16px;
+  overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] .achievements-dialog .achievement-list::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ---------- 手机端二级面板：无滚动条，手指直接滑 ---------- */
+/* 隐藏原生滚动条（Android/桌面 Chromium 走 ::-webkit-scrollbar，Firefox 走 scrollbar-width）。
+ * 滚动照旧可用：这些容器本身就是 overflow: auto。 */
+[data-platform="mobile"] :is(.achievement-list, .bestiary-grid, .bestiary-layout, .bestiary-detail, .settings-card) {
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+[data-platform="mobile"] :is(.achievement-list, .bestiary-grid, .bestiary-layout, .bestiary-detail, .settings-card)::-webkit-scrollbar {
+  width: 0; height: 0; display: none;
+}
+
+/* 图鉴：布局拉满弹窗剩余高度，网格与详情各自铺到底，下方不再露出一条背景黑区。 */
+[data-platform="mobile"] .bestiary-dialog[open] {
+  padding: 6px var(--edge-right) 6px var(--edge-left); gap: 4px;
+}
+[data-platform="mobile"] .bestiary-dialog .dialog-heading { padding: 0 0 2px; }
+[data-platform="mobile"] .bestiary-dialog .settings-intro { margin: 0 0 2px; font-size: 11px; }
+/* 左右两栏改成 flex 行：网格拿 flex-basis 0 的剩余高度，比 grid 行高传给子项更可靠
+ * （之前网格拿到的高度和布局对不上，卡片只排一行、下面留黑）。 */
+/* 滚动交给这个普通 div（settings / 成就同样是普通 div 接管滚动，实测手臂手势可用）；
+ * 网格自己不再滚，只按内容长高。 */
+/* 滚动容器用绝对定位 + top/bottom 定高：不依赖 flex 分配、百分比高度或 svh 单位，
+ * 这三种在手机内置 WebView 里都可能解析失败，高度退化成内容高，手势就被吞掉。 */
+[data-platform="mobile"] .bestiary-layout {
+  position: absolute; left: var(--edge-left); right: var(--edge-right);
+  top: 92px; bottom: 4px;
+  display: flex; gap: 8px;
+  max-height: none; height: auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background: rgba(9, 11, 14, .94);
+}
+[data-platform="mobile"] .bestiary-grid {
+  flex: 1 1 0; min-width: 0;
+  height: auto; min-height: 0; align-self: flex-start;
+  overflow: visible;
+}
+/* 详情列必须跟着左栏一起铺到底：内容少时默认会按内容收高，右栏下方就空出一块。 */
+/* 详情列跟着一起滚会「滚走」，改成粘在顶部：左侧卡片上下滑动时右侧详情始终可见。
+ * 布局底铺一层和详情同色的背景，滚动后空白与详情同色，不透出后面的主菜单。 */
+[data-platform="mobile"] .bestiary-detail {
+  flex: 0 0 44%; min-width: 0;
+  align-self: flex-start; position: sticky; top: 0;
+  height: auto; min-height: 0;
+}
+
+/* 兜底：手机端所有二级面板内部一律不显示滚动条（升级图鉴、排行榜等分栏容器也一并覆盖）。
+ * 通配符只作用于滚动条伪元素，不影响滚动行为。 */
+[data-platform="mobile"] :is(.settings-dialog, .settings-modal, .settings-card) * { scrollbar-width: none; -ms-overflow-style: none; }
+[data-platform="mobile"] :is(.settings-dialog, .settings-modal, .settings-card) *::-webkit-scrollbar {
+  width: 0; height: 0; display: none;
+}
+
+/* 怪物图鉴卡片：图在上、名字在下，各自占一行，不再让 118px 的立绘压住名字。
+ * 一行三张、卡片高 104px；11 只僵尸四行排不完，靠列表自己滑（滚动条已隐藏），
+ * 内容始终比容器高，所以下方不会再露出黑区。 */
+[data-platform="mobile"] .bestiary-slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  gap: 4px; padding: 8px 6px 7px; overflow: hidden;
+}
+/* 图高度按卡片算（留出名字那一行），名字就不会被卡片下边缘切掉。 */
+[data-platform="mobile"] .bestiary-slot .bestiary-portrait,
+[data-platform="mobile"] .bestiary-slot svg {
+  width: auto; height: auto; max-width: 100%; max-height: calc(100% - 24px);
+  object-fit: contain; flex: 0 1 auto;
+}
+[data-platform="mobile"] .bestiary-slot-name {
+  flex: 0 0 auto; max-width: 100%;
+  font-size: 13px; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 一行三张、一屏正好两行：行高按容器高度算（(100% - 行间距) / 2），
+ * 卡片正好铺满可视高度，不再出现「一行卡片 + 下面一片黑」；
+ * 11 只僵尸四行排不完，多出来的靠滑动查看（滚动条已隐藏）。 */
+[data-platform="mobile"] .bestiary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 显式两行均分网格高度：一屏正好两排大卡片铺到底，不会「一行 + 一片黑」。
+   * （grid-auto-rows 里的百分比在 Chromium 里会被当成 auto，所以用显式行。）
+   * 第 3、4 行是隐式行，给和显式行接近的固定高度，滚动时视觉连续。 */
+  grid-template-rows: none;
+  grid-auto-rows: 133px;
+  align-content: start;
+  /* 桌面端给网格设了 max-height: calc(100svh - 260px)（横屏手机只有 130px 高），
+   * 这正是「只排一行、下面一片黑」的根源，手机端必须解除。 */
+  max-height: none;
+}
+@container (orientation: portrait) {
+  /* 竖屏：三列、固定行高，网格按内容自然长高，整页由 .bestiary-layout 统一滚动。
+   * 竖屏若还沿用横屏「行均分容器高度」的写法，网格会停在半屏、下面露出一片黑。 */
+  [data-platform="mobile"] .bestiary-layout { flex-direction: column; top: 104px; }
+  [data-platform="mobile"] .bestiary-grid {
+    grid-template-rows: none; grid-auto-rows: 132px;
+    flex: 0 0 auto; height: auto; overflow: visible;
+  }
+  [data-platform="mobile"] .bestiary-detail { flex: 0 0 auto; height: auto; }
+}
+
+/* 横屏图鉴：390px 高的屏幕上，标题/页签/说明会吃掉近一半高度，网格只剩两行的高度，
+ * 于是第三行被挤出可视区、下面留一条黑带。这里把顶部压到约 90px。 */
+@container (orientation: landscape) {
+  [data-platform="mobile"] .bestiary-dialog[open] { padding: 2px var(--edge-right) 2px var(--edge-left); gap: 2px; }
+  [data-platform="mobile"] .bestiary-dialog .dialog-heading { padding: 0; }
+  [data-platform="mobile"] .bestiary-dialog .dialog-heading h2 { font-size: 17px; letter-spacing: .1em; }
+  [data-platform="mobile"] .bestiary-dialog .dialog-heading .icon-button { width: 28px; height: 28px; }
+  [data-platform="mobile"] .bestiary-dialog .dex-tabs { margin: 0; padding: 0; }
+  [data-platform="mobile"] .bestiary-dialog .dex-tabs button { min-height: 30px; padding: 3px 10px; font-size: 12.5px; }
+  [data-platform="mobile"] .bestiary-dialog .settings-intro { margin: 0; font-size: 10.5px; line-height: 1.3; }
+}

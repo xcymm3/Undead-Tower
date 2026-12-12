@@ -41,17 +41,31 @@ export class Navigation {
   private blocked = new Uint8Array(WIDTH * HEIGHT);
   private distance = new Float64Array(WIDTH * HEIGHT).fill(Infinity);
   private next = new Int32Array(WIDTH * HEIGHT).fill(-1);
+  private scratchRounded: Position = { x: 0, z: 0 };
+  private scratchCell: Position = { x: 0, z: 0 };
+  private scratchStep: Position = { x: 0, z: 0 };
   constructor(readonly obstacles: readonly Obstacle[], readonly radius: number = NAV_RADIUS) {
     this.obstaclesRoot = obstacleTree(obstacles.map(o => ({ minX: o.minX - radius, maxX: o.maxX + radius, minZ: o.minZ - radius, maxZ: o.maxZ + radius })));
     this.build();
   }
+  /** 分配一个新坐标。对外与测试使用；热路径改用 `pointInto`。 */
   private point(index: number): Position { return { x: MIN_X + index % WIDTH * CELL, z: MIN_Z + Math.floor(index / WIDTH) * CELL }; }
+  /** 与 `point` 同值，但写进调用方的对象；热路径用它避免逐帧分配。 */
+  private pointInto(index: number, out: Position): Position {
+    out.x = MIN_X + index % WIDTH * CELL;
+    out.z = MIN_Z + Math.floor(index / WIDTH) * CELL;
+    return out;
+  }
   private index(p: Position) {
     const x = Math.round((p.x - MIN_X) / CELL), z = Math.round((p.z - MIN_Z) / CELL);
     return x < 0 || z < 0 || x >= WIDTH || z >= HEIGHT ? -1 : z * WIDTH + x;
   }
   clear(a: Position, b: Position) {
     return !crosses(this.obstaclesRoot, a.x, a.z, b.x - a.x, b.z - a.z);
+  }
+  /** 与 `clear` 同值，但接受裸坐标，省掉调用方为终点临时拼对象。 */
+  clearSegment(ax: number, az: number, bx: number, bz: number) {
+    return !crosses(this.obstaclesRoot, ax, az, bx - ax, bz - az);
   }
   private build() {
     for (let i = 0; i < this.blocked.length; i++) this.blocked[i] = this.clear(this.point(i), this.point(i)) ? 0 : 1;
@@ -84,7 +98,7 @@ export class Navigation {
   }
   private nearest(p: Position, requireClear: boolean, radius = 3) {
     const center = this.index(p); if (center < 0) return -1;
-    const rounded = this.point(center);
+    const rounded = this.pointInto(center, this.scratchRounded);
     // Inside the open Voronoi cell this reachable grid point is uniquely nearest.
     // Keep the original ordered search at half-cell ties and beside obstacles.
     if (Math.abs(p.x - rounded.x) < CELL / 2 - 1e-9 && Math.abs(p.z - rounded.z) < CELL / 2 - 1e-9
@@ -93,7 +107,7 @@ export class Navigation {
     const cx = center % WIDTH, cz = Math.floor(center / WIDTH);
     for (let z = Math.max(0, cz - radius); z <= Math.min(HEIGHT - 1, cz + radius); z++) for (let x = Math.max(0, cx - radius); x <= Math.min(WIDTH - 1, cx + radius); x++) {
       const index = z * WIDTH + x; if (!Number.isFinite(this.distance[index])) continue;
-      const point = this.point(index);
+      const point = this.pointInto(index, this.scratchCell);
       if (Math.abs(p.x - point.x) >= distance || Math.abs(p.z - point.z) >= distance) continue;
       const d = Math.hypot(p.x - point.x, p.z - point.z);
       if (d < distance && (!requireClear || this.clear(p, point))) { best = index; distance = d; }
@@ -102,18 +116,23 @@ export class Navigation {
   }
   spawn(position: SpawnPosition): SpawnPosition | null {
     const index = this.nearest(position, false, 12); if (index < 0) return null;
-    const point = this.clear(position, position) && this.clear(position, this.point(index)) ? position : this.point(index);
+    const point = this.clear(position, position) && this.clear(position, this.pointInto(index, this.scratchCell)) ? position : this.scratchCell;
     if (Math.hypot(point.x - goal.x, point.z - goal.z) < SURVIVAL.breachRadius + 4) return null;
     return { ...position, ...point };
   }
-  waypoint(position: Position): Position | null {
+  /**
+   * 返回到目标的下一段可直达路点。`out` 给热路径复用，省略时新建一个；
+   * 视线能直达目标时直接返回共享的 `goal`，此时不写 `out`。
+   */
+  waypoint(position: Position, out: Position = { x: 0, z: 0 }): Position | null {
     if (this.clear(position, goal)) return goal;
     let index = this.nearest(position, true); if (index < 0) return null;
-    let target = this.point(index);
+    const target = this.pointInto(index, out);
     for (let i = 0; i < 18 && this.next[index] >= 0; i++) {
-      index = this.next[index]; const next = this.point(index);
+      index = this.next[index];
+      const next = this.pointInto(index, this.scratchStep);
       if (!this.clear(position, next)) break;
-      target = next;
+      target.x = next.x; target.z = next.z;
     }
     return target;
   }

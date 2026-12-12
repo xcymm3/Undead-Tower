@@ -4,7 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="icon" href="./favicon.svg">
-  <title>深圳事变</title>
+  <!-- 菜单武器立绘与主脚本并行下载：原先要等整包脚本解析、React 挂载后才发起图片请求。 -->
+  <link rel="preload" as="image" href="./armory/pistol.webp" fetchpriority="high">
+  <link rel="prefetch" as="image" href="./armory/rifle.webp">
+  <link rel="prefetch" as="image" href="./armory/p90.webp">
+  <link rel="prefetch" as="image" href="./armory/revolver.webp">
+  <link rel="prefetch" as="image" href="./armory/sniper.webp">
+  <title>最后守望者</title>
+  <style>html,body{margin:0;background:#070a0d}</style>
 </head>
 <body>
   <div id="root"></div>

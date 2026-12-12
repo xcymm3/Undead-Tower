@@ -1,0 +1,91 @@
+/* ---------- 开始界面：夜色场景 + 顶部居中标题 + 右下竖排入口 ---------- */
+
+.title-screen {
+  position: absolute; inset: 0; z-index: 3; overflow: hidden;
+  color: #f4efdf;
+  /* 上深下深的双向压暗：保证白色标题与按钮在亮场景上也读得清 */
+  background: linear-gradient(180deg, rgba(4, 8, 12, .62) 0%, rgba(4, 8, 12, .1) 32%, rgba(4, 8, 12, .12) 60%, rgba(3, 6, 9, .86) 100%);
+}
+
+/* 标题居中放在顶部，下面那条金线跟着一起居中。 */
+.title-brand {
+  position: absolute; top: clamp(1.6rem, 5vh, 3.6rem); left: 50%; transform: translateX(-50%);
+  width: min(92vw, 54rem); max-width: none; text-align: center;
+}
+.title-brand h1 {
+  margin: 0;
+  font: 800 clamp(2rem, 4.2vw, 3.9rem)/1.06 var(--font-display);
+  letter-spacing: .02em; color: #fdf6e6;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .6), 0 0 38px rgba(255, 214, 140, .22);
+}
+.title-brand h1 span { color: #eec178; }
+.title-rule {
+  display: block; position: relative; height: 3px; margin: .5em auto 0;
+  width: min(44vw, 28rem);
+  background: linear-gradient(90deg, rgba(246, 220, 164, 0) 0%, #dcab5b 28%, #f6dca4 50%, #dcab5b 72%, rgba(246, 220, 164, 0) 100%);
+}
+/* 中线下方的小尖角，和参考稿一致 */
+.title-rule::after {
+  content: ''; position: absolute; left: 50%; top: 2px; width: 30px; height: 14px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #f6dca4, #cd9741);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* PC 端：四个入口保持放大后的尺寸，竖排贴右侧，靠右对齐。 */
+.title-actions {
+  position: absolute; right: clamp(1.3rem, 4vw, 4.2rem); left: auto; bottom: clamp(1.8rem, 7vh, 4.6rem);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 1rem;
+  width: min(28rem, 36vw); min-width: 20rem;
+}
+.title-action {
+  position: relative;
+  /* 只有边框 + 磨砂内部：靠 backdrop-filter 让夜景透上来，不用实心底色。 */
+  display: flex; align-items: center; justify-content: flex-start; gap: .95rem;
+  width: 100%; min-height: 3.9rem; padding: .5rem 1.2rem;
+  font: 600 1.42rem/1 var(--font-display); letter-spacing: .16em; color: #ded5c2;
+  border: 1px solid rgba(216, 178, 113, .38);
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(14, 22, 30, .40), rgba(7, 11, 17, .30));
+  backdrop-filter: blur(10px) saturate(118%);
+  -webkit-backdrop-filter: blur(10px) saturate(118%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
+  transition: color .16s, border-color .18s, background .18s, padding-left .18s, transform .12s, box-shadow .18s;
+}
+.title-action svg { flex: 0 0 auto; width: 1.34rem; height: 1.34rem; color: #b09f7d; transition: color .16s, transform .16s; }
+.title-action span { white-space: nowrap; }
+
+.title-action:hover {
+  color: #fff6df; padding-left: 1.4rem;
+  border-color: rgba(255, 230, 171, .78);
+  background: linear-gradient(180deg, rgba(26, 34, 28, .52), rgba(10, 15, 20, .40));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 18px rgba(240, 180, 80, .14);
+}
+.title-action:hover svg { color: #ffd98f; transform: scale(1.06); }
+/* 开始游戏仍是最醒目的一条：金色文字 + 更大字号，但没有实心块。 */
+.title-action.is-primary {
+  width: calc(100% + 2rem); min-height: 4.7rem;
+  color: #ffd98f; font-size: 1.76rem; letter-spacing: .2em;
+  border-color: rgba(255, 217, 143, .72);
+  background: linear-gradient(180deg, rgba(62, 45, 16, .44), rgba(20, 15, 8, .32));
+  box-shadow: 0 0 24px rgba(240, 180, 80, .18), inset 0 1px 0 rgba(255, 240, 200, .22);
+}
+.title-action.is-primary svg { color: #ffd98f; width: 1.5rem; height: 1.5rem; }
+.title-action.is-primary:hover {
+  color: #fff6d6; border-color: #ffe9b6;
+  background: linear-gradient(180deg, rgba(84, 62, 22, .54), rgba(26, 19, 10, .40));
+  box-shadow: 0 0 30px rgba(240, 180, 80, .26), inset 0 1px 0 rgba(255, 244, 214, .3);
+}
+@media (hover: hover) {
+  .title-action:hover { color: #fff6df; border-color: rgba(255, 230, 171, .86); background: linear-gradient(180deg, rgba(46, 58, 44, .96), rgba(12, 18, 24, .98)); }
+  .title-action.is-primary:hover { color: #1c1002; background: linear-gradient(180deg, #fff6d6 0%, #f6c46a 52%, #c98c2f 100%); }
+}
+.title-action:active { transform: translateY(1px); }
+
+/* ---------- 横屏矮屏：按钮收窄一点，别压到场景主体 ---------- */
+@media (max-height: 560px) and (hover: hover) {
+  .title-brand h1 { font-size: clamp(1.6rem, 3.4vw, 2.4rem); }
+  .title-actions { gap: .55rem; bottom: 1.2rem; width: min(24rem, 34vw); }
+  .title-action { min-height: 3.1rem; font-size: 1.16rem; }
+  .title-action.is-primary { min-height: 3.7rem; font-size: 1.34rem; }
+}

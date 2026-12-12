@@ -325,3 +325,39 @@ export function applySnapshotAssetAddresses(projectRoot, previousSnapshot = []) 
   }
   return { updated };
 }
+
+/**
+ * 平台资源控件必须带 category / subcategory，否则参数面板与打包校验会把它当作不完整配置。
+ *
+ * 本地生成的 controls 清单只保留 title/tab/group/type/asset_type（历史形态），
+ * 所以分类在最终 unified 配置上补齐：只填空缺，不覆盖已有值。
+ */
+export function ensureResourceCategories(projectRoot) {
+  const snapshotPath = join(projectRoot, 'unified_data_control_config.json');
+  if (!existsSync(snapshotPath)) return 0;
+  let snapshot;
+  try {
+    snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
+  } catch {
+    return 0;
+  }
+  if (!Array.isArray(snapshot)) return 0;
+  let changed = 0;
+  for (const entry of snapshot) {
+    if (entry?.control?.type !== 'resource') continue;
+    const control = entry.control;
+    if (!control.category) {
+      const category = control.asset_type === 'Texture2D' ? '图像' : control.asset_type === 'SoundWave' ? '音频' : '';
+      if (category) {
+        control.category = category;
+        changed += 1;
+      }
+    }
+    if (control.category && !control.subcategory) {
+      control.subcategory = '通用';
+      changed += 1;
+    }
+  }
+  if (changed) writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
+  return changed;
+}

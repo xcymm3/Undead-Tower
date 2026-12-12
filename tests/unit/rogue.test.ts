@@ -12,7 +12,8 @@ import { ZOMBIE_TYPES, type ZombieKind, type RunResult } from '../../src/game/co
 import { createWorld } from '../../src/game/world';
 import { SpawnDirector } from '../../src/game/spawn';
 import { ZombieField } from '../../src/game/zombies';
-import { rankResults, LeaderboardStore, personalRecord, LEADERBOARD_KEY } from '../../src/game/leaderboard';
+import { bodyHits } from '../../src/game/zombieRig';
+import { rankEntries, LeaderboardStore, personalRecord, LEADERBOARD_KEY } from '../../src/game/leaderboard';
 const actor = (kind: ZombieKind, x = 0, z = -30): Zombie => ({ id: 1, kind, x, z, health: ZOMBIE_TYPES[kind].health, maxHealth: ZOMBIE_TYPES[kind].health, armorHealth: ZOMBIE_TYPES[kind].armor, downTime: 0, bornAt: 0 });
 
 describe('肉鸽波次与升级', () => {
@@ -23,15 +24,18 @@ describe('肉鸽波次与升级', () => {
       const currentTotal = Object.values(counts).reduce((a,b) => a+b);
       expect(currentTotal).toBeGreaterThanOrEqual(previousTotal); previousTotal = currentTotal;
       expect(waveEnemies(wave, seededRandom(31))).toEqual(waveEnemies(wave, seededRandom(31)));
-      expect(waveRate(wave)).toBeLessThanOrEqual(10);
+      expect(waveRate(wave)).toBeLessThanOrEqual(2);
     }
-    expect(waveCounts(1).football).toBe(0);
-    expect(waveEnemies(2, seededRandom(1))[0]).toBe('football');
-    expect(waveEnemies(3, seededRandom(1))[0]).toBe('wizard');
+    expect(waveCounts(2).football).toBe(0);
+    expect(waveEnemies(3, seededRandom(1))[0]).toBe('football');
+    expect(waveEnemies(4, seededRandom(1))[0]).toBe('wizard');
+    // 第 2、4 波是新增的插入波（普通 12/路障 3、普通 15/路障 4/铁桶 2/巫师 1）。
     const totals = [1,2,3,4].map(wave => Object.values(waveCounts(wave)).reduce((a,b) => a+b));
-    expect(totals).toEqual([10,19,29,33]);
+    expect(totals).toEqual([10,15,19,22]);
     expect(waveRate(1)).toBe(1.6);
-    expect((totals[3] - 1) / waveRate(4)).toBeCloseTo(11);
+    // 单只间隔最快 0.5 秒（2 只/秒）后不再加快。
+    expect(waveRate(4)).toBeCloseTo(21 / 11, 5);
+    expect(waveRate(5)).toBe(2);
     const late = waveCounts(30);
     expect(late.normal).toBeGreaterThanOrEqual(waveCounts(20).normal);
     expect(late.berserker + late.giant + late.charger + late.howler).toBeGreaterThan(0);
@@ -57,15 +61,16 @@ describe('肉鸽波次与升级', () => {
       for (let frame = 0; frame < fps * 10; frame++) encounter.update(1 / fps, () => ({ x: 0, z: -10000 }));
       return encounter.waveSpawned;
     });
-    expect(counts).toEqual([22, 22, 22]);
+    expect(counts).toEqual([21, 21, 21]);
   });
   it('升级公式、满级池与动画时长保持一致，不修改全局配置', () => {
     const levels = freshLevels(), base = pistolStats(levels);
     levels.damage=2; expect(pistolStats(levels).damage * 2).toBeCloseTo(126);
     for (const id of ['damage','rate','magazine','reload','critical_chance'] as const) levels[id]=Math.min(5,UPGRADES[id].max);
     const max = pistolStats(levels); expect(max.damage).toBe(90); expect(max.headMultiplier).toBe(2); expect(max.capacity).toBe(30);
-    expect(max.fireDuration).toBeLessThanOrEqual(max.interval); expect(max.reloadDuration).toBeCloseTo(1.7/1.8);
-    expect(upgradeChoices(levels, seededRandom(1))).not.toContain('reload');
+    expect(max.fireDuration).toBeLessThanOrEqual(max.interval); expect(max.reloadDuration).toBeCloseTo(1.7/2); // 装填不再限 4 级
+    levels.critical_chance = 10;
+    expect(upgradeChoices(levels, seededRandom(1))).not.toContain('critical_chance');
     expect(new Set(upgradeChoices(freshLevels(), seededRandom(1))).size).toBe(3); expect(base.damage).toBe(45);
   });
 });
@@ -73,10 +78,12 @@ describe('高级僵尸', () => {
   it('连续步枪命中，存活巫师只反应一次，死亡者不瞬移', () => {
     const nav = new Navigation([]), e = new Encounter(); e.reset('survival', 'hard');
     const z = actor('wizard'); e.zombies = [z];
-    const shot = createShot(WEAPONS.find(w => w.id === 'rifle')!, freshLevels(), false, () => .99);
+    // 暴击点满保证每一枪都暴击，伤害公式才是一个定值。
+    const critLevels = { ...freshLevels(), critical_chance: 10 };
+    const shot = createShot(WEAPONS.find(w => w.id === 'rifle')!, critLevels, false, () => .99);
     for (let i = 0; i < 3; i++) hitWithShot(e, shot, z.id, false);
     expect(z.x).toBe(0); expect(z.z).toBe(-30);
-    expect(z.health).toBe(ZOMBIE_TYPES.wizard.health - shot.weapon.damage * 3);
+    expect(z.health).toBe(ZOMBIE_TYPES.wizard.health - shot.weapon.damage * 1.5 * 3);
     expect(resolveWizardTeleports(.49, e.zombies, nav, () => true, seededRandom(77))).toEqual([]);
     e.elapsed = .49; e.hit(z.id, false, 1);
     const events = resolveWizardTeleports(.5, e.zombies, nav, () => true, seededRandom(77));
@@ -107,7 +114,11 @@ describe('高级僵尸', () => {
     const e=new Encounter(); e.reset('survival','hard'); e.zombies=[actor('giant')]; const field=new ZombieField(); field.sync(e);
     const ray=new Raycaster(new Vector3(0,1.83*2.5,10),new Vector3(0,0,-1));
     expect(field.decode(ray.intersectObject(field)[0])).toEqual({id:1,head:true});
-    e.hit(1,false,1000); field.sync(e); expect(field.captureArmor(1,'giant')).toHaveLength(1); field.dispose();
+    e.hit(1,false,1000); field.sync(e);
+    const armorParts = bodyHits('giant').filter(part => part.armor).length;
+    expect(armorParts).toBeGreaterThan(0);
+    expect(field.captureArmor(1,'giant')).toHaveLength(armorParts);
+    expect(field.captureArmor(1,'giant').length).toBeGreaterThan(0); field.dispose();
   });
   it('真实场景存在巨人宽通道，整个身体一路无碰撞抵达', () => {
     vi.stubGlobal('document',{createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})});
@@ -126,15 +137,16 @@ describe('高级僵尸', () => {
   },20000);
 });
 describe('波数榜', () => {
-  const result=(id:string,completed:number,waveKills:number,clearTime:number,duration=100):RunResult=>({id,difficulty:'hard',duration,kills:100,shots:100,hits:100,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,ruleset:'waves-v3',weapon:'pistol',seed:1,completed,failedWave:completed+1,waveKills,waveTotal:Object.values(waveCounts(completed + 1)).reduce((sum, count) => sum + count),clearTime,levels:{...freshLevels(),damage:completed}}});
-  it('按通过波数、末波击杀、清波速度排序，拖延不加分，个人纪录按波数',()=>{
-    const a=result('a',2,3,50,100), b=result('b',2,4,60), c=result('c',3,0,70), d=result('d',2,4,40);
-    expect(rankResults([a,b,c,d]).map(r=>r.id)).toEqual(['c','d','b','a']);
-    expect(personalRecord(c,[a]).difference).toBe(1); expect(personalRecord(b,[a]).status).toBe('tied');
-    expect(rankResults([{...a,rogue:{...a.rogue!,failedWave:9}}])).toHaveLength(0);
+  const result=(id:string,completed:number,kills:number):RunResult=>({id,difficulty:'hard',duration:100,kills,shots:100,hits:100,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon:'pistol',seed:1,completed,failedWave:completed+1,waveKills:0,waveTotal:Object.values(waveCounts(completed + 1)).reduce((sum, count) => sum + count),clearTime:0,levels:{...freshLevels(),damage:completed}}});
+  it('只按通过波数与总击杀排序，个人纪录按波数',()=>{
+    const a=result('a',2,3), b=result('b',2,4), c=result('c',3,0);
+    expect(rankEntries([a,b,c].map(entry=>({id:entry.id,waves:entry.rogue!.completed,kills:entry.kills}))).map(entry=>entry.id)).toEqual(['c','b','a']);
+    expect(personalRecord(c,[{id:'a',waves:2,kills:3}]).difference).toBe(1); expect(personalRecord(b,[{id:'a',waves:2,kills:3}]).status).toBe('tied');
+    // 波数必须是整数：手改出来的小数不会成为一条成绩。
+    expect(rankEntries([{id:'x',waves:1.5,kills:0}])).toHaveLength(0);
   });
   it('新榜独立保存，不改旧榜，重新读取与原数据一致',()=>{
     const data=new Map([[LEADERBOARD_KEY,'old']]); const storage={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);}};
-    const store=new LeaderboardStore(storage,ROGUE_KEY); store.record(result('a',1,2,10)); expect(data.get(LEADERBOARD_KEY)).toBe('old'); expect(new LeaderboardStore(storage,ROGUE_KEY).read()).toHaveLength(1);
+    const store=new LeaderboardStore(storage,ROGUE_KEY); store.record(result('a',1,2)); expect(data.get(LEADERBOARD_KEY)).toBe('old'); expect(new LeaderboardStore(storage,ROGUE_KEY).read()).toEqual([{id:'a',waves:1,kills:2}]);
   });
 });

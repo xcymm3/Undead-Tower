@@ -1,0 +1,140 @@
+{
+  "target": {
+    "respawn": 3,
+    "bodyDamage": 50,
+    "headDamage": 100
+  },
+  "pressure": {
+    "spawnRate": 0.65,
+    "spawnGrowth": 0.035,
+    "speed": 2.1
+  },
+  "survival": {
+    "maxSpawnRate": 2,
+    "maxZombies": 256,
+    "breachRadius": 8,
+    "playerX": 0,
+    "playerZ": 9,
+    "playerHealth": 100,
+    "hitDamage": 20
+  },
+  "crowd": {
+    "separationRadius": 1.35,
+    "maxLateralSpeed": 0.32,
+    "lateralFraction": 0.2,
+    "steeringDamping": 5,
+    "arrivalFade": 2
+  },
+  "armorSpawns": {
+    "normalPerCone": 3,
+    "conesPerBucket": 2
+  },
+  "types": {
+    "normal": {
+      "label": "普通僵尸",
+      "health": 100,
+      "armor": 0,
+      "speed": 1,
+      "scale": 1
+    },
+    "cone": {
+      "label": "路障僵尸",
+      "health": 200,
+      "armor": 100,
+      "speed": 1,
+      "scale": 1
+    },
+    "bucket": {
+      "label": "铁桶僵尸",
+      "health": 400,
+      "armor": 300,
+      "speed": 1,
+      "scale": 1
+    },
+    "football": {
+      "label": "橄榄球僵尸",
+      "health": 400,
+      "armor": 300,
+      "speed": 2,
+      "scale": 1
+    },
+    "giant": {
+      "label": "巨人僵尸",
+      "health": 3500,
+      "armor": 1000,
+      "speed": 0.5,
+      "scale": 2.5
+    },
+    "wizard": {
+      "label": "巫师僵尸",
+      "health": 800,
+      "armor": 0,
+      "speed": 1,
+      "scale": 1
+    },
+    "charger": {
+      "label": "突进者",
+      "health": 3500,
+      "armor": 0,
+      "speed": 1,
+      "scale": 1
+    },
+    "howler": {
+      "label": "号令者",
+      "health": 5000,
+      "armor": 0,
+      "speed": 1,
+      "scale": 1
+    },
+    "berserker": {
+      "label": "狂暴者",
+      "health": 10000,
+      "armor": 0,
+      "speed": 1,
+      "scale": 1
+    },
+    "dancer": {
+      "label": "舞王僵尸",
+      "health": 1,
+      "armor": 0,
+      "speed": 0.5,
+      "scale": 2.5
+    },
+    "sniper": {
+      "label": "狙击手",
+      "health": 600,
+      "armor": 0,
+      "speed": 0,
+      "scale": 1
+    }
+  },
+  "rules": {
+    "charger": {
+      "minimumRange": 10,
+      "maximumRange": 24,
+      "windup": 1,
+      "speedMultiplier": 2.8,
+      "chargeDuration": 2.5,
+      "staggerDuration": 5,
+      "cooldown": 4.5
+    },
+    "howler": {
+      "radius": 7,
+      "requiredAllies": 2,
+      "windup": 0.75,
+      "speedMultiplier": 1.5,
+      "duration": 3.5,
+      "cooldown": 3
+    },
+    "berserker": {
+      "threshold": 0.5,
+      "speedMultiplier": 2.15
+    },
+    "sniper": {
+      "aimSeconds": 3,
+      "cooldown": 3,
+      "damagePerWave": 2,
+      "stationary": true
+    }
+  }
+}

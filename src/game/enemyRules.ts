@@ -8,7 +8,9 @@ export function enemyDamage(zombie: Zombie, _head: boolean, damage: number) {
 }
 
 export function triggerRage(zombie: Zombie) {
-  if (zombie.kind !== 'berserker' || zombie.enraged || zombie.health <= 0 || zombie.health > zombie.maxHealth * ENEMY_RULES.berserker.threshold) return false;
+  // 「狂暴者」种类与带 berserk 标记的僵尸共用半血狂暴规则（狂暴标记已不再由地狱波产生）。
+  const rages = zombie.kind === 'berserker' || zombie.berserk === true;
+  if (!rages || zombie.enraged || zombie.health <= 0 || zombie.health > zombie.maxHealth * ENEMY_RULES.berserker.threshold) return false;
   zombie.enraged = true;
   return true;
 }
@@ -16,7 +18,8 @@ export function triggerRage(zombie: Zombie) {
 export function interruptSpecial(zombie: Zombie) {
   if (zombie.health <= 0) return null;
   if (zombie.kind === 'charger' && zombie.specialState === 'windup') {
-    zombie.specialState = 'staggered'; zombie.specialRemaining = ENEMY_RULES.charger.staggerDuration; zombie.specialCooldown = ENEMY_RULES.charger.cooldown + ENEMY_RULES.charger.staggerDuration;
+    // 硬直期间 specialState 不是 ready，本身就不会蓄力；冷却清零才能让硬直结束立刻重新蓄力。
+    zombie.specialState = 'staggered'; zombie.specialRemaining = ENEMY_RULES.charger.staggerDuration; zombie.specialCooldown = 0;
     return 'charger-interrupted' as const;
   }
   return null;

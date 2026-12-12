@@ -1,0 +1,6 @@
+{
+  "enabled": true,
+  "radiusPx": 18,
+  "desktopRadiusPx": 25,
+  "maxDistance": 0
+}

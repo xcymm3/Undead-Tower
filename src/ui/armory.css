@@ -13,10 +13,19 @@
 .armory-header h1 { color: #f4efdf; font: 800 clamp(1.75rem, 3vw, 3rem)/1.15 var(--font-display); letter-spacing: .035em; }
 .armory-modes { display: flex; gap: 1.5rem; }
 .armory-modes button, .armory-rank { background: none; border: 0; color: #bdc7bc; }
+.armory-replay {
+  border: 0; background: none; padding: .55rem 0;
+  font: 600 1.05rem/1 var(--font-display); letter-spacing: .08em;
+  color: #e3c39c; pointer-events: auto; position: relative; z-index: 1;
+}
+.armory-replay:hover { color: #ffe7b1; }
+.armory-replay:focus-visible { outline: 2px solid #f6d89c; outline-offset: 4px; }
 .armory-modes button { padding: .65rem 0; border-bottom: 3px solid transparent; font-size: 1.22rem; }
 .armory-modes button[aria-pressed="true"] { color: #f3d191; border-color: currentColor; }
 .armory-content { display: grid; grid-template-columns: minmax(11rem, 23%) minmax(0, 1fr); gap: clamp(1.6rem, 5vw, 6rem); align-items: center; }
 .armory-rack h2 { font: 600 1.25rem/1.4 var(--font-display); color: #d3cbb8; margin-bottom: .7rem; }
+.armory-rack-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; margin-bottom: .7rem; }
+.armory-rack-head h2 { margin-bottom: 0; }
 .armory-rack p { color: #c1cbbf; line-height: 1.6; font-size: 1.1rem; }
 .armory-list { display: grid; gap: .16rem; }
 .armory-list button {
@@ -26,6 +35,14 @@
 }
 .armory-list img { width: 4.3rem; height: 2.3rem; object-fit: contain; filter: brightness(1.3); }
 .armory-list button[aria-pressed="true"] { color: #ffe0a4; border-color: #dfbb72; background: linear-gradient(90deg, #dab7772b, transparent); }
+/* 锁着的枪：图片与名字压暗，后面跟一句还差几波，点不动。 */
+.armory-list button.is-locked { color: #7d867e; cursor: not-allowed; }
+.armory-list button.is-locked img { filter: grayscale(1) brightness(.55); opacity: .55; }
+.armory-gun-name { display: flex; flex-direction: column; min-width: 0; }
+/* 锁定说明占第二行：字更小、行高更紧，整行高度不超过未锁定时的按钮高度。 */
+.armory-lock { font-style: normal; font-size: .84rem; line-height: 1.2; letter-spacing: .02em; color: #b6bfb1; }
+/* 进度只占标题右侧一小块：它不能把左侧栏撑高，否则底部模式面板会被挤出屏幕。 */
+.armory-unlock-total { flex: none; font-size: .84rem; letter-spacing: .01em; color: #a9b1a4; white-space: nowrap; }
 @media (hover:hover) { .armory-list button:hover, .armory-modes button:hover, .armory-rank:hover { color: #ffe7b1; } }
 .armory-showcase { min-width: 0; position: relative; isolation: isolate; }
 .armory-showcase::before {
@@ -44,6 +61,7 @@
 .armory-skill p { color: #f3eddc; font-size: 1.12rem; line-height: 1.5; }
 .armory-skill small { font-size: 1rem; color: #c0c8bd; margin-top: .15rem; }
 .armory-footer { display: flex; align-items: center; gap: 1.25rem; border-top: 1px solid #e0dfbb33; padding-top: .85rem; }
+.armory-links { display: flex; align-items: center; gap: 1.1rem; }
 .armory-rank { font-size: 1.1rem; padding: .55rem 0; }
 .armory-controls { margin-left: auto; color: #c4cbbd; font-size: 1rem; }
 .armory-footer .armory-start { margin: 0; width: auto; min-width: 11rem; min-height: 3.1rem; padding: .55rem 1.35rem; display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; }
@@ -62,6 +80,9 @@
   .armory-list img { display: none; }
   .armory-art { height: clamp(8.5rem, 22vh, 11rem); }
   .armory-footer { flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+  .armory-links { gap: .7rem; }
+  .armory-footer .armory-rank { font-size: .95rem; }
+  .armory-replay { font-size: .95rem; }
   .armory-controls { order: -1; flex-basis: 100%; }
   .armory-footer .armory-start { min-width: 9rem; }
 }
@@ -92,3 +113,91 @@
 }
 
 .armory-location { color: #e3c39c; font: 500 1.12rem/1.4 var(--font-display); letter-spacing: .08em; }
+
+/* 选枪：暗色战术卡片 */
+/* 行高按「未解锁」那种两行（枪名 + 解锁提示）定死：
+ * 之前已解锁项只有一行，和锁着的那几行一高一矮，整列看起来是断的。 */
+.armory-list { gap: 6px; --armory-row: 3.15rem; }
+.armory-list button {
+  height: var(--armory-row); min-height: var(--armory-row);
+  border: 1px solid #ffffff14; background: linear-gradient(180deg, #101a19 0%, #0a1211 100%);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  transition: border-color .15s, color .15s, box-shadow .15s;
+}
+.armory-list button[aria-pressed="true"] { border-color: #dfbb72; box-shadow: inset 0 0 0 1px #dfbb7266, 0 0 18px #dfbb7222; background: linear-gradient(90deg, #dab77722, #0a1211 80%); }
+.armory-art { background: radial-gradient(ellipse at 50% 62%, #1b2a2740, transparent 72%); }
+.armory-showcase::after {
+  content: ''; position: absolute; inset: auto 0 6% 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #dfbb7255, transparent); pointer-events: none;
+}
+
+/* ---------- 选枪：瞄准方式（默认启用辅助瞄准） ---------- */
+/* 三块内容：左列上面是武器列表、下面是瞄准方式，右侧展示区跨两行。 */
+.armory-content { grid-template-rows: auto auto; row-gap: clamp(.7rem, 1.8vh, 1.1rem); }
+.armory-rack { grid-column: 1; grid-row: 1; align-self: end; min-width: 0; }
+.armory-showcase { grid-column: 2; grid-row: 1 / span 2; }
+/* 瞄准方式与模式选择同卡：模式按钮是卡片底部的一条分隔行，两格严格等宽。 */
+.aim-assist-card {
+  grid-column: 1; grid-row: 2; align-self: start; min-width: 0;
+  display: grid; gap: .5rem; padding: .8rem .9rem .95rem;
+  border: 1px solid #dfbb7259;
+  background: linear-gradient(160deg, #1a2320f2, #0b1210f2);
+  box-shadow: inset 0 0 0 1px #dfbb721f, 0 0 24px #00000059;
+}
+.aim-assist-card h3 { margin: 0; font: 700 .95rem/1.2 var(--font-display); letter-spacing: .16em; color: #f3d191; }
+.aim-assist-options { display: grid; gap: .4rem; }
+.aim-assist-option {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem;
+  padding: .5rem .65rem; min-height: 2.9rem; text-align: left; cursor: pointer;
+  border: 1px solid #ffffff1f; background: linear-gradient(180deg, #101a19, #0a1211);
+  color: #cdd5c9; font-family: var(--font-display);
+  transition: border-color .15s, color .15s, background .15s, box-shadow .15s;
+}
+.aim-assist-option .aim-assist-mark {
+  display: block; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #6f7a6d;
+}
+.aim-assist-option .aim-assist-text strong { display: block; font-size: .98rem; line-height: 1.25; }
+.aim-assist-option[aria-checked="true"] {
+  border-color: #dfbb72; color: #ffe7b1;
+  background: linear-gradient(90deg, #dab77733, #0a1211 82%);
+  box-shadow: inset 0 0 0 1px #dfbb7280, 0 0 18px #dfbb7222;
+}
+.aim-assist-option[aria-checked="true"] .aim-assist-mark {
+  border-color: #ffe0a4; background: radial-gradient(circle, #ffe0a4 0 46%, transparent 52%);
+}
+/* 推荐徽标跟着标题走，不再单独占一列，避免压到右侧说明文字。 */
+.aim-assist-badge {
+  display: inline-block; margin-left: .45rem; padding: .05rem .32rem;
+  font-size: .68rem; font-style: normal; letter-spacing: .08em; vertical-align: middle;
+  color: #0b1210; background: #dfbb72;
+}
+@media (hover:hover) { .aim-assist-option:hover { color: #ffe7b1; border-color: #dfbb7273; } }
+
+/* 部署界面的模式切换：和瞄准方式一样两行显示，并有自己的标题。 */
+.aim-assist-card .run-mode {
+  display: grid; grid-template-columns: 1fr; justify-items: stretch;
+  gap: .4rem; width: 100%; margin-top: .1rem; padding-top: .6rem; border-top: 1px solid #dfbb7233;
+}
+.run-mode-title { margin: 0 0 .1rem; font: 700 .95rem/1.2 var(--font-display); letter-spacing: .16em; color: #f3d191; }
+.run-mode button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem;
+  width: 100%; padding: .5rem .65rem; min-height: 2.9rem; text-align: left; white-space: normal;
+  border: 1px solid #ffffff1f; border-radius: 0;
+  background: linear-gradient(180deg, #101a19, #0a1211); color: #cdd5c9; font: inherit; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s, box-shadow .15s;
+}
+.run-mode-mark { display: block; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #6f7a6d; }
+.run-mode-text strong { display: flex; align-items: baseline; gap: 6px; font-size: .98rem; letter-spacing: .02em; }
+/* 普通模式是默认项，标一个「推荐」让它比硬核更显眼。 */
+.run-mode-badge {
+  font-style: normal; font-size: .68rem; letter-spacing: .06em; padding: 1px 5px; border-radius: 4px;
+  color: #2b1a05; background: linear-gradient(180deg, #ffe8b0, #e2ae56); font-weight: 700;
+}
+.run-mode-text span { display: block; font-size: .7rem; opacity: .72; margin-top: .1rem; }
+.run-mode button.is-active {
+  border-color: #dfbb72; color: #ffe7b1;
+  background: linear-gradient(90deg, #dab77733, #0a1211 82%);
+  box-shadow: inset 0 0 0 1px #dfbb7280, 0 0 18px #dfbb7222;
+}
+.run-mode button.is-active .run-mode-mark { border-color: #ffe0a4; background: radial-gradient(circle, #ffe0a4 0 46%, transparent 52%); }
+.run-mode button:disabled { opacity: .5; cursor: not-allowed; }

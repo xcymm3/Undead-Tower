@@ -1,0 +1,687 @@
+{
+  "rerollsPerRun": 0,
+  "rarities": {
+    "common": {
+      "label": "普通",
+      "weight": 55,
+      "multiplier": 1.5
+    },
+    "rare": {
+      "label": "稀有",
+      "weight": 25,
+      "multiplier": 2
+    },
+    "epic": {
+      "label": "史诗",
+      "weight": 20,
+      "multiplier": 2.5
+    },
+    "legendary": {
+      "label": "传奇",
+      "weight": 0,
+      "multiplier": 3
+    },
+    "mythic": {
+      "label": "神话",
+      "weight": 0,
+      "multiplier": 3.5
+    }
+  },
+  "definitions": {
+    "damage": {
+      "name": "强装药",
+      "detail": "提升本枪的基础伤害。",
+      "max": -1,
+      "weapon": "",
+      "skill": false,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "rate": {
+      "name": "轻快扳机",
+      "detail": "提升本枪的基础射速。",
+      "max": -1,
+      "weapon": "",
+      "skill": false,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "magazine": {
+      "name": "扩容弹匣",
+      "detail": "扩大本枪的弹匣容量。",
+      "max": -1,
+      "weapon": "",
+      "skill": false,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "reload": {
+      "name": "快速装填",
+      "detail": "缩短本枪的装填时间。",
+      "max": -1,
+      "weapon": "",
+      "skill": false,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "critical_chance": {
+      "name": "致命概率",
+      "detail": "提升本枪暴击率。",
+      "max": 10,
+      "weapon": "",
+      "skill": false,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "critical_damage": {
+      "name": "致命冲击",
+      "detail": "提升本枪的暴击伤害倍率。",
+      "max": -1,
+      "weapon": "",
+      "skill": false,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "duration": {
+      "name": "持久战术",
+      "detail": "延长本枪技能的持续时间。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "cooldown": {
+      "name": "快速整备",
+      "detail": "缩短本枪技能的冷却时间。",
+      "max": 4,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "rifle_rhythm": {
+      "name": "惩戒降临",
+      "detail": "暴击时降下金色闪电（打身体也算），按目标最大生命的 5% 追加伤害（舞王僵尸免疫百分比部分）。",
+      "max": 1,
+      "weapon": "rifle",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "rifle_thunder": {
+      "name": "雷霆领域",
+      "detail": "技能持续时间减半，效果改为期间每秒降下5 道紫色闪电，劈中敌人造成 500 点固定伤害加最大生命的 20% 伤害。",
+      "max": 1,
+      "weapon": "rifle",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "rifle_double": {
+      "name": "双重闪电",
+      "detail": "落雷伤害翻倍，并且有 30/60/90% 概率再劈一道；需先获得惩戒降临或雷霆领域。",
+      "max": 3,
+      "weapon": "rifle",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": [
+        "rifle_thunder",
+        "rifle_rhythm"
+      ]
+    },
+    "rifle_endless": {
+      "name": "无尽领域",
+      "detail": "技能期间每次没暴击的命中，技能时间 +0.1 秒。",
+      "max": 1,
+      "weapon": "rifle",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "rifle_slaughter": {
+      "name": "杀戮时刻",
+      "detail": "技能期间每击杀 1 只叠 1 层，每层伤害 +20%/级，最多叠 10 层。",
+      "max": 3,
+      "weapon": "rifle",
+      "skill": true,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "rifle_core": {
+      "name": "重型弹芯",
+      "detail": "每级基础伤害 +80%。",
+      "max": 3,
+      "weapon": "rifle",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "rifle_overcharge": {
+      "name": "超载暴击",
+      "detail": "每级暴击率 +40 个百分点；超过 100% 的部分转为超载暴击率，抽中时该发暴击伤害再翻倍。",
+      "max": 3,
+      "weapon": "rifle",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "p90_storm": {
+      "name": "狂风骤雨",
+      "detail": "连续命中同一敌人时，每命中 1 发伤害 +5%，换目标清零，最多 +2000%。",
+      "max": 1,
+      "weapon": "p90",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "p90_frostfield": {
+      "name": "极寒领域",
+      "detail": "将技能变为：技能期间射击敌人使其冰冻，被冰冻的敌人无法行动，技能结束后才能恢复行动。",
+      "max": 1,
+      "weapon": "p90",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "p90_deepfreeze": {
+      "name": "冰冻三尺",
+      "detail": "每新冰冻一个敌人，使所有处于冰冻状态的敌人受到相当于最大生命值 5%/10%/15% 的伤害。",
+      "max": 3,
+      "weapon": "p90",
+      "skill": true,
+      "rarity": "epic",
+      "pending": false,
+      "requires": [
+        "p90_frostfield"
+      ]
+    },
+    "p90_spread": {
+      "name": "冰雪蔓延",
+      "detail": "对同一敌人连续命中 10 次后，减速离它最近的 5 个未处于减速 / 冰冻状态的敌人。",
+      "max": 1,
+      "weapon": "p90",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "p90_chill": {
+      "name": "寒冷刺骨",
+      "detail": "减速效果每级提升 20%。",
+      "max": 3,
+      "weapon": "p90",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "p90_bolt": {
+      "name": "疾风枪机",
+      "detail": "每级基础射速 +150%。",
+      "max": 3,
+      "weapon": "p90",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "p90_wrath": {
+      "name": "冰雪之怒",
+      "detail": "对减速或冰冻中的僵尸伤害 +200%/级。",
+      "max": 3,
+      "weapon": "p90",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "pistol_warlord": {
+      "name": "战争之王",
+      "detail": "每蓄满 1 秒，开火时在命中点炸开一次；基础半径 6.5 米，当前弹匣每剩 1 发，爆炸伤害 +10%。",
+      "max": 1,
+      "weapon": "pistol",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "pistol_burn": {
+      "name": "爆燃弹药",
+      "detail": "爆炸范围 +50%/级；需先获得战争之王。",
+      "max": 3,
+      "weapon": "pistol",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": [
+        "pistol_warlord"
+      ]
+    },
+    "pistol_chain": {
+      "name": "连锁反应",
+      "detail": "击杀敌人有 10/20/30% 概率在尸体处再炸一次 6.5 米范围。",
+      "max": 3,
+      "weapon": "pistol",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "pistol_barrage": {
+      "name": "倾泻火力",
+      "detail": "技能期间四枪齐射，每发消耗 4 颗子弹，爆头伤害 +600%。",
+      "max": 1,
+      "weapon": "pistol",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "pistol_momentum": {
+      "name": "越战越勇",
+      "detail": "开启技能后，每过 1 秒，造成伤害提升 50%，最多 500%。",
+      "max": 1,
+      "weapon": "pistol",
+      "skill": true,
+      "rarity": "mythic",
+      "pending": false,
+      "requires": []
+    },
+    "pistol_armsrace": {
+      "name": "军备竞赛",
+      "detail": "每级基础弹容 +150%。",
+      "max": 3,
+      "weapon": "pistol",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "pistol_luck": {
+      "name": "时来运转",
+      "detail": "每次开火有 1/2/3% 概率立刻补满弹匣。",
+      "max": 3,
+      "weapon": "pistol",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "revolver_reaper": {
+      "name": "死神之枪",
+      "detail": "弹容锁死 1 发；伤害 +300%，每次开火会额外击中三名敌人",
+      "max": 1,
+      "weapon": "revolver",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "revolver_blackhole": {
+      "name": "黑洞吞噬",
+      "detail": "开火 5% 概率吞噬一只敌人，每次吞噬永久 +1% 攻速；巨人杀手的吞噬也计入这一累计。",
+      "max": 1,
+      "weapon": "revolver",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "revolver_whitehole": {
+      "name": "白洞吞噬",
+      "detail": "每吞噬 1 个敌人，伤害永久 +1%/级；需先获得黑洞吞噬。",
+      "max": 3,
+      "weapon": "revolver",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": [
+        "revolver_blackhole"
+      ]
+    },
+    "revolver_giant": {
+      "name": "巨人杀手",
+      "detail": "技能期间每 3 秒吞噬场上生命值最高的敌人。",
+      "max": 1,
+      "weapon": "revolver",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "revolver_lock": {
+      "name": "致命锁定",
+      "detail": "技能期间暴击伤害 +3 倍/级。",
+      "max": 3,
+      "weapon": "revolver",
+      "skill": true,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "revolver_draw": {
+      "name": "极速拔枪",
+      "detail": "每级弹容 +50%、装填速度 +50%。",
+      "max": 3,
+      "weapon": "revolver",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "revolver_justice": {
+      "name": "最终正义",
+      "detail": "换弹后 2 秒内必定暴击，暴击伤害 +2 倍/级。",
+      "max": 3,
+      "weapon": "revolver",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "sniper_retaliate": {
+      "name": "以暴制暴",
+      "detail": "技能永久开启，不用施放也不进冷却：每发子弹是一道贯穿直线的粗激光炮，第一个敌人吃满伤害，之后每多穿一个衰减 50%。",
+      "max": 1,
+      "weapon": "sniper",
+      "skill": false,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "sniper_laser": {
+      "name": "激光穿透",
+      "detail": "改为持续激光：按住开火，每 0.1 秒对直线敌人造成 20% 狙击伤害，无法爆头暴击，无法用技能。",
+      "max": 1,
+      "weapon": "sniper",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "sniper_nano": {
+      "name": "纳米科技",
+      "detail": "激光伤害 +100%/级；需先获得激光穿透。",
+      "max": 3,
+      "weapon": "sniper",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": [
+        "sniper_laser"
+      ]
+    },
+    "sniper_marksman": {
+      "name": "百步穿杨",
+      "detail": "每秒有 5/10/15% 概率进入 3 秒红色超载：每 0.1 秒对直线敌人造成狙击伤害 100%，不爆头不暴击。",
+      "max": 3,
+      "weapon": "sniper",
+      "skill": true,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "sniper_endless": {
+      "name": "无限狙杀",
+      "detail": "技能期间每次开火有 30/60/90% 概率回补 1 发子弹。",
+      "max": 3,
+      "weapon": "sniper",
+      "skill": true,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "sniper_barrel": {
+      "name": "重径枪管",
+      "detail": "每级基础伤害 +150%。",
+      "max": 3,
+      "weapon": "sniper",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "sniper_frenzy": {
+      "name": "穿心射击",
+      "detail": "每穿透一个敌人，本次攻击的伤害提升 20%/级：第 1 个目标不变，之后依次递增。",
+      "max": 3,
+      "weapon": "sniper",
+      "skill": false,
+      "rarity": "epic",
+      "pending": false,
+      "requires": []
+    },
+    "charge_shot": {
+      "name": "蓄势待发",
+      "detail": "弹匣没打空就换弹时，下一个弹匣造成更多伤害。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "burn_soul": {
+      "name": "燃烧之魂",
+      "detail": "命中让敌人燃烧，持续按最大生命掉血；每秒伤害封顶 30%。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "pure_shot": {
+      "name": "纯净射击",
+      "detail": "平时的伤害大幅提升，但每用一次技能就会失效一段时间。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "sturdy": {
+      "name": "强健体魄",
+      "detail": "生命上限提升。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "vigor_shot": {
+      "name": "强力射击",
+      "detail": "当前每 10 点生命提供 1% 增伤。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": []
+    },
+    "bloodlust": {
+      "name": "浴血奋战",
+      "detail": "每次射击失去少量生命，但暴击倍数翻倍。",
+      "max": 1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": [
+        "burn_soul"
+      ]
+    },
+    "undying": {
+      "name": "不屈不挠",
+      "detail": "生命归零时恢复全部生命，每次触发都会让成功率下降 25%。",
+      "max": 1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "inhuman": {
+      "name": "非人体魄",
+      "detail": "生命上限直接翻倍。",
+      "max": 1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": []
+    },
+    "burn_all": {
+      "name": "烧尽一切",
+      "detail": "燃烧的每秒伤害翻倍。",
+      "max": 1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "legendary",
+      "pending": false,
+      "requires": [
+        "burn_soul"
+      ]
+    },
+    "hot_strike": {
+      "name": "趁热打铁",
+      "detail": "对正在燃烧的敌人造成额外伤害；需先获得燃烧之魂。",
+      "max": -1,
+      "weapon": "",
+      "skill": true,
+      "rarity": "",
+      "pending": false,
+      "requires": [
+        "burn_soul"
+      ]
+    }
+  },
+  "bonuses": {
+    "damagePerLevel": 0.2,
+    "ratePerLevel": 0.2,
+    "magazinePerLevel": 0.2,
+    "reloadPerLevel": 0.2,
+    "criticalChancePerLevel": 0.1,
+    "criticalDamagePerLevel": 0.5,
+    "skillDurationPerLevel": 0.25,
+    "skillCooldownPerLevel": 0.2,
+    "rifleDamagePerLevel": 0.8,
+    "p90RatePerLevel": 1.5,
+    "revolverCapacityPerLevel": 0.5,
+    "revolverReloadPerLevel": 0.5,
+    "sniperDamagePerLevel": 1.5,
+    "p90BaseSlowFraction": 0.35,
+    "p90SlowPerLevel": 0.15,
+    "p90SlowMax": 0.9,
+    "pistolCapacityPerLevel": 1.5,
+    "pistolMomentumPerLevel": 0.02,
+    "revolverCritChancePerLevel": 0,
+    "revolverCritMultiplierPerLevel": 3,
+    "sniperRefundPerLevel": 0.3,
+    "baseCriticalChance": 0.05,
+    "baseCriticalMultiplier": 1.5,
+    "baseHeadMultiplier": 2,
+    "reaperDamageBonus": 3,
+    "freezeDuration": 5,
+    "freezeBurnPerLevel": 200,
+    "thunderStrikesPerSecond": 5,
+    "thunderDamage": 500,
+    "doubleLightningChance": [
+      0.3,
+      0.6,
+      0.9
+    ],
+    "spreadHitsRequired": 10,
+    "spreadFreezeTargets": 3,
+    "warlordInterval": 1,
+    "warlordBaseRadius": 6.5,
+    "warlordRadiusPerAmmo": 0,
+    "warlordRadiusCap": 0,
+    "burnDamagePerLevel": 1,
+    "chainChancePerLevel": 0.1,
+    "blackholeChance": 0.05,
+    "blackholeRatePerKill": 0.01,
+    "whiteholeDamagePerLevel": 0.01,
+    "giantSwallowInterval": 3,
+    "laserTick": 0.1,
+    "laserDamageShare": 0.2,
+    "laserNanoPerLevel": 1,
+    "marksmanChancePerLevel": 0.05,
+    "marksmanDuration": 3,
+    "chargeDamagePerLevel": 0.4,
+    "burnMaxHpPerSecond": 0.0667,
+    "burnSeconds": 3,
+    "pureShotPerLevel": 0.3333,
+    "pureShotBlockSeconds": 20,
+    "regenPerSecondPerLevel": 0.6667,
+    "sturdyMaxHealthPerLevel": 0.3333,
+    "vigorDamagePerTenHp": 0.00667,
+    "undyingChanceStep": 0.25,
+    "hotStrikePerLevel": 0.6667,
+    "chillSlowPerLevel": 0.2,
+    "stormCapPercent": 20,
+    "deepfreezePercent": 0.05,
+    "spreadSlowTargets": 5,
+    "stormPerHitPercent": 0.05
+  },
+  "skills": {
+    "rifle": {
+      "name": "弹药超载",
+      "detail": "限时不消耗弹匣，空匣也可激活",
+      "duration": 6,
+      "cooldown": 12,
+      "color": "#e8b260"
+    },
+    "p90": {
+      "name": "霜冻弹幕",
+      "detail": "持续 5 秒：全场僵尸减速 35%",
+      "duration": 5,
+      "cooldown": 16,
+      "color": "#82cdd2"
+    },
+    "pistol": {
+      "name": "双持齐射",
+      "detail": "双枪轮流开火，射速提升，爆头伤害提升",
+      "duration": 8,
+      "cooldown": 12,
+      "color": "#e2c58d"
+    },
+    "revolver": {
+      "name": "死眼锁定",
+      "detail": "辅助锁定可见目标，开火时射向锁定点",
+      "duration": 8,
+      "cooldown": 12,
+      "color": "#df9674"
+    },
+    "sniper": {
+      "name": "贯穿弹",
+      "detail": "全额伤害贯穿沿途所有敌人，遇墙停止",
+      "duration": 8,
+      "cooldown": 16,
+      "color": "#adbbe5"
+    }
+  },
+  "debug": {
+    "lockCriticalChance": false
+  }
+}

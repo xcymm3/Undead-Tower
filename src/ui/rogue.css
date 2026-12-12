@@ -8,7 +8,7 @@
 .upgrade-panel{width:min(960px,100%);color:var(--color-rogue-paper)}.upgrade-panel h2{font-size:38px;margin:calc(var(--space-xs) + var(--space-sm)) 0}.upgrade-panel>p{color:var(--color-rogue-muted);line-height:1.7}
 .upgrade-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-md);margin:var(--space-xl) 0}.upgrade-card{text-align:left;background:var(--color-rogue-panel);border:1px solid var(--color-rogue-line);padding:var(--space-lg);color:var(--color-rogue-paper);cursor:pointer;min-height:220px}
 .upgrade-card h3{font-size:24px;margin:calc(var(--space-xs) + var(--space-md)) 0}.upgrade-card p{color:var(--color-rogue-muted)}.upgrade-card strong{display:block;color:var(--color-rogue-epic);margin-top:var(--space-lg);font-size:20px}.upgrade-card[aria-pressed=true]{border-color:var(--color-rogue-epic);background:var(--color-rogue-selected);box-shadow:inset 0 0 0 2px var(--color-rogue-epic)}.upgrade-card:focus-visible{outline:3px solid var(--color-rogue-focus);outline-offset:4px}
-.upgrade-panel .start-button{width:100%;justify-content:space-between}.upgrade-summary{display:flex;flex-wrap:wrap;gap:var(--space-md);font-size:12px;color:var(--color-rogue-muted);margin-top:var(--space-lg)}.wave-countdown{position:absolute;top:112px;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-sm) calc(var(--space-xs) + var(--space-sm));width:max-content;max-width:calc(100% - var(--space-xl));padding:var(--space-sm) var(--space-md);background:var(--color-rogue-deep);border-left:2px solid var(--color-rogue-epic);pointer-events:none;color:var(--color-rogue-paper)}.wave-countdown strong{font-size:24px;color:var(--color-rogue-epic)}.wave-countdown p{flex-basis:100%;margin:0;font-size:12px;line-height:1.5;color:var(--color-rogue-muted)}.survival-clock small{display:block;color:var(--color-rogue-paper);margin-top:var(--space-sm)}.pistol-choice{border:1px solid var(--color-rogue-epic);padding:var(--space-md);margin-top:var(--space-md);background:var(--color-rogue-panel);color:var(--color-rogue-paper);width:100%;text-align:left}.pistol-choice span{display:block;color:var(--color-rogue-muted);font-size:12px;margin-top:var(--space-sm)}.result-build{font-size:12px;color:var(--color-rogue-muted);line-height:1.9}
+.upgrade-panel .start-button{width:100%;justify-content:space-between}.upgrade-reroll{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);width:100%;margin:0 0 var(--space-sm);padding:var(--space-sm) var(--space-md);border:1px solid var(--color-rogue-epic);background:none;color:var(--color-rogue-paper);font-family:inherit;font-size:15px;text-align:left}.upgrade-reroll small{color:var(--color-rogue-muted);font-size:12px}.upgrade-reroll:disabled{opacity:.45;cursor:default}.upgrade-summary{display:flex;flex-wrap:wrap;gap:var(--space-md);font-size:12px;color:var(--color-rogue-muted);margin-top:var(--space-lg)}.wave-countdown{position:absolute;top:112px;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-sm) calc(var(--space-xs) + var(--space-sm));width:max-content;max-width:calc(100% - var(--space-xl));padding:var(--space-sm) var(--space-md);background:var(--color-rogue-deep);border-left:2px solid var(--color-rogue-epic);pointer-events:none;color:var(--color-rogue-paper)}.wave-countdown strong{font-size:24px;color:var(--color-rogue-epic)}.wave-countdown p{flex-basis:100%;margin:0;font-size:12px;line-height:1.5;color:var(--color-rogue-muted)}.survival-clock small{display:block;color:var(--color-rogue-paper);margin-top:var(--space-sm)}.pistol-choice{border:1px solid var(--color-rogue-epic);padding:var(--space-md);margin-top:var(--space-md);background:var(--color-rogue-panel);color:var(--color-rogue-paper);width:100%;text-align:left}.pistol-choice span{display:block;color:var(--color-rogue-muted);font-size:12px;margin-top:var(--space-sm)}.result-build{font-size:12px;color:var(--color-rogue-muted);line-height:1.9}
 @media(max-width:700px){.upgrade-screen{padding:calc(var(--space-3xl) + var(--space-lg)) var(--space-md) calc(var(--space-xs) + var(--space-md));align-items:start}.upgrade-cards{grid-template-columns:1fr;gap:var(--space-sm);margin:var(--space-md) 0}.upgrade-card{padding:var(--space-md);min-height:0}.upgrade-card h3{display:inline-block;margin:0 var(--space-md);font-size:20px}.upgrade-card p{margin:var(--space-sm) 0}.upgrade-card strong{margin-top:var(--space-sm)}.upgrade-panel h2{font-size:28px}.wave-countdown p{max-width:85%;text-align:center}}
 
 /* Hallmark · component: loadout and skill HUD · theme: existing Pine Ridge */
@@ -35,8 +35,20 @@
 .upgrade-card{display:flex;flex-direction:column;padding:calc(var(--space-xs) + var(--space-md));min-width:0;min-height:300px;border:3px solid var(--rarity-color);background:var(--color-rogue-panel);color:var(--color-rogue-paper);transition:background var(--dur-rogue) var(--ease-rogue),border-color var(--dur-rogue) var(--ease-rogue),transform var(--dur-rogue) var(--ease-rogue),opacity var(--dur-rogue) var(--ease-rogue)}
 .rarity-common { --rarity-color: #ffffff; }
 .rarity-rare { --rarity-color: #58a7ff; }
-.rarity-epic { --rarity-color: #c781ff; }
+.rarity-epic { --rarity-color: #a678ff; }
 .rarity-legendary { --rarity-color: #ff922e; }
+.rarity-mythic { --rarity-color: #ffd76a; }
+/* 神话品质：边框用彩色渐变，卡面保持原底色，读起来是「更高一档」而不是换了一套皮。
+   边框必须写在这条规则里、并且带上 .game-shell 前缀，否则会被 rpg.css 的 `.game-shell .upgrade-card`
+   统一边框（同权重、更晚声明）覆盖成普通暗金色，彩虹框就看不见了。 */
+.game-shell .upgrade-card.rarity-mythic {
+  border: 3px solid transparent;
+  border-image: linear-gradient(135deg, #ff5f6d, #ffc371, #7ee8fa, #a678ff, #ff5f6d) 1;
+  box-shadow: inset 0 0 0 1px #ffffff26, 0 0 26px #ffc37140;
+}
+.game-shell .upgrade-card.rarity-mythic::before {
+  background: linear-gradient(90deg, #ff5f6d, #ffc371, #7ee8fa, #a678ff);
+}
 .card-index{display:flex;justify-content:space-between;align-items:center;color:var(--rarity-color);font-size:12px}.card-index>span{font:20px var(--font-display);opacity:.65}
 .card-title{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-md);margin:var(--space-lg) 0 var(--space-sm)}.card-title>.upgrade-icon{color:var(--rarity-color)}.upgrade-card h3{margin:0;font-size:24px;font-weight:500;min-width:0;overflow-wrap:anywhere}
 .card-level{display:flex;justify-content:space-between;font-size:10px;color:var(--color-rogue-muted)}.card-level span{color:var(--rarity-color)}
@@ -48,11 +60,11 @@
 @keyframes upgrade-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @keyframes upgrade-leave{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
 .build-inventory{margin-top:var(--space-lg);min-width:0;text-shadow:none;color:var(--color-rogue-paper)}.build-heading{display:flex;justify-content:space-between;gap:calc(var(--space-xs) + var(--space-sm));align-items:center}.build-heading .label{font-size:9px;letter-spacing:1px}.build-heading small,.build-empty{font-size:10px;color:var(--color-rogue-muted)}
-.build-items{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-sm);max-height:210px;overflow-y:auto;padding:var(--space-xs)}.build-item{position:relative;flex:1 0 180px}.build-item button{display:flex;align-items:center;gap:var(--space-sm);width:100%;border:1px solid var(--color-rogue-line);border-left:2px solid var(--rarity-color);color:var(--color-rogue-paper);background:var(--color-rogue-panel);padding:var(--space-sm);text-align:left;cursor:help}.build-item svg{color:var(--rarity-color);flex-shrink:0}.build-item button span{font-size:11px}.build-item button b{font-size:10px;color:var(--rarity-color)}
+.build-items{display:flex;flex-wrap:wrap;gap:var(--space-sm);margin-top:var(--space-sm);max-height:210px;overflow-y:auto;padding:var(--space-xs)}.build-item{position:relative;flex:1 0 180px}.build-item button{display:flex;align-items:center;gap:var(--space-sm);width:100%;border:1px solid var(--color-rogue-line);border-left:2px solid var(--rarity-color);color:var(--color-rogue-paper);background:var(--color-rogue-panel);padding:var(--space-sm);text-align:left;cursor:help}.build-item svg{color:var(--rarity-color);flex-shrink:0}.build-item button span{font-size:11px}.build-item button .upgrade-badge{flex:none}.build-item button b{font-size:10px;color:var(--rarity-color)}
 .build-item button:focus-visible{outline:2px solid var(--color-rogue-focus);outline-offset:1px}.build-item button:hover{background:var(--color-rogue-selected)}
 .build-detail{display:none;padding:var(--space-sm);line-height:1.8;font-size:11px;background:var(--color-rogue-deep);border:1px solid var(--color-rogue-line)}.build-detail strong,.build-detail span{display:block}.build-detail span{color:var(--color-rogue-muted)}.build-item:focus-within .build-detail,.build-item:hover .build-detail{display:block}
 .build-inventory.compact{position:absolute;left:36px;bottom:180px;width:244px;pointer-events:auto;margin:0;background:var(--color-rogue-overlay);padding:var(--space-sm)}
-.compact .build-items{max-height:190px;gap:var(--space-xs)}.compact .build-item{flex:0 0 46px;position:static}.compact .build-item button{position:relative;padding:var(--space-xs);justify-content:center;min-height:43px}.compact .build-item button span{display:none}.compact .build-item button b{position:absolute;right:3px;bottom:2px}.compact .build-detail{position:absolute;left:0;bottom:100%;width:100%;z-index:3;box-sizing:border-box}
+.compact .build-items{max-height:190px;gap:var(--space-xs)}.compact .build-item{flex:0 0 46px;position:static}.compact .build-item button{position:relative;padding:var(--space-xs);justify-content:center;min-height:43px}.compact .build-item button .build-item-name{display:none}.compact .build-item button b{position:absolute;right:3px;bottom:2px}.compact .build-detail{position:absolute;left:0;bottom:100%;width:100%;z-index:3;box-sizing:border-box}
 .skill-hud{display:flex;align-items:center;gap:var(--space-sm);max-width:264px;min-width:235px;border-color:var(--skill-color,var(--color-rogue-line));padding-bottom:var(--space-md)}.skill-hud>.upgrade-icon{color:var(--skill-color)}.skill-copy>span{font-size:12px}.skill-hud strong{font-size:13px}.skill-hud.active{border-color:var(--skill-color);box-shadow:inset 0 -2px var(--skill-color)}.skill-hud.active strong{color:var(--skill-color)}.skill-hud.ready{border-color:var(--skill-color)}
 .skill-rifle{--skill-color:var(--color-skill-rifle)}.skill-p90{--skill-color:var(--color-skill-p90)}.skill-pistol{--skill-color:var(--color-skill-pistol)}.skill-revolver{--skill-color:var(--color-skill-revolver)}.skill-sniper{--skill-color:var(--color-skill-sniper)}
 .skill-meter{height:2px;position:absolute;left:16px;right:16px;bottom:8px;background:var(--color-rogue-line)}.skill-meter i{display:block;height:100%;background:var(--skill-color)}
@@ -75,9 +87,6 @@
 .phase-countdown .viewport canvas{cursor:none}
 
 /* Damage state stays legible against both the road and the forest. */
-.game-shell .hit-feedback{background:var(--color-rogue-deep);color:var(--color-rogue-paper);padding:var(--space-sm) var(--space-md);font-size:var(--text-md);letter-spacing:normal;pointer-events:none}
-.game-shell .hit-feedback.headshot{color:var(--color-accent)}
-.game-shell .hit-feedback small{color:var(--color-rogue-muted);font-size:var(--text-sm);letter-spacing:normal;margin-top:var(--space-xs)}
 
 
 .deployment-panel .rogue-weapons button { white-space: normal; }
@@ -107,3 +116,97 @@
 .upgrade-panel { display: flex; flex-direction: column; }
 .upgrade-scroll { display: contents; }
 .upgrade-scroll > .build-inventory { order: 1; }
+
+/* —— 悬浮详情窗：升级详情不再挤在卡片/条目下面 —— */
+.hover-detail { position: fixed; z-index: 1200; overflow: auto; pointer-events: none; padding: 14px 16px; background: var(--color-rogue-deep); border: 1px solid var(--color-rogue-line); border-left: 3px solid var(--color-rogue-epic); color: var(--color-rogue-paper); box-shadow: 0 18px 40px rgba(0,0,0,.55); animation: detail-in .12s var(--ease-rogue) both; }
+@keyframes detail-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+.hover-detail-body { display: grid; gap: 4px; font-size: 14px; line-height: 1.6; }
+.hover-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hover-detail-head strong { font-size: 19px; font-weight: 600; }
+.hover-rarity { font-size: 11px; letter-spacing: .08em; color: var(--color-rogue-muted); white-space: nowrap; }
+.hover-rarity.rarity-common { color: #ffffff; } .hover-rarity.rarity-rare { color: #58a7ff; } .hover-rarity.rarity-epic { color: #a678ff; } .hover-rarity.rarity-legendary { color: #ff922e; }
+.hover-rarity.rarity-mythic { color: transparent; background: linear-gradient(90deg, #ff5f6d, #ffc371, #7ee8fa, #a678ff); -webkit-background-clip: text; background-clip: text; }
+.hover-detail-level { margin: 0; font-size: 12px; color: var(--color-rogue-muted); }
+.hover-detail-text { margin: 2px 0 6px; }
+.hover-skill-tag { margin: 0; font-size: 12px; letter-spacing: .06em; color: var(--color-accent); }
+.hover-metrics { display: grid; gap: 4px; margin: 4px 0 0; padding: 8px 0 0; list-style: none; border-top: 1px solid var(--color-rogue-line); }
+.hover-metrics li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.hover-metrics span { color: var(--color-rogue-muted); }
+.hover-metrics b { font-weight: 600; color: var(--color-rogue-epic); }
+.hover-detail-now { margin: 6px 0 0; font-size: 12px; color: var(--color-rogue-epic); }
+.hover-hint { margin: 8px 0 0; font-size: 11px; color: var(--color-rogue-muted); }
+
+/* 卡片只留标题与摘要，完整数值进浮窗；摘要现在是「机制说明 + 数值」两段。 */
+.upgrade-card { min-height: 0; }
+.upgrade-card .card-summary { display: block; margin-top: auto; padding-top: .625rem; border-top: 1px solid var(--color-rogue-line); font-size: 1.0625rem; font-weight: 500; line-height: 1.55; color: var(--color-rogue-paper); }
+.upgrade-card .card-detail { display: block; }
+.upgrade-card .card-metrics { display: flex; flex-wrap: wrap; gap: .15rem .75rem; margin-top: .45rem; padding-top: .4rem; border-top: 1px dashed rgba(216, 178, 113, .22); font-size: .92em; color: var(--color-rogue-epic); }
+.upgrade-card .card-metrics span { white-space: nowrap; }
+.skill-tag { margin-right: 6px; font-style: normal; font-weight: 700; color: var(--color-accent); }
+
+/* —— 全服排行榜状态 —— */
+.cloud-board-status { display: grid; justify-items: start; gap: 8px; padding: 18px 4px; font-size: 14px; color: var(--color-rogue-muted); }
+.cloud-board-status p { margin: 0; color: var(--color-rogue-paper); }
+.cloud-board-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--color-rogue-muted); }
+.cloud-board-status small { font-size: 12px; }
+.cloud-board-status.error p { color: var(--color-rogue-error); }
+.leaderboard-table.compact td, .leaderboard-table.compact th { font-size: 12px; padding: 6px 8px; }
+.leaderboard-table td:nth-child(2) { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* —— 全服榜：左侧枪械列表，右侧榜单 —— */
+.leaderboard-browser { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
+.leaderboard-weapons { display: grid; gap: 6px; min-width: 0; }
+.leaderboard-weapons button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 1px solid var(--color-rogue-line); border-left: 3px solid transparent; background: var(--color-rogue-panel); color: var(--color-rogue-paper); cursor: pointer; text-align: left; font-size: 13px; line-height: 1.3; transition: background var(--dur-rogue) var(--ease-rogue), border-color var(--dur-rogue) var(--ease-rogue); }
+.leaderboard-weapons button img { width: 54px; height: 27px; object-fit: contain; opacity: .8; flex-shrink: 0; }
+.leaderboard-weapons button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leaderboard-weapons button[aria-pressed="true"] { border-left-color: var(--color-rogue-epic); background: var(--color-rogue-selected); color: var(--color-rogue-paper); }
+.leaderboard-weapons button[aria-pressed="true"] img { opacity: 1; }
+@media (hover: hover) { .leaderboard-weapons button:hover { background: var(--color-rogue-selected); } }
+.leaderboard-weapons button:focus-visible { outline: 2px solid var(--color-rogue-focus); outline-offset: 2px; }
+.leaderboard-board { min-width: 0; }
+@media (max-width: 700px) {
+  .leaderboard-browser { grid-template-columns: minmax(0, 1fr); }
+  .leaderboard-weapons { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow-x: auto; padding-bottom: 4px; }
+  .leaderboard-weapons button { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 12px; }
+  .leaderboard-weapons button img { width: 100%; height: 24px; }
+}
+.settings-dialog.leaderboard-dialog { width: min(720px, calc(100% - 32px)); }
+
+/* 暗色战术卡片：三选一与选枪共用 */
+.upgrade-card {
+  position: relative; border: 1px solid #ffffff1f;
+  background: linear-gradient(165deg, #131d1c 0%, #0a1211 72%);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.upgrade-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--rarity-color, #8a9a8c); opacity: .9; }
+.upgrade-card:hover { border-color: var(--rarity-color, #8a9a8c); }
+.upgrade-card[aria-pressed="true"] { border-color: var(--rarity-color); box-shadow: inset 0 0 0 1px var(--rarity-color), 0 0 26px #000000a0; }
+.upgrade-panel > .start-button, .upgrade-reroll {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* 技能专属战术图：主题色 + 就绪发光 */
+.skill-art { display: block; color: #e8b260; transition: filter .2s; }
+.skill-art-rifle { color: #e8b260; }
+.skill-art-p90 { color: #82cdd2; }
+.skill-art-pistol { color: #e2c58d; }
+.skill-art-revolver { color: #df9674; }
+.skill-art-sniper { color: #adbbe5; }
+.skill-hud.ready .skill-art { filter: drop-shadow(0 0 7px currentColor); }
+.skill-hud.active .skill-art { filter: drop-shadow(0 0 11px currentColor) brightness(1.15); }
+.skill-hud.cooldown .skill-art { opacity: .45; filter: none; }
+.armory-skill .skill-art { filter: drop-shadow(0 0 8px currentColor); }
+
+/* 刷新：三张卡片依次翻出，再换一组 */
+.upgrade-cards.is-shuffling .upgrade-card { animation: card-shuffle 200ms var(--ease-out, ease-out) both; }
+.upgrade-cards.is-shuffling .upgrade-card:nth-child(2) { animation-delay: 28ms; }
+.upgrade-cards.is-shuffling .upgrade-card:nth-child(3) { animation-delay: 56ms; }
+@keyframes card-shuffle {
+  0% { opacity: 1; transform: none; }
+  42% { opacity: .08; transform: translateY(-9px) rotate(-1.2deg) scale(.98); }
+  100% { opacity: 1; transform: none; }
+}
+.upgrade-reroll { transition: border-color .15s, color .15s, box-shadow .15s; }
+.upgrade-reroll:not(:disabled):hover { border-color: #e8b260; color: #ffe6b8; box-shadow: inset 0 0 0 1px #e8b26055, 0 0 16px #e8b26022; }
+.upgrade-reroll:not(:disabled):active { transform: translateY(1px); }

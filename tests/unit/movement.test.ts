@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import { CROWD } from '../../src/game/config';
+import { CROWD, SURVIVAL } from '../../src/game/config';
 import { Encounter, distanceToBreach } from '../../src/game/encounter';
 import type { Position, Zombie } from '../../src/game/encounter';
 import { seededRandom } from '../../src/game/geometry';
 import { CrowdMovement } from '../../src/game/movement';
-import { SpawnDirector } from '../../src/game/spawn';
+import { SPAWN_ZONES, SpawnDirector } from '../../src/game/spawn';
 import { ZombieField } from '../../src/game/zombies';
 
 const zombie = (id: number, x: number, z: number): Zombie => ({ id, x, z, kind: 'normal', health: 100, armorHealth: 0, maxHealth: 100, downTime: 0, bornAt: 0 });
@@ -21,10 +21,14 @@ describe('直线追击与拥挤避让', () => {
     }
     const encounter = new Encounter(); encounter.reset('survival', 'hard');
     encounter.zombies = [zombie(42, 0, 0.99)];
+    // 只留最后一格血，这一口就是致命伤，才会记下突破者。
+    encounter.health = SURVIVAL.hitDamage;
     encounter.update(1, () => ({ x: 0, z: -100 }));
+    expect(encounter.failed).toBe(true);
     expect(encounter.breachedId).toBe(42);
     encounter.reset('survival', 'hard');
     expect(encounter.breachedId).toBeNull();
+    expect(encounter.health).toBe(SURVIVAL.playerHealth);
   });
   it('不同方向的孤立僵尸全程沿最短直线朝玩家前进，在最近防线交点停止', () => {
     for (const start of [{ x: -12, z: -20 }, { x: 0, z: -40 }, { x: 15, z: -18 }]) {
@@ -50,8 +54,8 @@ describe('直线追击与拥挤避让', () => {
     const camera = new PerspectiveCamera(61, 1.6, 0.025, 220);
     camera.position.set(0, 4.8, 9); camera.rotation.x = -0.105; camera.updateMatrixWorld();
     const director = new SpawnDirector(seededRandom(42));
-    const spawns = Array.from({ length: 64 }, () => director.next(camera));
-    expect(new Set(spawns.map(p => p.spawnZone)).size).toBe(8);
+    const spawns = Array.from({ length: SPAWN_ZONES.length * 8 }, () => director.next(camera));
+    expect(new Set(spawns.map(p => p.spawnZone)).size).toBe(SPAWN_ZONES.length);
     expect(new Set(spawns.filter(p => p.spawnZone === 'north-road').map(p => p.x)).size).toBe(8);
     for (const spawn of spawns) {
       expect(spawn).not.toHaveProperty('waypoint');
@@ -114,7 +118,8 @@ describe('直线追击与拥挤避让', () => {
     const forward = new Vector3(0, 0, 1).transformDirection(matrix);
     const current = encounter.zombies[0];
     const displacement = new Vector3(current.x - before.x, 0, current.z - before.z).normalize();
-    forward.y = 0; expect(forward.normalize().dot(displacement)).toBeCloseTo(1, 5);
+    // 骨骼步态带约 0.04rad 的前倾起伏，方向仍与位移一致。
+    expect(forward.dot(displacement)).toBeGreaterThan(0.999);
     field.dispose();
   });
 
@@ -128,13 +133,14 @@ describe('直线追击与拥挤避让', () => {
     expect(b.heading).toBeCloseTo(Math.atan2(b.x - 5, b.z + 20), 10);
   });
 
-  it('常见帧率下密集僵尸均可到达防线，不在终点附近绕圈或僵持', () => {
+  it('常见帧率下密集僵尸几乎同时到达防线，不在终点附近绕圈或僵持', () => {
     const results = [20, 60, 144].map(fps => {
       const encounter = new Encounter(); encounter.reset('survival', 'easy');
       encounter.zombies = [zombie(99, 0, -5), zombie(100, 0, -5)];
-      for (let i = 0; i < 15 * fps && !encounter.failed; i++) encounter.update(1 / fps, () => ({ x: 1000, z: -1000 }));
-      expect(encounter.failed).toBe(true);
-      expect(encounter.nearest).toBeCloseTo(8, 8);
+      for (let i = 0; i < 15 * fps && encounter.hitCount === 0; i++) encounter.update(1 / fps, () => ({ x: 1000, z: -1000 }));
+      // 能啃到就说明它们确实走到了防线，而不是在附近绕圈。
+      expect(encounter.hitCount).toBe(1);
+      expect(encounter.health).toBe(SURVIVAL.playerHealth - SURVIVAL.hitDamage);
       return encounter.elapsed;
     });
     expect(Math.max(...results) - Math.min(...results)).toBeLessThan(0.025);

@@ -1,0 +1,351 @@
+{
+  "difficultyStep": 3,
+  "rateWindow": 11,
+  "minRate": 1.6,
+  "growth": {
+    "normalEvery": 2,
+    "coneEvery": 3,
+    "bucketEvery": 4,
+    "roleRampStart": 8,
+    "roleRampDivisor": 8,
+    "addedRoleBase": 4,
+    "wave8SpecialSlots": 1
+  },
+  "legacy": {
+    "normalPerWave": 18,
+    "normalUntilWave": 5,
+    "coneModeUntilWave": 6,
+    "coneUntilWave": 10
+  },
+  "intel": {
+    "football": {
+      "wave": 3,
+      "tip": "橄榄球僵尸：移动速度约为普通僵尸的两倍"
+    },
+    "wizard": {
+      "wave": 4,
+      "tip": "巫师：受到非致命伤害后 0.5 秒瞬移并重新选择目标"
+    },
+    "giant": {
+      "wave": 7,
+      "tip": "巨人：体型巨大、护甲极厚、移动缓慢"
+    },
+    "charger": {
+      "wave": 9,
+      "tip": "突进者：蓄力后沿通路高速突进，蓄力期间被击中会打断"
+    },
+    "howler": {
+      "wave": 11,
+      "tip": "号令者：蓄势完成后使附近僵尸短暂提速"
+    },
+    "berserker": {
+      "wave": 12,
+      "tip": "狂暴者：生命降到一半后进入永久狂暴并提速"
+    },
+    "sniper": {
+      "wave": 8,
+      "tip": "狙击手：原地瞄准 3 秒后对哨塔开火，伤害随波次递增（每波 +2）"
+    }
+  },
+  "base": {
+    "wave1": {
+      "normal": 10,
+      "cone": 0,
+      "bucket": 0,
+      "football": 0,
+      "giant": 0,
+      "wizard": 0,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave2": {
+      "normal": 12,
+      "cone": 0,
+      "bucket": 0,
+      "football": 0,
+      "giant": 0,
+      "wizard": 0,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave3": {
+      "normal": 14,
+      "cone": 2,
+      "bucket": 0,
+      "football": 0,
+      "giant": 0,
+      "wizard": 0,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave4": {
+      "normal": 15,
+      "cone": 3,
+      "bucket": 0,
+      "football": 1,
+      "giant": 0,
+      "wizard": 0,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave5": {
+      "normal": 16,
+      "cone": 4,
+      "bucket": 2,
+      "football": 1,
+      "giant": 0,
+      "wizard": 0,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave6": {
+      "normal": 17,
+      "cone": 4,
+      "bucket": 3,
+      "football": 1,
+      "giant": 0,
+      "wizard": 1,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave7": {
+      "normal": 18,
+      "cone": 5,
+      "bucket": 4,
+      "football": 1,
+      "giant": 0,
+      "wizard": 1,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave8": {
+      "normal": 18,
+      "cone": 6,
+      "bucket": 4,
+      "football": 2,
+      "giant": 1,
+      "wizard": 1,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave9": {
+      "normal": 19,
+      "cone": 6,
+      "bucket": 5,
+      "football": 2,
+      "giant": 1,
+      "wizard": 1,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave10": {
+      "normal": 20,
+      "cone": 7,
+      "bucket": 5,
+      "football": 2,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave11": {
+      "normal": 20,
+      "cone": 7,
+      "bucket": 6,
+      "football": 2,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave12": {
+      "normal": 21,
+      "cone": 7,
+      "bucket": 6,
+      "football": 2,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave13": {
+      "normal": 21,
+      "cone": 8,
+      "bucket": 6,
+      "football": 3,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 1,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave14": {
+      "normal": 22,
+      "cone": 8,
+      "bucket": 7,
+      "football": 3,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 1,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave15": {
+      "normal": 22,
+      "cone": 8,
+      "bucket": 7,
+      "football": 3,
+      "giant": 2,
+      "wizard": 2,
+      "charger": 2,
+      "howler": 1,
+      "berserker": 0
+    },
+    "wave16": {
+      "normal": 22,
+      "cone": 9,
+      "bucket": 7,
+      "football": 3,
+      "giant": 2,
+      "wizard": 3,
+      "charger": 2,
+      "howler": 1,
+      "berserker": 0
+    },
+    "wave17": {
+      "normal": 23,
+      "cone": 9,
+      "bucket": 8,
+      "football": 4,
+      "giant": 2,
+      "wizard": 3,
+      "charger": 2,
+      "howler": 1,
+      "berserker": 0
+    },
+    "wave18": {
+      "normal": 23,
+      "cone": 9,
+      "bucket": 8,
+      "football": 4,
+      "giant": 2,
+      "wizard": 3,
+      "charger": 3,
+      "howler": 1,
+      "berserker": 1
+    },
+    "wave19": {
+      "normal": 24,
+      "cone": 10,
+      "bucket": 8,
+      "football": 4,
+      "giant": 3,
+      "wizard": 3,
+      "charger": 3,
+      "howler": 2,
+      "berserker": 1
+    },
+    "wave20": {
+      "normal": 24,
+      "cone": 10,
+      "bucket": 9,
+      "football": 5,
+      "giant": 3,
+      "wizard": 4,
+      "charger": 3,
+      "howler": 2,
+      "berserker": 2
+    }
+  },
+  "inserted": {
+    "wave2": {
+      "normal": 12,
+      "cone": 3,
+      "bucket": 0,
+      "football": 0,
+      "giant": 0,
+      "wizard": 0,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave4": {
+      "normal": 15,
+      "cone": 4,
+      "bucket": 2,
+      "football": 0,
+      "giant": 0,
+      "wizard": 1,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave6": {
+      "normal": 18,
+      "cone": 7,
+      "bucket": 4,
+      "football": 1,
+      "giant": 0,
+      "wizard": 1,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave8": {
+      "normal": 0,
+      "cone": 29,
+      "bucket": 6,
+      "football": 3,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 0,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave10": {
+      "normal": 0,
+      "cone": 29,
+      "bucket": 8,
+      "football": 3,
+      "giant": 1,
+      "wizard": 2,
+      "charger": 2,
+      "howler": 0,
+      "berserker": 0
+    },
+    "wave11": {
+      "normal": 0,
+      "cone": 0,
+      "bucket": 40,
+      "football": 3,
+      "giant": 2,
+      "wizard": 3,
+      "charger": 3,
+      "howler": 1,
+      "berserker": 0
+    },
+    "wave12": {
+      "normal": 0,
+      "cone": 0,
+      "bucket": 44,
+      "football": 6,
+      "giant": 3,
+      "wizard": 4,
+      "charger": 3,
+      "howler": 2,
+      "berserker": 2
+    }
+  }
+}
