@@ -13,7 +13,7 @@ globalThis.FileReader = class {
     this.onloadend();
   }
 };
-const folder = new URL('../public/models/', import.meta.url);
+const folder = new URL('../src/assets/models/', import.meta.url);
 await mkdir(folder, { recursive: true });
 const weapons = {"rifle": "Rifle", "p90": "P90", "pistol": "Pistol", "revolver": "Revolver", "sniper": "SniperRifle"};
 for (const [id, basename] of Object.entries(weapons)) {
