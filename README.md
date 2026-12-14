@@ -1,37 +1,39 @@
-# 深圳：最后守望者
+# 深圳：最后守望者 · 独立版
 
 ![游戏封面](public/cover.png)
 
-在深圳湾的夜色中守住疏散路线。首次开始游戏会播放八幕序章，可以跳过，也可以在选枪界面重放。普通和硬核模式都有 20 波，硬核模式关闭辅助瞄准。第 10、20 波有首领，通关后可以继续挑战无尽模式。
+`standalone` 分支使用 React、TypeScript、Three.js 和 Vite。八幕漫画、五个模型、武器立绘和字体均随游戏提供。进入游戏、升级、结算与查看本机排行都无需登录或连接外网。原 Craft v347 恢复版保留在 `2.0` 分支。
 
-本仓库以 2026 年 12 月 12 日取回的 Craft v347 为恢复基线，使用 LightGame 1.1.0、Three.js 和 React。文件来源与验证范围见[恢复记录](SPEC/PROGRESS.md)。
+## 本地运行
 
-## 本地启动
-
-建议使用 Node.js 22.12 或更高版本。在项目目录运行以下命令，然后打开终端显示的本地地址。Windows 也可以运行 `start-game.cmd`。
+使用支持 WebGL 2 的浏览器和 Node.js 22.12 或更高版本。Windows 可运行 `start-game.cmd`，也可以在项目目录执行以下命令。
 
 ```powershell
 npm ci
 npm run dev
 ```
 
-电脑端用鼠标瞄准，左键射击，右键释放技能，R 换弹，Esc 暂停或继续。手机横屏可用左侧滑动瞄准、右侧开火，也可在设置里切换点按射击。
+首次安装依赖需要网络或完整的 npm 缓存。打开终端显示的本地地址。首次开始游戏会播放八幕序章，可以跳过，选枪界面提供「重放剧情」。
 
-## 构建与检查
+## 构建与离线部署
 
 ```powershell
-npm run runtime:verify
-npm test -- --maxWorkers=4 --testTimeout=30000
-node scripts/verify-practice.mjs
-npm run build
+npm run verify
 npm run preview -- --host 127.0.0.1 --port 4285
 ```
 
-生产预览地址为 <http://127.0.0.1:4285/>。构建会导出配置并执行类型检查。平台身份和云排行榜需要 Craft 环境，本地排行榜按波数和击杀数记录成绩。
+`verify` 依次运行单元测试、类型检查、生产构建与练习场脚本。单独构建使用 `npm run build`。部署时只需复制 `dist/` 内的文件并用静态 HTTP 服务提供，支持子目录。浏览器直接双击 HTML 可能会拦截 ES 模块和模型加载。
 
-## 资源与文档
+## 玩法与存档
 
-- 五个 GLB 在 `src/assets/models/`，来源见[模型说明](public/models/CREDITS.txt)。四个本地字体文件在 `public/fonts/`。
-- 八张漫画和 24 段音频通过 Craft CDN 加载。默认配置在 `configs/assets.json`，本地开发和构建都会应用 `unified_data_control_config.json` 的面板取值。
-- [作品介绍](SPEC/plan/作品介绍.md) · [八幕序章](SPEC/plan/序幕文案.md) · [升级一览](SPEC/plan/升级一览.md) · [移动端布局](SPEC/plan/移动端布局约定.md)
-- 调整 `configs/upgrades.json` 后运行 `node scripts/gen-upgrade-doc.mjs` 重新生成升级一览。
+- 电脑端用鼠标瞄准，左键射击，右键释放技能，R 换弹，Esc 暂停或继续。手机横屏支持双指或点按操作。
+- 普通与硬核模式均有 20 波。硬核模式关闭辅助瞄准。守住第 20 波后可以继续无尽模式。
+- 成绩按通过波数排序，同波比较总击杀数。保留最好的 200 局，菜单显示总榜和分武器前十，结算页显示当前武器前十。缺少武器信息的旧成绩仅进入总榜。
+- 排行榜、天赋、图鉴、设置和成就保存在当前浏览器的本地存储中。更换浏览器、域名或端口不会自动迁移数据。清除站点数据会移除存档。
+
+## 资源与配置
+
+- [八幕序章](SPEC/plan/序幕文案.md) 对应 `public/comic/01.webp` 至 `08.webp`，每张小于 200 KB。
+- `configs/assets.json` 中 24 个音频地址暂留空。游戏沿用 Web Audio 合成声。补充文件可放入 `public/audio/`，填入形如 `./audio/menu.mp3` 的路径后重新构建。
+- 五个模型位于 `src/assets/models/`，由 Three.js 的 GLTFLoader 加载。[模型来源](public/models/CREDITS.txt) · [第三方许可](public/THIRD-PARTY-NOTICES.txt)
+- [玩法说明](SPEC/DESIGN.md) · [升级一览](SPEC/plan/升级一览.md) · [工程进度](SPEC/PROGRESS.md)
