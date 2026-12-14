@@ -1,11 +1,4 @@
-序幕四格漫画走「项目资源库」：在平台右侧「资源 → 项目资源库」里选中对应资源卡即可取到路径，
-再写进 configs/assets.json 的 comic_panel_1 ~ comic_panel_4（configure/组件都只读这份配置）。
-
-四格顺序：
-  1  夜里的街边茶摊，深圳湾的灯还亮着
-  2  人群冲向街口，后面已经有东西跟上来
-  3  柜底的旧枪与褪色的军装照
-  4  守在人行道边，掩护平民上车
-
-图片保持 16:9 最合适：横屏时一格正好是四分之一屏，不会被裁掉主体。
-本文件只是维护说明，不参与运行时。
+序幕使用八张 16:9 漫画，按 comic_panel_1 至 comic_panel_8 播放。
+在 Craft 的项目资源库中更换对应图片。configs/assets.json 保存默认地址，
+unified_data_control_config.json 保存面板取值，构建时会应用这些取值。
+字幕与顺序见 src/ui/comicPanels.ts，播放节奏见 src/ui/comicTimeline.ts。
