@@ -24,7 +24,7 @@ describe('枪械模型地址', () => {
   });
 
   it('绝对地址同样支持重试参数，不会被页面基准改写', () => {
-    const cdn = 'https://file.craft.qq.com/Game/models/rifle.glb';
+    const cdn = 'https://example.com/models/rifle.glb';
     expect(weaponAssetUrl(cdn, 0, base)).toBe(cdn);
     expect(weaponAssetUrl(cdn, 2, base)).toBe(`${cdn}?retry=2`);
   });

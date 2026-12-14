@@ -1,8 +1,6 @@
 import type { ZombieKind } from './config';
 import type { WeaponId } from './weapons';
 import assets from '../../configs/assets.json';
-import runtime from '../../game-runtime.json';
-import { resolveAssetUrl } from '../../runtime/lightgame/1.1.0/tools/assets.mjs';
 import { synthesizeDeath, synthesizeMusic } from './soundSynthesis';
 import { METAL_VARIANTS, METAL_VOICES, metalRecipe, synthesizeMetal } from './metalSynthesis';
 
@@ -34,10 +32,10 @@ export function musicTrimFor(rms: number, peak = 0, target = MUSIC_TARGET_RMS) {
   const byRms = Math.min(40, Math.max(0.5, target / rms));
   return peak > 0 ? Math.min(byRms, Math.max(0.5, 0.85 / peak)) : byRms;
 }
-/** 资产键只在配置里出现；URL 由 resolveAssetUrl 按运行时 CDN 前缀展开。 */
+// 可选音频只读取本地相对路径。空槽直接使用 Web Audio 合成声。
 const assetUrl = (key: string) => {
   const path = (assets as Record<string, string>)[key];
-  return path ? resolveAssetUrl(path, { cdnBaseUrl: runtime.cdnBase }) : '';
+  return path?.startsWith('./') ? path : '';
 };
 const MUSIC_URL = assetUrl('bgm_battle');
 /** Boss 战专用曲：只在舞王在场时播放，波次结束后切回战斗曲。 */
@@ -251,7 +249,7 @@ export class GameAudio {
         .then(list => { if (!this.disposed) this.deathClips = list.filter((buffer): buffer is AudioBuffer => Boolean(buffer)); })
         .finally(() => { this.deathClipLoading = false; });
     }
-    if (!this.shotClips.size && !this.shotClipLoading) {
+    if (!this.shotClips.size && !this.shotClipLoading && Object.values(GUNSHOT_URLS).some(Boolean)) {
       this.shotClipLoading = true;
       const entries = Object.entries(GUNSHOT_URLS).filter(([, url]) => Boolean(url)) as [WeaponId, string][];
       void Promise.all(entries.map(async ([id, url]) => [id, await this.decodeClip(url)] as const))

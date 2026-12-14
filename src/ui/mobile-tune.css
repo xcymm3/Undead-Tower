@@ -519,8 +519,8 @@
 [data-platform="mobile"] .leaderboard-scroll::-webkit-scrollbar { width: 0; height: 0; }
 [data-platform="mobile"] .leaderboard-table th,
 [data-platform="mobile"] .leaderboard-table td { font-size: 12px; padding: 6px 5px; }
-[data-platform="mobile"] .cloud-board-status { padding: 10px 2px; }
-[data-platform="mobile"] .cloud-board-status p { font-size: 14px; }
+[data-platform="mobile"] .local-board-status { padding: 10px 2px; }
+[data-platform="mobile"] .local-board-status p { font-size: 14px; }
 
 /* 设置：卡片铺满可用高度；没有底部「完成」后内容从顶部排起，关闭只用右上角 × */
 [data-platform="mobile"] .settings-card {
@@ -598,7 +598,7 @@
 [data-platform="mobile"] .result-screen::-webkit-scrollbar { width: 0; height: 0; }
 [data-platform="mobile"] .result-panel {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  /* 和电脑端同一结构：左列成绩与按钮，右列全服排行榜。整块撑满结束页高度。 */
+  /* 和电脑端同一结构：左列成绩与按钮，右列本机排行榜。整块撑满结束页高度。 */
   gap: 14px; width: 100%; max-height: none; height: 100%; min-height: 0; margin: 0; padding: 0;
   overflow: hidden; align-content: stretch; align-items: stretch;
 }
@@ -636,7 +636,7 @@
   scrollbar-width: none; -ms-overflow-style: none;
 }
 [data-platform="mobile"] .result-board-scroll::-webkit-scrollbar { width: 0; height: 0; }
-/* 只让外层 result-board-scroll 滚，CloudLeaderboard 自己的滚动层不要再套一层。 */
+/* 只让外层 result-board-scroll 滚，LocalLeaderboard 自己的滚动层不要再套一层。 */
 [data-platform="mobile"] .result-board-scroll .leaderboard-scroll {
   height: auto; max-height: none; overflow: visible;
 }
@@ -743,14 +743,14 @@
   }
 }
 [data-platform="mobile"] .leaderboard-board { display: grid; grid-template-rows: minmax(0, 1fr); }
-[data-platform="mobile"] .cloud-board-status {
+[data-platform="mobile"] .local-board-status {
   display: grid; align-content: center; justify-items: center; gap: 10px;
   height: 100%; padding: 18px 16px; text-align: center;
   border: 1px dashed rgba(216, 178, 113, .28); background: rgba(10, 13, 17, .6);
 }
-[data-platform="mobile"] .cloud-board-status p { font-size: 14px; line-height: 1.6; max-width: 34em; }
-[data-platform="mobile"] .cloud-board-status small { font-size: 12px; line-height: 1.6; color: #a89f8c; }
-[data-platform="mobile"] .cloud-board-status .text-button {
+[data-platform="mobile"] .local-board-status p { font-size: 14px; line-height: 1.6; max-width: 34em; }
+[data-platform="mobile"] .local-board-status small { font-size: 12px; line-height: 1.6; color: #a89f8c; }
+[data-platform="mobile"] .local-board-status .text-button {
   min-height: 38px; padding: 0 18px; margin-top: 2px;
   border: 1px solid rgba(216, 178, 113, .5); color: #ffe0a6;
   background: linear-gradient(180deg, #16302e, #08110f);
@@ -914,7 +914,7 @@
 }
 [data-platform="mobile"] .leaderboard-dialog[open] { align-content: stretch; }
 [data-platform="mobile"] .leaderboard-board { align-self: stretch; min-height: 0; }
-[data-platform="mobile"] .leaderboard-board .cloud-board-status,
+[data-platform="mobile"] .leaderboard-board .local-board-status,
 [data-platform="mobile"] .leaderboard-board .leaderboard-scroll { align-self: stretch; height: 100%; }
 [data-platform="mobile"] .leaderboard-weapons button span {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
@@ -938,13 +938,13 @@
 }
 
 /* ---------- 排行榜空状态：居中卡片 + 表头骨架，别做成巨大空框 ---------- */
-[data-platform="mobile"] .leaderboard-board .cloud-board-status {
+[data-platform="mobile"] .leaderboard-board .local-board-status {
   align-self: start; justify-self: stretch;
   width: 100%; height: auto; min-height: 0;
   margin: 0; padding: 14px 16px; gap: 8px;
 }
-[data-platform="mobile"] .leaderboard-board .cloud-board-status::before {
-  content: '排名 · 玩家 · 通过波数 · 末波击杀';
+[data-platform="mobile"] .leaderboard-board .local-board-status::before {
+  content: '排名 · 武器 · 通过波数 · 总击杀';
   display: block; width: 100%; padding-bottom: 7px; margin-bottom: 8px;
   border-bottom: 1px solid rgba(216, 178, 113, .3);
   font-size: 11px; letter-spacing: .16em; color: #9c9481; text-align: left;

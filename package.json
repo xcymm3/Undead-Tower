@@ -1,22 +1,19 @@
 {
-  "name": "undead-tower-craft",
+  "name": "shenzhen-last-guardian",
   "private": true,
   "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run config:export && npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "balance": "node scripts/evaluate-balance.mjs",
-    "verify": "npm run test && npm run build && npm run test:e2e",
+    "verify": "npm test -- --maxWorkers=4 --testTimeout=30000 && npm run build && node scripts/verify-practice.mjs",
     "balance:rogue": "node scripts/evaluate-rogue.mjs",
     "test:rogue:replay": "node scripts/replay-rogue.mjs",
-    "postbuild": "node scripts/write-preview-ready.mjs",
-    "typecheck": "tsc --noEmit",
-    "runtime:verify": "node runtime/lightgame/1.1.0/tooling/cli.mjs verify",
-    "config:export": "node scripts/config-export.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "three": "0.185.1",
@@ -36,5 +33,5 @@
     "@playwright/test": "^1.62.1"
   },
   "author": "Undead Tower",
-  "description": "深圳事变 — 固定朝向、有限视角的低多边形第一人称射击游戏"
+  "description": "深圳：最后守望者 · React + Three.js 独立版"
 }

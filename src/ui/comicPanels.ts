@@ -1,13 +1,4 @@
-/**
- * 序幕八个场景的图片与文案。
- *
- * 只从 `configs/assets.json` 取图，不在组件里写死路径：
- * 换图 / 放到资源库 / 面板里覆盖都只动配置。
- * 解析走 resolveAssetUrl，`./` 开头的本地打包资源保持相对路径，`Game/` 开头的库资源补 CDN 前缀。
- */
 import assets from '../../configs/assets.json';
-import runtime from '../../game-runtime.json';
-import { resolveAssetUrl } from '../../runtime/lightgame/1.1.0/tools/assets.mjs';
 
 /** 顺序即放映顺序：第一幕到第八幕。 */
 export const COMIC_PANEL_KEYS = [
@@ -20,16 +11,6 @@ export interface ComicScene {
   src: string;
   chapter: string;
   caption: string;
-}
-
-function panelUrl(key: string): string {
-  const path = (assets as Record<string, string>)[key];
-  if (!path) return '';
-  try {
-    return resolveAssetUrl(path, { cdnBaseUrl: runtime.cdnBase });
-  } catch {
-    return '';
-  }
 }
 
 /**
@@ -83,7 +64,7 @@ const SCENE_META: Array<Omit<ComicScene, 'src'>> = [
 
 export const COMIC_SCENES: ComicScene[] = SCENE_META.map(scene => ({
   ...scene,
-  src: panelUrl(scene.key),
+  src: assets[scene.key],
 }));
 
 /** 兼容旧调用：只取按顺序排列的图片地址。 */

@@ -16,7 +16,7 @@ function MenuIcon({ name }: { name: 'play' | 'talents' | 'achievements' | 'rank'
       // 奖章星
       return <svg {...common}><path d="m12 3.8 2.6 5.3 5.9.8-4.3 4.1 1.1 5.8L12 17.1l-5.3 2.7 1.1-5.8L3.5 9.9l5.9-.8z" /></svg>;
     case 'rank':
-      // 奖杯：全服排行
+      // 奖杯：本机排行
       return <svg {...common}><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 5.5H5.5V7a3 3 0 0 0 3 3M16 5.5h2.5V7a3 3 0 0 1-3 3" /><path d="M12 13v4M9 20h6" /></svg>;
     case 'bestiary':
       // 摊开的书：图鉴

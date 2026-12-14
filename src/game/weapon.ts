@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadGlbModel } from '../../runtime/lightgame/1.1.0/tools/glb.mjs';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import rifleModel from '../assets/models/rifle.glb?url';
 import p90Model from '../assets/models/p90.glb?url';
@@ -10,7 +10,7 @@ import { WEAPONS } from './weapons';
 import { weaponAssetUrl } from './weaponAssets';
 import type { WeaponDefinition, WeaponId } from './weapons';
 
-/** 模型作为打包资源与主包一起部署，不再经 configs/assets.json 的地址，避免平台改写成失效的版本路径。 */
+/** Vite 将五个模型打包为带内容哈希的本地资源。 */
 export const WEAPON_MODEL_URLS: Record<WeaponId, string> = {
   rifle: rifleModel, p90: p90Model, pistol: pistolModel, revolver: revolverModel, sniper: sniperModel,
 };
@@ -268,7 +268,9 @@ export class WeaponView {
   private disposed = false;
   private order: number[];
   loaded = false;
-  constructor(private renderer: THREE.WebGLRenderer, priority: WeaponId = 'pistol', autoStart = true) {
+  private readonly loader = new GLTFLoader();
+
+  constructor(priority: WeaponId = 'pistol', autoStart = true) {
     this.root.add(this.muzzle); this.muzzle.add(this.flash, this.light);
     const flame = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), new THREE.MeshBasicMaterial({ color: 0xffdd86, depthWrite: false }));
     flame.scale.set(0.75, 0.75, 2.6); flame.position.z = -0.065; this.flash.add(flame); this.flash.visible = false;
@@ -314,7 +316,7 @@ export class WeaponView {
     const source = WEAPON_MODEL_URLS[definition.id];
     for (let attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
       try {
-        const gltf = await loadGlbModel(THREE, this.renderer, weaponAssetUrl(source, attempt, document.baseURI));
+        const gltf = await this.loader.loadAsync(weaponAssetUrl(source, attempt, document.baseURI));
         if (this.disposed) return;
         const model = gltf.scene;
         model.animations = gltf.animations;

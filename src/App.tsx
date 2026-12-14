@@ -13,7 +13,7 @@ import { KillCounter } from './ui/KillCounter';
 import { COMIC_SCENES, prefetchComicPanels } from './ui/comicPanels';
 import type { HitPopup } from './game/hitPopup';
 import { UpgradePanel } from './ui/UpgradePanel';
-import { LeaderboardBrowser } from './ui/CloudLeaderboard';
+import { LeaderboardBrowser } from './ui/LocalLeaderboard';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from './ui/portal';
 import { initUiStage } from './display/ui-stage';
@@ -27,15 +27,13 @@ import { bestiaryEntry, bestiaryType, clearBestiary, clearUpgradeDex, mergeBesti
 import { clearWeaponProgress, setClearedWaves } from './game/progression';
 import { crosshairColor, readCrosshairTone, writeCrosshairTone, type CrosshairTone } from './game/crosshair';
 import {
-  ACHIEVEMENTS, achievementsForUpload, addLifetimeKills, clearAchievements, killMilestones, readAchievements, readLifetimeKills,
+  ACHIEVEMENTS, achievementsForRanking, addLifetimeKills, clearAchievements, killMilestones, readAchievements, readLifetimeKills,
   restoreAchievementProgress, runAchievements, readLifetimeStats, snapshotAchievementProgress, unlockAchievement, type AchievementId,
 } from './game/achievements';
 import { AchievementsList, AchievementToasts } from './ui/Achievements';
 import type { BestiaryKind, ZombieKind } from './game/config';
 import { formatDuration, LeaderboardStore, personalRecord } from './game/leaderboard';
 import type { PersonalRecord } from './game/leaderboard';
-import { disposePlatform, reportRun, startPlatform } from './game/cloudBoard';
-import type { BoardReport } from './game/cloudBoard';
 import { BossBar, BreachOverlay, DeploymentPanel, PauseMenu, ResultPanel, SettingsDialog, UpgradeGlyph, VictoryCaption } from './ui/SessionPanels';
 import type { DeployMode } from './ui/SessionPanels';
 import { BestiaryPortrait } from './ui/BestiaryPortrait';
@@ -134,7 +132,6 @@ export function App() {
   const [mark, setMark] = useState<{ key: number; critical: boolean; overcharge: boolean; head: boolean } | null>(null);
   const markTimer = useRef<number | undefined>(undefined);
   const [record, setRecord] = useState<PersonalRecord | null>(null);
-  const [upload, setUpload] = useState<{ kind: 'uploading' } | { kind: 'done'; report: BoardReport } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedWeapon, setSelectedWeapon] = useState<WeaponId>(DEFAULT_WEAPON);
   /** 部署界面的合并模式：辅助瞄准由它决定，不再单独选一次。 */
@@ -152,9 +149,10 @@ export function App() {
   // 立绘是异步补渲染的：渲染完成后靠这个计数触发一次重渲染。
   const [, setPortraitTick] = useState(0);
   const [leaderboard] = useState(() => new LeaderboardStore(undefined, ROGUE_KEY));
+  const [scores, setScores] = useState(() => leaderboard.read());
   // 开始界面（title）与选枪界面（armory）共用 ready 阶段；开始游戏后才进入选枪。
   const [screen, setScreen] = useState<'title' | 'armory'>('title');
-  // 首次进入：点「开始游戏」先放四幕序幕动画，看完才进选枪。老玩家直接进。
+  // 首次进入：点「开始游戏」先放八幕序幕动画，看完才进选枪。老玩家直接进。
   const [prologue, setPrologue] = useState(false);
   // 新手引导：还没点过技能时在技能图标上挂箭头提示。
   const [skillHint, setSkillHint] = useState(() => skillHintPending());
@@ -169,7 +167,6 @@ export function App() {
     if (!host.current) return;
     const ui = initUiStage(host.current);
     setOverlay(ui.root);
-    startPlatform();
     try {
       const instance = new Game(host.current, {
         onState: setState,
@@ -183,14 +180,11 @@ export function App() {
           // 天赋点按本局击杀 1:1 发放，回主菜单前就落盘。
           setTalentPoints(addTalentPoints(result.kills));
           setRecord(personalRecord(result, leaderboard.read()));
-          leaderboard.record(result);
+          const entries = leaderboard.record(result);
+          setScores(entries);
           setMark(null);
-          setUpload({ kind: 'uploading' });
-          void reportRun(result).then(next => {
-            setUpload({ kind: 'done', report: next });
-            // 榜上有名：第一次上传成功。
-            for (const id of achievementsForUpload(next.result)) grantAchievement(id);
-          });
+          const ranked = entries.some(entry => entry.id === result.id);
+          for (const id of achievementsForRanking(ranked)) grantAchievement(id);
           // 结算类成就：至少到第 10 波，再按是否开辅助瞄准 / 是否用过技能判定。
           const rogue = result.rogue;
           const reachedWave = Math.max(rogue?.completed ?? 0, rogue?.failedWave ?? 0);
@@ -198,7 +192,7 @@ export function App() {
         },
       });
       game.current = instance;
-      Object.assign(globalThis, {
+      if (import.meta.env.DEV) Object.assign(globalThis, {
         __GAME_PROBE__: { snapshot: () => instance.probe() },
         // 验收句柄：视觉验收用 `qa:skills` / `qa:followup` 在真实浏览器里跑技能链路。
         // 只响应这两个 id，其余一律不接受；结果同时写到画面上。
@@ -226,15 +220,15 @@ export function App() {
           else if (id === 'thunder') await instance.qaShowThunder();
           // 狙击激光：不按开火键自动输出。
           else if (id === 'laser') await instance.qaShowAutoLaser();
-          // 直接落到选枪界面：四幕序幕要放十几秒，验收步数与单步时长都不够走完。
+          // 直接落到选枪界面：八幕序幕需要一定时间，验收步数与单步时长都不够走完。
           else if (id === 'armory') setScreen('armory');
-          // 首次进入的序幕动画：从主菜单直接拉起四幕放映层。
+          // 首次进入的序幕动画：从主菜单直接拉起八幕放映层。
           else if (id === 'prologue') { setScreen('title'); setPrologueStart(0); setPrologue(true); }
           // 序幕最后一幕：验证「前六幕自动翻、最后一幕出按钮」的收尾。
           else if (id === 'prologue-last') { setScreen('title'); setPrologueStart(COMIC_SCENES.length - 1); setPrologue(true); }
           // 设置弹窗：核验「伤害数字」开关在设置里的位置与文案。
           else if (id === 'settings') setSettingsOpen(true);
-          // 全服排行榜弹窗：验收榜单能放下多少行、滚动区高度是否合适。
+          // 本机排行榜弹窗：验收榜单能放下多少行、滚动区高度是否合适。
           else if (id === 'leaderboard') openLeaderboard();
           // 左轮换弹定格：早期进弹与中段入巢各停一帧，用来核对子弹与弹巢孔位。
           else if (id === 'revolver-reload' || id === 'revolver-reload-early' || id === 'revolver-reload-late') {
@@ -512,18 +506,19 @@ export function App() {
     }
     return () => {
       window.clearTimeout(markTimer.current);
-      Reflect.deleteProperty(globalThis, '__GAME_PROBE__');
-      Reflect.deleteProperty(globalThis, '__qaClick');
-      delete window.__undeadTower;
-      delete window.__undeadReplay;
+      if (import.meta.env.DEV) {
+        Reflect.deleteProperty(globalThis, '__GAME_PROBE__');
+        Reflect.deleteProperty(globalThis, '__qaClick');
+        delete window.__undeadTower;
+        delete window.__undeadReplay;
+      }
       game.current?.dispose();
       game.current = null;
-      disposePlatform();
       ui.dispose();
     };
   }, [leaderboard]);
 
-  // 首次进入的玩家：在主菜单停留期间就把四幕插画预热进缓存，点开始后不会先看到一段空黑序幕。
+  // 首次进入的玩家：在主菜单停留期间就把八幕插画预热进缓存，点开始后不会先看到一段空黑序幕。
   useEffect(() => {
     if (prologuePending()) prefetchComicPanels();
   }, []);
@@ -586,7 +581,10 @@ export function App() {
     setPortraitTick(tick => tick + 1);
     bestiaryDialog.current?.showModal();
   };
-  const openLeaderboard = () => scoreDialog.current?.showModal();
+  const openLeaderboard = () => {
+    setScores(leaderboard.read());
+    scoreDialog.current?.showModal();
+  };
   /** 主菜单与结算页共用的天赋入口：先读存档，避免弹窗显示上一局的旧点数。 */
   const openTalents = () => {
     setTalentPoints(readTalentPoints());
@@ -595,7 +593,7 @@ export function App() {
   };
 
   /**
-   * 开始界面的「开始游戏」。第一次玩先放四幕序幕动画，播完由 ComicPrologue 交回选枪界面；
+   * 开始界面的「开始游戏」。第一次玩先放八幕序幕动画，播完由 ComicPrologue 交回选枪界面；
    * 已经看过（或存储不可用）就直接进选枪，保持原来的流程。
    */
   /**
@@ -737,7 +735,7 @@ export function App() {
     {state.rogue && !state.introCaption && <WaveBanner phase={state.phase} wave={state.rogue.wave} countdown={state.rogue.countdown} healthScale={state.waveHealthScale} />}
     {state.phase === 'upgrade' && state.rogue && <UpgradePanel key={state.rogue.wave} state={state.rogue} onConfirm={id => game.current?.chooseUpgrade(id)} onReroll={() => game.current?.rerollUpgrades()} />}
     {state.phase === 'breaching' && state.breach && <BreachOverlay breach={state.breach} />}
-    {((state.phase === 'failed') || (state.phase === 'victory' && !state.victoryCaption)) && state.result && <ResultPanel result={state.result} record={record} breach={state.breach} report={upload}
+    {((state.phase === 'failed') || (state.phase === 'victory' && !state.victoryCaption)) && state.result && <ResultPanel result={state.result} record={record} breach={state.breach} scores={scores} persistent={leaderboard.persistent}
       victoryChoice={state.victoryChoice}
       onEndless={() => game.current?.continueEndless()}
       onSettle={() => { game.current?.settleVictory(); game.current?.menu(); setScreen('title'); }}
@@ -767,8 +765,9 @@ export function App() {
       <TalentsPanel points={talentPoints} levels={talentLevels} onBuy={buyTalentHandler} />
     </dialog>
     <dialog ref={scoreDialog} className="settings-dialog leaderboard-dialog" aria-labelledby="leaderboard-title" onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}>
-      <div className="dialog-heading"><div><h2 id="leaderboard-title">全服排行榜</h2></div><button className="icon-button" onClick={() => scoreDialog.current?.close()} aria-label="关闭排行榜"><Icon name="close" /></button></div>
-      <p className="settings-intro">左侧切换枪械，右侧查看该武器的全服成绩</p><LeaderboardBrowser />
+      <div className="dialog-heading"><div><h2 id="leaderboard-title">本机排行榜</h2></div><button className="icon-button" onClick={() => scoreDialog.current?.close()} aria-label="关闭排行榜"><Icon name="close" /></button></div>
+      <p className="settings-intro">按通过波数排名，同波比较总击杀数。{leaderboard.persistent ? '成绩仅保存在当前浏览器。' : '浏览器存储不可用，成绩仅在本次会话保留。'}</p>
+      <LeaderboardBrowser entries={scores} />
     </dialog>
 
     <dialog ref={bestiaryDialog} className="settings-dialog bestiary-dialog" aria-labelledby="bestiary-title" onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}>

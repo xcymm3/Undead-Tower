@@ -40,7 +40,7 @@ describe('本机波数榜', () => {
     ]).map(entry => entry.id)).toEqual(['c', 'b', 'd', 'a']);
   });
 
-  it('同一个玩家只留最好的一次', () => {
+  it('同一局重复结算只留最好的一次', () => {
     expect(rankEntries([
       { id: 'me', waves: 2, kills: 99 },
       { id: 'me', waves: 4, kills: 1 },
@@ -48,18 +48,18 @@ describe('本机波数榜', () => {
     ])).toEqual([{ id: 'me', waves: 4, kills: 8 }]);
   });
 
-  it('存档里只写玩家、波数、总击杀，没有任何升级信息', () => {
+  it('存档里只写结算 ID、波数、总击杀和武器，没有任何升级信息', () => {
     const storage = memoryStorage();
     new LeaderboardStore(storage.port).record(run('run-1', 4, 128));
     const raw = storage.raw()!;
-    expect(JSON.parse(raw)).toEqual({ version: 3, entries: [{ id: 'run-1', waves: 4, kills: 128 }] });
-    // 升级等级、武器、波表这些结算细节一律不落盘。
+    expect(JSON.parse(raw)).toEqual({ version: 4, entries: [{ id: 'run-1', waves: 4, kills: 128, weapon: 'pistol' }] });
+    // 升级等级、波表这些结算细节一律不落盘。
     expect(raw).not.toContain('levels');
     expect(raw).not.toContain('rogue');
-    expect(raw).not.toContain('pistol');
+    expect(raw).toContain('pistol');
   });
 
-  it('旧版整份结算数组仍可读取：只抽波数与击杀，升级 id 一律不看，并就地压成新格式', () => {
+  it('旧版整份结算数组仍可读取：保留波数、击杀与武器，升级 id 一律不看，并就地压成新格式', () => {
     const legacy = [{
       ...run('legacy-1', 6, 210),
       // 旧成绩里的升级表：含已下线的专属、超过上限的等级、未登记的字段，都不该影响读取。
@@ -68,20 +68,20 @@ describe('本机波数榜', () => {
     const storage = memoryStorage(JSON.stringify(legacy));
     const store = new LeaderboardStore(storage.port);
     expect(store.read()).toEqual([
-      { id: 'legacy-1', waves: 6, kills: 210 },
-      { id: 'legacy-2', waves: 2, kills: 33 },
+      { id: 'legacy-1', waves: 6, kills: 210, weapon: 'pistol' },
+      { id: 'legacy-2', waves: 2, kills: 33, weapon: 'pistol' },
     ]);
     // 第一次读到旧数组时就写回新格式：存档里不会再有 levels / rogue。
-    expect(JSON.parse(storage.raw()!)).toEqual({ version: 3, entries: [
-      { id: 'legacy-1', waves: 6, kills: 210 },
-      { id: 'legacy-2', waves: 2, kills: 33 },
+    expect(JSON.parse(storage.raw()!)).toEqual({ version: 4, entries: [
+      { id: 'legacy-1', waves: 6, kills: 210, weapon: 'pistol' },
+      { id: 'legacy-2', waves: 2, kills: 33, weapon: 'pistol' },
     ] });
     expect(storage.raw()).not.toContain('levels');
   });
 
   it('旧成绩里的坏行只跳过自己，不影响同一份存档的其它成绩', () => {
     const legacy = [run('ok', 3, 20), { id: 'no-waves', kills: 10 }, { ...run('bad-kills', 2, 0), kills: -1 }, { id: '' }];
-    expect(new LeaderboardStore(memoryStorage(JSON.stringify(legacy)).port).read()).toEqual([{ id: 'ok', waves: 3, kills: 20 }]);
+    expect(new LeaderboardStore(memoryStorage(JSON.stringify(legacy)).port).read()).toEqual([{ id: 'ok', waves: 3, kills: 20, weapon: 'pistol' }]);
   });
 
   it('新榜写在自己的键里，不改动旧键上的数据', () => {
@@ -92,7 +92,7 @@ describe('本机波数榜', () => {
     expect(store.read()).toEqual([]);
     store.record(run('new', 3, 12));
     expect(data.get(oldKey)).toBe(oldData);
-    expect(JSON.parse(data.get(LEADERBOARD_KEY)!)).toEqual({ version: 3, entries: [{ id: 'new', waves: 3, kills: 12 }] });
+    expect(JSON.parse(data.get(LEADERBOARD_KEY)!)).toEqual({ version: 4, entries: [{ id: 'new', waves: 3, kills: 12, weapon: 'pistol' }] });
   });
 
   it('损坏 JSON 与不可写存储都不会破坏排行榜', () => {
@@ -100,13 +100,13 @@ describe('本机波数榜', () => {
     const store = new LeaderboardStore({ getItem: () => null, setItem: () => { throw new Error('blocked'); } });
     expect(store.record(run('run', 1))).toHaveLength(1);
     expect(store.persistent).toBe(false);
-    expect(store.read()).toEqual([{ id: 'run', waves: 1, kills: 0 }]);
+    expect(store.read()).toEqual([{ id: 'run', waves: 1, kills: 0, weapon: 'pistol' }]);
   });
 
   it('重新加载后读回同一份成绩，条数有上限', () => {
     const storage = memoryStorage();
     new LeaderboardStore(storage.port).record(run('run', 2));
-    expect(new LeaderboardStore(storage.port).read()).toEqual([{ id: 'run', waves: 2, kills: 0 }]);
+    expect(new LeaderboardStore(storage.port).read()).toEqual([{ id: 'run', waves: 2, kills: 0, weapon: 'pistol' }]);
     const many = memoryStorage();
     const store = new LeaderboardStore(many.port);
     for (let i = 0; i < MAX_ENTRIES + 12; i++) store.record(run(`run-${i}`, i % 7));

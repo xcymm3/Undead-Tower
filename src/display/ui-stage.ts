@@ -1,8 +1,6 @@
 /**
  * `#ui-root` / `#ui-stage` 的唯一 owner：把 `viewport.ts` 的解算结果落到 DOM 上。
  *
- * 落盘位置：`${CRAFT_PROJECT_DIR}/src/display/ui-stage.ts`
- *
  * 职责边界：
  *   - 层级骨架（root / stage / 层段）由本文件的 `createUiStage()` 创建；
  *   - stage 的**盒（width / height）与 transform（translate + scale）**在每次 `apply()` 时重设。
@@ -10,8 +8,6 @@
  * 为什么每次重设：短边锁定模型下长边随设备比例变化（1440 ~ 2400），设计尺寸不是常量，
  * 不能用 contain 模型「构造期固定尺寸 + `min(cssW / width, cssH / height)` 缩放」。
  *
- * 为什么要 `id`：`#ui-root` 是平台截图合成（`connectPreview({ uiRoot })`）与视觉自检的
- * 锚点，`#ui-stage` 是业务 CSS 与方向钩子的锚点。同域重绘必须能按固定 id 定位这一层。
  */
 import { computeLogicalSize, getOmniSafeFrame, getSafeFrame } from './viewport';
 import type { LogicalSize, SafeFrame, ViewportOptions } from './viewport';

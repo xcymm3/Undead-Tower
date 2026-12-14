@@ -220,7 +220,7 @@
   .game-shell .bestiary-layout { grid-template-columns: 1fr; }
 }
 
-/* ---------- 全服排行榜：加宽 + 两列布局，保证表格完整可见 ---------- */
+/* ---------- 本机排行榜：加宽 + 两列布局，保证表格完整可见 ---------- */
 .game-shell .leaderboard-dialog {
   width: min(880px, calc(100% - 32px));
   max-height: calc(100svh - 32px);
@@ -252,21 +252,8 @@
 .game-shell[data-platform="pc"] .leaderboard-dialog .leaderboard-table thead th {
   height: 36px; padding-top: 0; padding-bottom: 0;
 }
-.game-shell .cloud-board-loading { margin-top: 8px; font-size: 12px; line-height: 1.6; color: #a89f8c; }
-.game-shell .cloud-board-status { padding: 24px 8px; font-size: 14px; line-height: 1.8; color: #cfc4ab; }
-.game-shell .cloud-board-status small { display: block; margin-top: 6px; font-size: 12px; color: #a89f8c; }
-/* 平台诊断行：只在读不到全服榜时出现，说明是与宿主的连接还是身份没到。 */
-.game-shell .cloud-board-diag { margin-top: 10px; font-size: 11px; letter-spacing: .04em; color: #7d7566; }
-/* 恢复动作：身份没就绪时这是唯一出路，必须做成一眼能点的按钮，不能只是一行文字。 */
-.game-shell .cloud-board-action {
-  margin-top: 14px; padding: 9px 22px; display: inline-flex; align-items: center; justify-content: center;
-  font: 600 13px/1 var(--font-display); letter-spacing: .14em; color: #2b1a05;
-  background: linear-gradient(180deg, #ffe8b0, #e9b757 60%, #bd8129);
-  border: 1px solid #ffe9b6;
-  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-}
-.game-shell .cloud-board-action:hover { background: linear-gradient(180deg, #fff6d6, #f6c46a 60%, #c98c2f); }
-.game-shell .cloud-board-action:active { transform: translateY(1px); }
+.game-shell .local-board-status { padding: 24px 8px; font-size: 14px; line-height: 1.8; color: #cfc4ab; }
+.game-shell .local-board-status small { display: block; margin-top: 6px; font-size: 12px; color: #a89f8c; }
 @media (max-width: 760px) {
   .game-shell .leaderboard-dialog { width: calc(100% - 24px); padding: 20px; }
   .game-shell .leaderboard-browser { grid-template-columns: 1fr; gap: 10px; }
@@ -542,7 +529,7 @@
 .game-shell .touch-status .touch-scale { color: #ffb08f; font-size: 12px; letter-spacing: .02em; }
 
 /* ---------- 成就：列表与局内提示 ---------- */
-/* 和全服排行榜同一个尺寸：宽弹窗，列表排成多列，不再是一条窄缝。
+/* 和本机排行榜同一个尺寸：宽弹窗，列表排成多列，不再是一条窄缝。
  * 弹窗固定成 flex 列、列表吃剩余高度：窗口变矮时由列表自己滚动，
  * 而不是整块内容被弹窗的 overflow:hidden 从底部裁掉。 */
 .game-shell .achievements-dialog[open] {

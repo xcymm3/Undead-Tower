@@ -20,12 +20,11 @@ import { DEFAULT_WEAPON, WEAPONS } from './weapons';
 import type { WeaponId } from './weapons';
 import { addClearedWaves, readClearedWaves, readRunsPlayed, recordRunStart, setClearedWaves, weaponUnlocked, WEAPON_UNLOCK_WAVES } from './progression';
 import { freshTalentLevels, readTalents, talentEffects } from './talents';
-import { addLifetimeKills, addLifetimeStats, achievementsForUpload, clearAchievements, killMilestones, readAchievements, readLifetimeKills, readLifetimeStats, restoreAchievementProgress, runAchievements, snapshotAchievementProgress, type AchievementId } from './achievements';
+import { addLifetimeKills, addLifetimeStats, achievementsForRanking, clearAchievements, killMilestones, readAchievements, readLifetimeKills, readLifetimeStats, restoreAchievementProgress, runAchievements, snapshotAchievementProgress, type AchievementId } from './achievements';
 import { ActiveSkill } from './skills';
 import { finishShot, createShot, followUpShot, nearestUnhit, pistolRampScale, JUSTICE_WINDOW_SECONDS, justiceWindowAfter, slaughterBonus, SLAUGHTER_FULL_STACKS, stormScale, ammoCostPerShot, frenzyScale, penetrationScale, pierceHitCount, hitWithShot, projectileHits, criticalRandom, doubleLightningChance, warlordRadius, explosionDamage, chainChance, laserShare, laserBonusScale, lightningScale, burnRadiusScale, warlordDamageScale, projectileCount, swallowBonuses, justiceBonus } from './combat';
 import type { HitPopup } from './hitPopup';
 import { seededRandom } from './geometry';
-import { connectPreview } from '../platform';
 import { getUiStage } from '../display/ui-stage';
 import { WeaponView } from './weapon';
 import { createWorld } from './world';
@@ -48,7 +47,6 @@ import { resolveWizardTeleports } from './teleport';
 import { StaticCollision } from './staticCollision';
 import type { Position } from './encounter';
 import { frameClocks, nextFrameDeadline } from './timing';
-import { markPreviewReady } from './bootStatus';
 import { assistRadiusFor, pickAssistTarget } from './aimAssist';
 import type { AssistProbe } from './aimAssist';
 import { EffectPool } from './effectPool';
@@ -76,8 +74,6 @@ export class Game {
   private camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 0.025, 220);
   private renderer: THREE.WebGLRenderer;
   private weapon: WeaponView;
-  private preview: ReturnType<typeof connectPreview>;
-  private previewReady = false;
   private world: ReturnType<typeof createWorld>;
   private encounter = new Encounter('survival');
   private spawns = new SpawnDirector();
@@ -103,7 +99,7 @@ export class Game {
   private levels = freshLevels();
   private selectedWeapon: WeaponId = DEFAULT_WEAPON;
   private pendingStart: WeaponId | null = null;
-  /** 本局是玩家主动结束的（暂停菜单「结束本局」）：结算文案与成绩上传都要区分。 */
+  /** 本局是玩家主动结束的（暂停菜单「结束本局」）：结算文案与成绩记录都要区分。 */
   private abandoned = false;
   private skill = new ActiveSkill();
   private lockedId: number | null = null;
@@ -373,12 +369,10 @@ export class Game {
 
   constructor(private host: HTMLDivElement, private callbacks: GameCallbacks) {
     const canvas = document.createElement('canvas');
-    this.preview = connectPreview(canvas, { uiRoot: '#ui-root', renderForCapture: () => this.renderFrame() });
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-    this.weapon = new WeaponView(this.renderer, DEFAULT_WEAPON, false);
+    this.weapon = new WeaponView(DEFAULT_WEAPON, false);
     this.weapon.root.visible = false;
     this.weapon.onChange = () => this.afterWeaponChange();
-    this.weapon.root.visible = false;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
@@ -1096,7 +1090,7 @@ export class Game {
     this.weapon.root.visible = false;
     this.audio.setMusicMode('menu');
     this.audio.setPlaying(true);
-    this.result = { id: crypto.randomUUID(), difficulty: this.encounter.difficulty, duration: this.encounter.elapsed, kills: this.kills, shots: this.arsenal.shots, hits: this.hitCount, endedAt: new Date().toISOString() };
+    this.result = { id: THREE.MathUtils.generateUUID(), difficulty: this.encounter.difficulty, duration: this.encounter.elapsed, kills: this.kills, shots: this.arsenal.shots, hits: this.hitCount, endedAt: new Date().toISOString() };
     this.result.rogue = { version: 2, ruleset: 'skills-v2', weapon: this.selectedWeapon, seed: this.seed, completed: this.completed, failedWave: this.completed + 1, waveKills: this.encounter.waveKills, waveTotal: Math.max(1, this.encounter.waveTotal), clearTime: this.clearTime, levels: { ...this.levels }, runMode: 'classic', won: true };
     // 通关即解锁无尽模式；先播字幕，字幕结束才弹出选择。
     this.endlessUnlocked = true;
@@ -1121,7 +1115,7 @@ export class Game {
     this.publish();
   }
 
-  /** 玩家选择直接结算：这时才写成绩并上传。 */
+  /** 玩家选择直接结算：这时才保存本机成绩。 */
   settleVictory() {
     if (!this.victoryChoice || !this.result) return;
     this.victoryChoice = false;
@@ -1200,7 +1194,7 @@ export class Game {
     // 结算界面继续放菜单曲，切回选枪时不用重新起播。
     this.audio.setMusicMode('menu');
     this.audio.setPlaying(true);
-    this.result = { id: crypto.randomUUID(), difficulty: this.encounter.difficulty, duration: this.encounter.elapsed, kills: this.kills, shots: this.arsenal.shots, hits: this.hitCount, endedAt: new Date().toISOString() };
+    this.result = { id: THREE.MathUtils.generateUUID(), difficulty: this.encounter.difficulty, duration: this.encounter.elapsed, kills: this.kills, shots: this.arsenal.shots, hits: this.hitCount, endedAt: new Date().toISOString() };
     if (this.abandoned) this.result.forfeited = true;
     this.lifetimeKillsBase = addLifetimeKills(this.kills, this.lifetimeKillsBase);
     this.settleLifetimeStats();
@@ -1216,7 +1210,7 @@ export class Game {
   /**
    * 主动结束本局：暂停菜单里的「结束本局」按钮。
    *
-   * 直接按失败结算（走 endRun：特写、成绩、排行榜上传都与被打死一致），
+   * 直接按失败结算（走 endRun：特写、成绩、排行榜记录都与被打死一致），
    * 只是 result 上带 forfeited 标记，结算面板会说明是玩家主动结束的。
    */
   forfeit() {
@@ -2500,20 +2494,11 @@ export class Game {
     this.world.ambient.update(performance.now() / 1000);
     this.renderer.render(this.scene, this.camera);
     this.renderCount++;
-    this.preview.afterRender();
-    // ready 表示“画面已经出来了”，不表示“武器模型加载完”。
-    // 首页按设计不加载枪械模型（WeaponView 的 autoStart=false），把 ready 绑在武器上，
-    // 宿主就永远等不到 ready，也就永远不下发玩家身份——排行榜会一直连不上。
-    if (!this.previewReady) {
-      this.previewReady = true;
-      markPreviewReady();
-      this.preview.markReady();
-    }
   }
 
   probe() {
     return {
-      engine: 'js3d', ready: this.previewReady, frameCount: this.renderCount,
+      engine: 'js3d', ready: this.renderCount > 0, frameCount: this.renderCount,
       viewport: { width: this.width, height: this.height },
       camera: { position: this.camera.position.toArray(), fov: this.camera.fov, aspect: this.camera.aspect },
       game: { phase: this.phase, mode: this.encounter.mode, ammo: this.firearm.ammo,
@@ -2524,7 +2509,7 @@ export class Game {
     };
   }
 
-  /** 是否有模态层盖住 3D 画面（图鉴/设置/排行榜对话框、四幕序幕）。 */
+  /** 是否有模态层盖住 3D 画面（图鉴/设置/排行榜对话框、八幕序幕）。 */
   private overlayOpen() {
     if (typeof document === 'undefined') return false;
     return document.querySelector('dialog[open], .comic-prologue') !== null;
@@ -5275,7 +5260,7 @@ export class Game {
     this.prepare();
     this.kills = 137;
     this.result = {
-      id: crypto.randomUUID(), difficulty: this.encounter.difficulty, duration: 214,
+      id: THREE.MathUtils.generateUUID(), difficulty: this.encounter.difficulty, duration: 214,
       kills: this.kills, shots: 900, hits: 640, endedAt: new Date().toISOString(),
       rogue: {
         version: 2, ruleset: 'skills-v2', weapon: this.selectedWeapon, seed: this.seed,
@@ -5752,9 +5737,9 @@ export class Game {
     killStep(1000, 'kills-1000', '大展身手 / 累计击杀 1000');
     killStep(10000, 'kills-5000', '无人可挡 / 累计击杀 10000');
 
-    // 6. 榜上有名：成绩上传成功（result=OK）才算。
-    step('榜上有名 / 成绩上传成功', 'leaderboard', () => {
-      for (const id of achievementsForUpload('OK')) this.callbacks.onAchievement?.(id);
+    // 6. 榜上有名：本机成绩入榜才算。
+    step('榜上有名 / 本机成绩入榜', 'leaderboard', () => {
+      for (const id of achievementsForRanking(true)) this.callbacks.onAchievement?.(id);
     });
 
     // 7. 武器大师：累计通过波数跨过 50。
@@ -6062,7 +6047,6 @@ export class Game {
     geometries.forEach(g => g.dispose());
     materials.forEach(m => { if ('map' in m && m.map instanceof THREE.Texture) m.map.dispose(); m.dispose(); });
     this.effects.dispose();
-    this.preview.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

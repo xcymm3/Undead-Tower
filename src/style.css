@@ -19,7 +19,7 @@ kbd { font: inherit; font-size: var(--text-xs); min-width: 20px; padding: 3px 5p
 .viewport { position: absolute; inset: 0; --aim-x: 50%; --aim-y: 50%; }
 .viewport canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 .phase-playing .viewport canvas { cursor: none; }
-/* The Craft capture root spans the canvas; only interactive overlays receive pointer input. */
+/* The UI root spans the canvas; only interactive overlays receive pointer input. */
 #ui-root > :is(.intro, .pause-screen, .upgrade-screen, .result-screen, .settings-dialog, .error-notice) { pointer-events: auto; }
 #ui-root button, #ui-root select, #ui-root input { pointer-events: auto; }
 .vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, var(--color-vignette), var(--color-clear) 20%, var(--color-clear) 70%, var(--color-vignette)), radial-gradient(ellipse at center, var(--color-clear) 40%, var(--color-vignette)); }

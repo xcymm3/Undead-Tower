@@ -144,16 +144,15 @@
 .upgrade-card .card-metrics span { white-space: nowrap; }
 .skill-tag { margin-right: 6px; font-style: normal; font-weight: 700; color: var(--color-accent); }
 
-/* —— 全服排行榜状态 —— */
-.cloud-board-status { display: grid; justify-items: start; gap: 8px; padding: 18px 4px; font-size: 14px; color: var(--color-rogue-muted); }
-.cloud-board-status p { margin: 0; color: var(--color-rogue-paper); }
-.cloud-board-note { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: var(--color-rogue-muted); }
-.cloud-board-status small { font-size: 12px; }
-.cloud-board-status.error p { color: var(--color-rogue-error); }
+/* —— 本机排行榜状态 —— */
+.local-board-status { display: grid; justify-items: start; gap: 8px; padding: 18px 4px; font-size: 14px; color: var(--color-rogue-muted); }
+.local-board-status p { margin: 0; color: var(--color-rogue-paper); }
+.local-board-status small { font-size: 12px; }
+.local-board-status.error p { color: var(--color-rogue-error); }
 .leaderboard-table.compact td, .leaderboard-table.compact th { font-size: 12px; padding: 6px 8px; }
 .leaderboard-table td:nth-child(2) { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* —— 全服榜：左侧枪械列表，右侧榜单 —— */
+/* —— 本机榜：左侧枪械列表，右侧榜单 —— */
 .leaderboard-browser { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
 .leaderboard-weapons { display: grid; gap: 6px; min-width: 0; }
 .leaderboard-weapons button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 1px solid var(--color-rogue-line); border-left: 3px solid transparent; background: var(--color-rogue-panel); color: var(--color-rogue-paper); cursor: pointer; text-align: left; font-size: 13px; line-height: 1.3; transition: background var(--dur-rogue) var(--ease-rogue), border-color var(--dur-rogue) var(--ease-rogue); }

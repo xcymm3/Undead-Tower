@@ -269,7 +269,7 @@ describe('技能计时与战斗', () => {
 
 describe('武器成绩隔离', () => {
   const result=(weapon:WeaponId, n=0, waves=0, kills=2):RunResult=>({id:`${weapon}-${n}`,difficulty:'hard',duration:20,kills,shots:1,hits:1,endedAt:'2026-09-04T00:00:00Z',rogue:{version:2,weapon,seed:1,completed:waves,failedWave:waves+1,waveKills:2,waveTotal:Object.values(waveCounts(waves + 1)).reduce((a,b)=>a+b),clearTime:0,levels:freshLevels()}});
-  it('写榜只保留玩家、波数、总击杀，武器与升级表都不落盘', () => {
+  it('写榜保留结算 ID、波数、总击杀与武器，升级表不落盘', () => {
     const values = new Map<string, string>();
     const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
     const entry = result('rifle');
@@ -281,8 +281,8 @@ describe('武器成绩隔离', () => {
     entry.kills = 321;
     new LeaderboardStore(storage, ROGUE_KEY).record(entry);
     const raw = values.get(ROGUE_KEY)!;
-    expect(JSON.parse(raw)).toEqual({ version: 3, entries: [{ id: 'rifle-0', waves: 3, kills: 321 }] });
-    expect(Object.keys((JSON.parse(raw) as { entries: object[] }).entries[0])).toEqual(['id', 'waves', 'kills']);
+    expect(JSON.parse(raw)).toEqual({ version: 4, entries: [{ id: 'rifle-0', waves: 3, kills: 321, weapon: 'rifle' }] });
+    expect(Object.keys((JSON.parse(raw) as { entries: object[] }).entries[0])).toEqual(['id', 'waves', 'kills', 'weapon']);
     expect(raw).not.toContain('levels');
     expect(raw).not.toContain('waveTotal');
   });

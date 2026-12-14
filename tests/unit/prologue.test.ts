@@ -20,14 +20,14 @@ const setStorage = (value: Storage | undefined) => {
 beforeEach(() => { memory.clear(); setStorage(fakeStorage); });
 afterEach(() => { setStorage(undefined); });
 
-describe('首次进入的四格序幕只放一次', () => {
+describe('首次进入的八幕序幕只放一次', () => {
   it('没看过要放，按下「>>」之后不再放', () => {
     expect(prologuePending()).toBe(true);
     markPrologueDone();
     expect(prologuePending()).toBe(false);
   });
 
-  it('重置进度会清掉序幕记录，下一次开始游戏重新播四格', () => {
+  it('重置进度会清掉序幕记录，下一次开始游戏重新播八幕', () => {
     markPrologueDone();
     expect(prologuePending()).toBe(false);
     resetPrologue();

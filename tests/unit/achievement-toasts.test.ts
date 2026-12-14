@@ -73,7 +73,7 @@ describe('成就解锁音', () => {
     expect(playAt).toBeGreaterThan(unlockAt);
   });
 
-  it('走库内音频资产，不用程序合成顶替', () => {
+  it('预留本地音效槽，缺少素材时使用合成声', () => {
     expect(assets).toContain('"sfx_achievement"');
     expect(audio).toContain("assetUrl('sfx_achievement')");
     // 素材没解码完才允许合成兜底。

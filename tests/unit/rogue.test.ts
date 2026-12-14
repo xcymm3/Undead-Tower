@@ -147,6 +147,6 @@ describe('波数榜', () => {
   });
   it('新榜独立保存，不改旧榜，重新读取与原数据一致',()=>{
     const data=new Map([[LEADERBOARD_KEY,'old']]); const storage={getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>{data.set(k,v);}};
-    const store=new LeaderboardStore(storage,ROGUE_KEY); store.record(result('a',1,2)); expect(data.get(LEADERBOARD_KEY)).toBe('old'); expect(new LeaderboardStore(storage,ROGUE_KEY).read()).toEqual([{id:'a',waves:1,kills:2}]);
+    const store=new LeaderboardStore(storage,ROGUE_KEY); store.record(result('a',1,2)); expect(data.get(LEADERBOARD_KEY)).toBe('old'); expect(new LeaderboardStore(storage,ROGUE_KEY).read()).toEqual([{id:'a',waves:1,kills:2,weapon:'pistol'}]);
   });
 });

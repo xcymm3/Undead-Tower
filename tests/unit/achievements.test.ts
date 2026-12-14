@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  ACHIEVEMENTS, achievementsForUpload, addLifetimeKills, addLifetimeStats, clearAchievements, killMilestones, readAchievements,
+  ACHIEVEMENTS, achievementsForRanking, addLifetimeKills, addLifetimeStats, clearAchievements, killMilestones, readAchievements,
   achievementProgress, freshLifetimeStats, readLifetimeKills, readLifetimeStats, restoreAchievementProgress, runAchievements,
   snapshotAchievementProgress, unlockAchievement, type AchievementId,
 } from '../../src/game/achievements';
@@ -130,7 +130,7 @@ describe('十五条成就的解锁来源', () => {
     unlockAchievement('shenzhen-hero');                                   // 普通模式通关
     unlockAchievement('mythic');                                          // 选到神话卡
     for (const id of killMilestones(addLifetimeKills(10000, 0))) unlockAchievement(id);
-    for (const id of achievementsForUpload('OK')) unlockAchievement(id);  // 上传成功进榜
+    for (const id of achievementsForRanking(true)) unlockAchievement(id);  // 本机成绩入榜
     unlockAchievement('weapon-master');                                   // 累计通过 50 波
     // 结算：武器统计拉满 + 第 20 波 BOSS 12 秒内解决。
     const stats = addLifetimeStats({ lightning: 500, laserDamage: 10000, swallow: 50, explosion: 100, freeze: 100 });
@@ -148,10 +148,9 @@ describe('十五条成就的解锁来源', () => {
     expect(readAchievements()).toEqual(before);
   });
 
-  it('上传失败不解锁榜上有名', () => {
-    expect(achievementsForUpload('FAIL')).toEqual([]);
-    expect(achievementsForUpload('')).toEqual([]);
-    expect(achievementsForUpload('OK')).toEqual(['leaderboard']);
+  it('未入榜不解锁榜上有名', () => {
+    expect(achievementsForRanking(false)).toEqual([]);
+    expect(achievementsForRanking(true)).toEqual(['leaderboard']);
   });
 
   it('自检跑完能把存档还原成跑之前的样子', () => {

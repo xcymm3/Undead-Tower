@@ -29,7 +29,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { id: 'kills-100', name: '小试牛刀', condition: '累计总击杀数达到 100', accent: '#7fd3a3', rarity: 'normal' },
   { id: 'kills-1000', name: '大展身手', condition: '累计总击杀数达到 1000', accent: '#6fb8ff', rarity: 'normal' },
   { id: 'kills-5000', name: '无人可挡', condition: '累计总击杀数达到 10000', accent: '#ff8a7a', rarity: 'rare' },
-  { id: 'leaderboard', name: '榜上有名', condition: '第一次登上全服排行榜', accent: '#ffbe5c', rarity: 'normal' },
+  { id: 'leaderboard', name: '榜上有名', condition: '首次进入本机排行榜', accent: '#ffbe5c', rarity: 'normal' },
   { id: 'weapon-master', name: '武器大师', condition: '解锁全部五把武器（累计通过 50 波）', accent: '#b9a6ff', rarity: 'rare' },
   { id: 'hardcore', name: '硬核玩家', condition: '关闭辅助瞄准，至少坚持到第 20 波', accent: '#ff9d5c', rarity: 'rare' },
   { id: 'pure-aim', name: '纯净瞄准', condition: '全程不使用技能，且至少坚持到第 20 波', accent: '#7fe3e8', rarity: 'rare' },
@@ -192,9 +192,8 @@ export function killMilestones(crossed: number): AchievementId[] {
   return unlocked;
 }
 
-/** 上传结果决定「榜上有名」：只有真的进了榜（result=OK）才算。 */
-export function achievementsForUpload(result: string): AchievementId[] {
-  return result === 'OK' ? ['leaderboard'] : [];
+export function achievementsForRanking(ranked: boolean): AchievementId[] {
+  return ranked ? ['leaderboard'] : [];
 }
 
 /**

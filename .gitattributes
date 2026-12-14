@@ -1,5 +1,3 @@
-# LightGame verifies the SHA-256 of the runtime files on disk.
-runtime/** text eol=lf
 # Source checks compare multiline TypeScript and CSS fragments verbatim.
 *.ts text eol=lf
 *.tsx text eol=lf

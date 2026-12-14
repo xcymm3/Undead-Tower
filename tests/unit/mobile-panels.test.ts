@@ -143,7 +143,7 @@ describe('手机面板适配', () => {
 describe('PC 弹窗尺寸与滚动条样式', () => {
   const hud = read('src/ui/hud.css');
 
-  it('成就弹窗与全服排行榜同宽', () => {
+  it('成就弹窗与本机排行榜同宽', () => {
     const at = hud.indexOf('.game-shell .achievements-dialog[open] {');
     expect(at).toBeGreaterThan(0);
     const rule = hud.slice(at, hud.indexOf('}', at));

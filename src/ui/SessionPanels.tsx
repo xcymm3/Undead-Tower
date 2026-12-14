@@ -1,6 +1,6 @@
 import { BuildInventory } from './BuildInventory';
 import { SkillIcon } from './SkillHud';
-import { CloudLeaderboard } from './CloudLeaderboard';
+import { LocalLeaderboard } from './LocalLeaderboard';
 import { SKILLS } from '../game/rogue';
 import { WEAPONS } from '../game/weapons';
 import type { WeaponId } from '../game/weapons';
@@ -12,9 +12,7 @@ import { ZOMBIE_TYPES } from '../game/config';
 import type { GameSnapshot, RunMode, RunResult } from '../game/config';
 import { TOUCH_SENSITIVITY_MAX, TOUCH_SENSITIVITY_MIN } from '../game/Game';
 import type { Game } from '../game/Game';
-import { formatDuration } from '../game/leaderboard';
-import type { PersonalRecord } from '../game/leaderboard';
-import type { BoardReport } from '../game/cloudBoard';
+import { formatDuration, scoresFor, type PersonalRecord, type ScoreEntry } from '../game/leaderboard';
 
 /** 暂停菜单：继续 / 设置 / 结束本局（红色）。结束本局按失败结算并计入排行榜。 */
 export function PauseMenu({ onResume, onForfeit, onSettings }: {
@@ -210,9 +208,9 @@ export function VictoryCaption({ onDone }: { onDone: () => void }) {
   </section>;
 }
 
-export function ResultPanel({ result, record, breach, report, victoryChoice = false, onMenu, onEndless, onSettle, onTalents }: {
+export function ResultPanel({ result, record, breach, scores, persistent, victoryChoice = false, onMenu, onEndless, onSettle, onTalents }: {
   result: RunResult; record: PersonalRecord | null; breach: GameSnapshot['breach'];
-  report: { kind: 'uploading' } | { kind: 'done'; report: BoardReport } | null;
+  scores: readonly ScoreEntry[]; persistent: boolean;
   victoryChoice?: boolean; onMenu: () => void; onEndless?: () => void; onSettle?: () => void; onTalents?: () => void;
 }) {
   const focus = useRef<HTMLHeadingElement>(null);
@@ -222,9 +220,8 @@ export function ResultPanel({ result, record, breach, report, victoryChoice = fa
   const won = result.rogue?.won === true;
   const forfeited = result.forfeited === true;
   const weapon = result.rogue?.weapon ?? 'pistol';
-  const upload = !report || report.kind === 'uploading' ? '正在上传到全服榜…'
-    : report.report.result === 'OK' ? `已上传全服榜${report.report.rank ? ` · 第 ${report.report.rank} 名` : ''}`
-    : `本次未上传：${report.report.message}`;
+  const board = scoresFor(scores, weapon);
+  const rank = board.findIndex(entry => entry.id === result.id) + 1;
   return <section className={`result-screen${victoryChoice ? ' has-victory-choice' : ''}`} aria-label="游戏结束">
     <div className="result-panel">
       <div className="result-summary">
@@ -254,7 +251,17 @@ export function ResultPanel({ result, record, breach, report, victoryChoice = fa
           <button className="text-button" onClick={onSettle}>退回主菜单</button>
         </div>
       </div>}
-      <div className="result-leaderboard"><div className="board-heading"><h3>全服排行榜</h3><span>本武器 · 全服前 10</span></div><div className="result-board-scroll"><CloudLeaderboard weapon={weapon} limit={10} compact selfResult={result} /></div><p className="board-footnote">{victoryChoice ? '先决定是否继续守下去；直接结算时才记录本次成绩。' : '同波按总击杀排名，本局成绩已计入；其余成绩实时来自平台排行榜。'}</p></div>
+      <div className="result-leaderboard">
+        <div className="board-heading"><h3>本机排行榜</h3><span>本武器 · 前 10</span></div>
+        <div className="result-board-scroll">
+          <LocalLeaderboard entries={board} currentId={victoryChoice ? undefined : result.id} compact />
+        </div>
+        <p className="board-footnote">{victoryChoice ? '选择结算后才会记录本局成绩。' : <>
+          {rank ? `本局第 ${rank} 名。` : '本局未进入本机榜。'}
+          {record?.status === 'new' && '刷新了个人最高波数！'}
+          {!persistent && '浏览器存储不可用，成绩仅在本次会话保留。'}
+        </>}</p>
+      </div>
     </div>
   </section>;
 }

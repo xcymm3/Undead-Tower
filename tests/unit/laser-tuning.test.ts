@@ -10,15 +10,6 @@ import {
   LASER_DAMAGE_SHARE, LASER_TICK, MARKSMAN_DAMAGE_SHARE, UPGRADES, freshLevels,
 } from '../../src/game/upgrades';
 
-/** 控制配置里的数值与升级配置同源：config:export 前后都必须是 0.2。 */
-type ControlEntry = {
-  schema: string;
-  control: { default: number; origin: number; value: number };
-};
-const controlEntries = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'unified_data_control_config.json'), 'utf8'),
-) as ControlEntry[];
-const shareControl = controlEntries.find(item => item.schema === 'upgrades.bonuses.laserDamageShare')?.control;
 const gameSource = readFileSync(resolve(process.cwd(), 'src/game/Game.ts'), 'utf8');
 
 describe('激光伤害与成就阈值', () => {
@@ -66,7 +57,7 @@ describe('激光伤害与成就阈值', () => {
   });
 
   it('控制值与运行链路保持同步，直线全体和不暴击不爆头机制不变', () => {
-    expect(shareControl).toEqual(expect.objectContaining({ default: 0.2, origin: 0.2, value: 0.2 }));
+    expect(LASER_DAMAGE_SHARE).toBe(upgrades.bonuses.laserDamageShare);
     expect(gameSource).toContain('if (this.laserTickCharge < LASER_TICK) return;');
     expect(gameSource).toContain('projectileHits(intersections, hit => this.zombieField.decode(hit), Infinity)');
     expect(gameSource).toContain('laserShare(this.levels, this.laserMarksman) * (1 + this.genericBonus())');

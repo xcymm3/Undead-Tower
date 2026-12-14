@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { COMIC_SCENES } from '../../src/ui/comicPanels';
 import { AUTO_ADVANCE_MS, PROLOGUE_OUT_MS, SCENE_FADE_MS } from '../../src/ui/comicTimeline';
 
 /**
- * 序幕的节奏：前六幕每 3.5 秒自动翻页，最后一幕停够同样时间后出现「进入哨站」按钮。
+ * 序幕的节奏：前七幕每 3.5 秒自动翻页，最后一幕停够同样时间后出现「进入哨站」按钮。
  */
 describe('序幕：自动翻页 + 末幕按钮', () => {
   const prologue = readFileSync('src/ui/ComicPrologue.tsx', 'utf8');
@@ -34,7 +35,7 @@ describe('序幕：自动翻页 + 末幕按钮', () => {
     expect(prologue).toContain('if (lastScene) { setDoneFor(sceneIndex); return; }');
     expect(prologue).toContain('const buttonDue = lastScene && doneFor === sceneIndex;');
     expect(prologue).toContain('{buttonDue && <button');
-    // 前六幕没有可点的翻页按钮，玩家不需要操作
+    // 前七幕没有可点的翻页按钮，玩家不需要操作
     expect(prologue).not.toContain('const advance = () => {');
     expect(PROLOGUE_OUT_MS).toBe(420);
   });
@@ -48,12 +49,19 @@ describe('序幕：自动翻页 + 末幕按钮', () => {
     expect(css).not.toContain('.comic-caption h2');
   });
 
-  it('八张图的键位与面板槽位都在（第 8 格先用现有图占位）', () => {
-    for (let i = 1; i <= 8; i++) expect(panels).toContain(`'comic_panel_${i}'`);
-    for (let i = 1; i <= 8; i++) expect(assets).toContain(`"comic_panel_${i}"`);
-    // 第 8 格先接一张现有剧情图占位：资源控件必须是完整的（有分类、有默认地址），
-    // 后台接入第八幕专属图后 value 会覆盖它。
-    expect(assets).toMatch(/"comic_panel_8": "https?:\/\/[^"]+"/);
+  it('八幕依次加载本地 WebP 图片，每张小于 200 KB', () => {
+    const files = JSON.parse(assets);
+    expect(COMIC_SCENES).toHaveLength(8);
+    expect(new Set(COMIC_SCENES.map(scene => scene.src)).size).toBe(8);
+    for (let i = 1; i <= 8; i++) {
+      const key = 'comic_panel_' + i;
+      expect(panels).toContain(`'${key}'`);
+      expect(files[key]).toBe('./comic/' + String(i).padStart(2, '0') + '.webp');
+      expect(COMIC_SCENES[i - 1].src).toBe(files[key]);
+      const bytes = readFileSync('public/' + files[key]);
+      expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+      expect(bytes.length).toBeLessThan(200000);
+    }
   });
 
   it('剧情文字固定左下角，末幕按钮在右下角', () => {

@@ -76,7 +76,7 @@
     linear-gradient(90deg, rgba(2, 5, 7, .58) 0%, transparent 42%);
 }
 
-/* 四幕不再添加各自的灯光或天气叠加，画面只保留同一条拉远镜头。 */
+/* 八幕不再添加各自的灯光或天气叠加，画面只保留同一条拉远镜头。 */
 
 /* ---------- 顶部标识与幕数 ---------- */
 .comic-topline {
@@ -180,7 +180,7 @@
   background: radial-gradient(ellipse at 50% 46%, transparent 38%, rgba(1, 4, 6, .44) 100%);
 }
 
-/* ---------- 右下角「进入哨站」：只在最后一幕停稳 3.5 秒后出现；前六幕自动翻页 ---------- */
+/* ---------- 右下角「进入哨站」：只在最后一幕停稳 3.5 秒后出现；前七幕自动翻页 ---------- */
 .comic-next {
   position: absolute; z-index: 8;
   right: clamp(12px, 3.2%, 36px); bottom: clamp(12px, 5.2%, 38px);

@@ -1,18 +1,10 @@
 import type { RunResult } from './config';
+import { WEAPON_IDS, type WeaponId } from './weapons';
 
-/**
- * 本机波数榜。
- *
- * 存档里只有三项：玩家（结算 id）、通过波数、整局总击杀。
- * 升级、武器、难度、波表这些结算细节一律不落盘——本机榜只回答「谁打到第几波、杀了多少」，
- * 云榜（cloudBoard）本来也只上报这两个数，所以两边看到的排序依据是同一套。
- *
- * 旧版本的存档（整份 RunResult 数组，含 rogue.levels）仍然从这个键读，
- * 读取时只把「波数 + 击杀」抽出来，其余字段直接丢弃：升级 id 删掉、改名、改上限都不再影响旧成绩。
- */
+// 沿用旧存档键。没有武器字段的旧成绩保留在总榜。
 export const LEADERBOARD_KEY = 'undead-tower.leaderboard.armor-v3';
 /** 新存档的外壳版本；数组里只有 ScoreEntry。 */
-const FORMAT_VERSION = 3;
+const FORMAT_VERSION = 4;
 /**
  * 保留条数。本机榜用来记「自己的最好成绩」，不是全量历史；
  * 旧版按「难度 × 武器」分成十几组各留 10 条，上限取 200 才能把旧存档整份接住，
@@ -22,8 +14,11 @@ export const MAX_ENTRIES = 200;
 
 export type StoragePort = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** 一条成绩：玩家 + 波数 + 总击杀，没有别的字段。 */
-export interface ScoreEntry { id: string; waves: number; kills: number; }
+export interface ScoreEntry { id: string; waves: number; kills: number; weapon?: WeaponId; }
+
+export function scoresFor(entries: readonly ScoreEntry[], weapon?: WeaponId) {
+  return weapon ? entries.filter(entry => entry.weapon === weapon) : entries;
+}
 
 export interface PersonalRecord { status: 'first' | 'new' | 'tied' | 'chasing'; previous: number | null; difference: number; }
 
@@ -45,18 +40,19 @@ function isEntry(value: unknown): value is ScoreEntry {
 /**
  * 旧格式的一条成绩（整份 RunResult）。
  *
- * 只读 id、rogue.completed、kills 三个位置；levels / weapon / waveTotal / clearTime 全部不参与，
+ * 旧记录保留仍可识别的武器，升级与波表不参与判定，
  * 所以旧成绩里出现过哪些升级、等级有没有超出当前上限，都不再决定这条成绩是否有效。
  * 没有波次的历史成绩（旧生存计时榜）不属于波数榜，读不出来就跳过。
  */
 function fromLegacyResult(value: unknown): ScoreEntry | null {
   if (!value || typeof value !== 'object') return null;
-  const result = value as { id?: unknown; kills?: unknown; rogue?: { completed?: unknown } };
+  const result = value as { id?: unknown; kills?: unknown; rogue?: { completed?: unknown; weapon?: unknown } };
   const waves = result.rogue?.completed;
   if (typeof result.id !== 'string' || !result.id) return null;
   if (!Number.isSafeInteger(waves) || (waves as number) < 0) return null;
   if (!Number.isSafeInteger(result.kills) || (result.kills as number) < 0) return null;
-  return { id: result.id, waves: waves as number, kills: result.kills as number };
+  const weapon = WEAPON_IDS.find(id => id === result.rogue?.weapon);
+  return { id: result.id, waves: waves as number, kills: result.kills as number, weapon };
 }
 
 /**
@@ -83,7 +79,7 @@ function parse(raw: string | null): { entries: ScoreEntry[]; migrate: boolean } 
 }
 
 /**
- * 同一个玩家的多次成绩只留最好那一次：波数优先，其次总击杀。
+ * 同一局重复结算只保留最好的一次：波数优先，其次总击杀。
  * 名次相同时按 id 排，保证重新读取的顺序稳定。
  */
 export function rankEntries(entries: readonly ScoreEntry[]): ScoreEntry[] {
@@ -141,7 +137,7 @@ export class LeaderboardStore {
     } catch { this.persistent = false; }
   }
   record(result: RunResult) {
-    this.entries = rankEntries([...this.read(), { id: result.id, waves: wavesOf(result), kills: killsOf(result) }]);
+    this.entries = rankEntries([...this.read(), { id: result.id, waves: wavesOf(result), kills: killsOf(result), weapon: result.rogue?.weapon }]);
     this.save();
     return [...this.entries];
   }
