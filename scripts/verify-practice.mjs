@@ -4,7 +4,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createServer } from 'vite';
 
-const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+// 只用 SSR 加载游戏模块，避免脚本结束时客户端还在扫描入口依赖。
+const server = await createServer({
+  configFile: false,
+  server: { middlewareMode: true, hmr: false },
+  optimizeDeps: { noDiscovery: true, include: [] },
+  appType: 'custom',
+});
 const load = name => server.ssrLoadModule('/src/game/' + name + '.ts');
 try {
   const { prepareWeapon } = await load('weapon');
