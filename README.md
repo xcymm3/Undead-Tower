@@ -1,8 +1,8 @@
-# 深圳：最后守望者 · 独立版
+# 深圳：最后守望者 · 2D 美术重构分支
 
 ![游戏封面](public/cover.png)
 
-`standalone` 分支使用 React、TypeScript、Three.js 和 Vite。八幕漫画、五个模型、武器立绘和字体均随游戏提供。进入游戏、升级、结算与查看本机排行都无需登录或连接外网。原 Craft v347 恢复版保留在 `2.0` 分支。
+`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。第一阶段合并了主菜单与选枪界面，拆分了敌人外观和命中判定。场景与敌人仍使用原有 3D 美术。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
 
 ## 本地运行
 
@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-首次安装依赖需要网络或完整的 npm 缓存。打开终端显示的本地地址。首次开始游戏会播放八幕序章，可以跳过，选枪界面提供「重放剧情」。
+首次安装依赖需要网络或完整的 npm 缓存。打开终端显示的本地地址即可选枪。顶部菜单可查看天赋、成就、本机排行榜、图鉴和设置。选择武器和模式后点「进入游戏」。结算返回主菜单会回到选枪界面。
 
 ## 构建与离线部署
 
@@ -33,7 +33,13 @@ npm run preview -- --host 127.0.0.1 --port 4285
 
 ## 资源与配置
 
-- [八幕序章](SPEC/plan/序幕文案.md) 对应 `public/comic/01.webp` 至 `08.webp`，每张小于 200 KB。
+- [原版八幕序章](archive/prologue/) 包含原图、文案、播放器和样式。选枪界面不会读取旧序章标记或预取图片，生产构建也会排除归档。
 - `configs/assets.json` 中 24 个音频地址暂留空。游戏沿用 Web Audio 合成声。补充文件可放入 `public/audio/`，填入形如 `./audio/menu.mp3` 的路径后重新构建。
 - 五个模型位于 `src/assets/models/`，由 Three.js 的 GLTFLoader 加载。[模型来源](public/models/CREDITS.txt) · [第三方许可](public/THIRD-PARTY-NOTICES.txt)
 - [玩法说明](SPEC/DESIGN.md) · [升级一览](SPEC/plan/升级一览.md) · [工程进度](SPEC/PROGRESS.md)
+
+## 2D 美术接入
+
+[ZombieField](src/game/zombies.ts) 负责世界姿态、射线检测和破甲位置。[ZombieAppearance](src/game/zombieAppearance.ts) 接收每帧的姿态并写入显示批次，默认实现 `ZombieModels` 继续绘制原有模型。替换外观时，精灵朝向只影响显示，命中仍以头部、身体和护甲的原有判定为准。
+
+下一步先设计普通虫、重甲虫和冲锋虫。参考图中最有辨识度的特征是圆润的紫色轮廓、相距较远的小圆眼和张开时占据大半张脸的锯齿形大嘴。三种虫共用这套表情设计，通过原创触角、甲壳和独角区分能力。正面立绘需要标出脚底、头部命中区和可破坏护甲，便于在近景和开镜时核对。
