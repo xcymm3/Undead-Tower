@@ -51,7 +51,7 @@
   border: 0; border-inline-start: .2rem solid transparent; background: none;
   text-align: left; color: #c8d0c5; font-size: 1.18rem;
 }
-.armory-list img { width: 4.3rem; height: 2.3rem; object-fit: contain; filter: brightness(1.3); }
+.armory-list img { width: 4.3rem; height: 2.3rem; object-fit: contain; }
 .armory-list button[aria-pressed="true"] { color: #ffe0a4; border-color: #dfbb72; background: linear-gradient(90deg, #dab7772b, transparent); }
 /* 锁着的枪：图片与名字压暗，后面跟一句还差几波，点不动。 */
 .armory-list button.is-locked { color: #7d867e; cursor: not-allowed; }

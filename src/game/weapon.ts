@@ -6,6 +6,7 @@ import p90Model from '../assets/models/p90.glb?url';
 import pistolModel from '../assets/models/pistol.glb?url';
 import revolverModel from '../assets/models/revolver.glb?url';
 import sniperModel from '../assets/models/sniper.glb?url';
+import { attachWeaponShell } from './weaponShell';
 import { WEAPONS } from './weapons';
 import { weaponAssetUrl } from './weaponAssets';
 import type { WeaponDefinition, WeaponId } from './weapons';
@@ -18,15 +19,6 @@ export const WEAPON_MODEL_URLS: Record<WeaponId, string> = {
 type Pose = { node: THREE.Object3D; position: THREE.Vector3; quaternion: THREE.Quaternion; scale: THREE.Vector3 };
 const smooth = (t: number) => { t = THREE.MathUtils.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 export type WeaponAnimation = 'idle' | 'fire' | 'reload';
-// FBX 导出的 Blender 材质在 Three.js 中只有白色漫反射；按原部件名重建本地配色。
-const MATERIAL_COLORS: Record<string, number> = {
-  Metal: 0x647078, DarkMetal: 0x3b464d, DarkerMetal: 0x30383e,
-  Black: 0x20292c, Barrels: 0x343f45, Barrel: 0x343f45, Muzzle: 0x242e33,
-  Magazine: 0x38444a, Trigger: 0x899397, LightWood: 0x9c6945, DarkWood: 0x583b29, Wood: 0x7d5135,
-  BulletYellow: 0xcaa34c, BulletOrange: 0xb37845, BulletTip: 0xb58d57, BulletRed: 0x984038, Green: 0x53624b,
-  'Material.001': 0x263438, 'Material.002': 0x697b74, 'Material.003': 0x4b5b50, 'Material.004': 0x303d36,
-};
-
 /**
  * 左轮弹药的装填对位修正，分两步，单位分别为 `Bullets` 骨骼局部坐标与绑定空间弧度。
  *
@@ -130,19 +122,10 @@ export function prepareWeapon(model: THREE.Group, definition: WeaponDefinition) 
   }
   const actions = { fire: mixer.clipAction(clips.fire), reload: mixer.clipAction(clips.reload) };
   const axisRotation = new THREE.Matrix4().makeRotationY(definition.rotationY);
-  const oldMaterials = new Set<THREE.Material>();
-  // 每个网格一次配好材质与变换矩阵；顶点扫描只复用同一个临时向量，避免逐顶点分配。
+  // 用原始蒙皮顶点确定枪口位置，外观不影响射线起点。
   const parts: { mesh: THREE.SkinnedMesh | THREE.Mesh; matrix: THREE.Matrix4; skin?: { index: THREE.BufferAttribute; weight: THREE.BufferAttribute; bones: THREE.Bone[] } }[] = [];
   model.traverse(node => {
     if (!(node instanceof THREE.Mesh)) return;
-    const convert = (material: THREE.Material) => {
-      if (material instanceof THREE.MeshStandardMaterial && material.vertexColors) return material;
-      oldMaterials.add(material);
-      return new THREE.MeshStandardMaterial({ name: material.name, color: MATERIAL_COLORS[material.name] ?? 0x59636a,
-        roughness: /Wood|Green|Material/.test(material.name) ? 0.9 : 0.55,
-        metalness: /Wood|Green|Material/.test(material.name) ? 0 : 0.28, flatShading: true });
-    };
-    node.material = Array.isArray(node.material) ? node.material.map(convert) : convert(node.material);
     node.castShadow = false; node.receiveShadow = false; node.frustumCulled = false;
     const matrix = new THREE.Matrix4().multiplyMatrices(axisRotation, node.matrixWorld);
     const skin = node instanceof THREE.SkinnedMesh
@@ -150,7 +133,6 @@ export function prepareWeapon(model: THREE.Group, definition: WeaponDefinition) 
       : undefined;
     parts.push({ mesh: node, matrix, skin });
   });
-  oldMaterials.forEach(material => material.dispose());
   const vertex = new THREE.Vector3();
   const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity };
   /** 发射物/快速装填器在原始待机中藏在远处，不能参与枪身尺寸或枪口的计算。 */
@@ -202,6 +184,7 @@ export function prepareWeapon(model: THREE.Group, definition: WeaponDefinition) 
   holder.scale.setScalar(scale);
   const muzzleZ = -definition.length * 0.72;
   holder.position.set(-frontCenter.x * scale, -frontCenter.y * scale, muzzleZ - frontCenter.z * scale);
+  const shell = attachWeaponShell(definition.id, holder, model, muzzleZ);
   let lastKind = '', lastProgress = -1;
   const sample = (kind: WeaponAnimation, progress = 0) => {
     if (lastKind === kind && lastProgress === progress) return;
@@ -221,10 +204,10 @@ export function prepareWeapon(model: THREE.Group, definition: WeaponDefinition) 
         p.node.scale.lerp(p.scale, 1 - weight);
       });
     }
-    model.updateMatrixWorld(true);
+    shell.update(kind, THREE.MathUtils.clamp(progress, 0, 1));
   };
   sample('idle');
-  return { holder, model, sample, muzzleZ, clips, mixer, rest, diagnostics: () => ({ kind: lastKind, progress: lastProgress, bones: rest.filter(p => p.node instanceof THREE.Bone).map(p => ({ name: p.node.name, position: p.node.position.toArray(), quaternion: p.node.quaternion.toArray() })) }) };
+  return { holder, model, shell, sample, muzzleZ, clips, mixer, rest, diagnostics: () => ({ kind: lastKind, progress: lastProgress, bones: rest.filter(p => p.node instanceof THREE.Bone).map(p => ({ name: p.node.name, position: p.node.position.toArray(), quaternion: p.node.quaternion.toArray() })) }) };
 }
 
 export class WeaponView {
@@ -260,11 +243,6 @@ export class WeaponView {
   private active = 0;
   /** 技能红光状态：null 表示恢复原样。 */
   private glow?: { color: number; strength: number };
-  /** 所有枪械材质共享的边缘光强度（fresnel），只亮轮廓、不把枪身染色。 */
-  private rimUniform = { value: 0 };
-  /** 轮廓光颜色：步枪/西部快枪偏红、狙击偏蓝，走同一个 uniform。 */
-  private rimColor = { value: new THREE.Color(0xb3241a) };
-  private rimPatched = new WeakSet<THREE.Material>();
   private disposed = false;
   private order: number[];
   loaded = false;
@@ -373,77 +351,29 @@ export class WeaponView {
   /** 当前枪械最后一次加载失败的原因，没有失败时为空串。 */
   failureReason(id: WeaponId) { return this.failures.get(id) ?? ''; }
   get(index: number) { return this.rigs[index] ?? undefined; }
-  /**
-   * 技能期间的枪身轮廓光：给材质注入 fresnel 边缘项，只让轮廓发亮，枪身本身不染色。
-   * 强度与颜色各走一个共享 uniform，逐帧调用只改数字，不用重建材质。
-   */
+  /** 涂装只修改着色器参数，墨线与能源灯保持自己的颜色。 */
   setSkillGlow(color?: number, strength = 0.9) {
-    const next = color === undefined ? undefined : { color, strength };
-    if (JSON.stringify(next) === JSON.stringify(this.glow)) return;
-    this.glow = next;
-    this.rimUniform.value = next ? strength : 0;
-    if (next) {
-      this.rimColor.value.setHex(color!);
-      this.rigs.forEach(rig => rig?.holder.traverse(node => {
-        if (!(node instanceof THREE.Mesh)) return;
-        const materials = Array.isArray(node.material) ? node.material : [node.material];
-        for (const material of materials) if (material instanceof THREE.MeshStandardMaterial) this.patchRim(material);
-      }));
+    if (this.glow?.color === color && (!this.glow || this.glow.strength === strength)) return;
+    this.glow = color === undefined ? undefined : { color, strength };
+    for (const rig of this.rigs) {
+      if (!rig) continue;
+      const uniforms = rig.shell.material.uniforms;
+      uniforms.rimPower.value = color === undefined ? 0 : strength;
+      if (color !== undefined) uniforms.rim.value.setHex(color);
     }
   }
 
-  /** 枪身材质的原始颜色，染色时从这里插值回去，不会越染越偏。 */
-  private tintBase = new WeakMap<THREE.MeshStandardMaterial, THREE.Color>();
-
-  /**
-   * 杀戮时刻的枪身染色：把当前这把枪的所有材质基色向目标色插值。
-   *
-   * 不传参数就恢复原色；传 from/to/progress 时按进度在两种颜色之间过渡，
-   * 所以「每击杀一只就变金一点」只需要递增 progress，不用为每一档准备材质。
-   */
-  /** 当前的枪身染色目标色（null 表示未染色），只读给验收用。 */
   private tint: number | null = null;
-  /** 正在被染色的那把枪。切枪后 active 已经变了，恢复原色必须作用回它。 */
   private tintedRig = -1;
   setBodyTint(from?: number, to?: number, progress = 0) {
     const index = from === undefined && this.tintedRig >= 0 ? this.tintedRig : this.active;
     const rig = this.rigs[index];
     if (!rig) return;
+    const { tint, tintPower } = rig.shell.material.uniforms;
     this.tintedRig = from === undefined ? -1 : index;
-    this.tint = from === undefined ? null : new THREE.Color(from).lerp(new THREE.Color(to ?? from), THREE.MathUtils.clamp(progress, 0, 1)).getHex();
-    const target = from === undefined ? null
-      : new THREE.Color(from).lerp(new THREE.Color(to ?? from), THREE.MathUtils.clamp(progress, 0, 1));
-    rig.holder.traverse(node => {
-      if (!(node instanceof THREE.Mesh)) return;
-      const materials = Array.isArray(node.material) ? node.material : [node.material];
-      for (const material of materials) {
-        if (!(material instanceof THREE.MeshStandardMaterial)) continue;
-        let base = this.tintBase.get(material);
-        if (!base) { base = material.color.clone(); this.tintBase.set(material, base); }
-        material.color.copy(base);
-        if (target) material.color.lerp(target, .82);
-      }
-    });
-  }
-
-  private patchRim(material: THREE.MeshStandardMaterial) {
-    if (this.rimPatched.has(material)) return;
-    this.rimPatched.add(material);
-    const uniform = this.rimUniform, rimColor = this.rimColor;
-    const previous = material.onBeforeCompile;
-    material.onBeforeCompile = (shader, renderer) => {
-      previous?.call(material, shader, renderer);
-      shader.uniforms.uRimStrength = uniform;
-      shader.uniforms.uRimColor = rimColor;
-      shader.fragmentShader = `uniform float uRimStrength;\nuniform vec3 uRimColor;\n` + shader.fragmentShader.replace(
-        '#include <dithering_fragment>',
-        `float weaponRim = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
-         gl_FragColor.rgb += uRimColor * pow(weaponRim, 2.4) * uRimStrength;
-         #include <dithering_fragment>`,
-      );
-    };
-    material.customProgramCacheKey = () => 'weapon-rim-glow';
-    material.needsUpdate = true;
+    tintPower.value = from === undefined ? 0 : .82;
+    if (from !== undefined) tint.value.setHex(from).lerp(new THREE.Color(to ?? from), THREE.MathUtils.clamp(progress, 0, 1));
+    this.tint = from === undefined ? null : tint.value.getHex();
   }
 
   select(index: number) {
