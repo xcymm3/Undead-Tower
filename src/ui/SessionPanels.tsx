@@ -80,7 +80,7 @@ export function SettingsDialog({ open, game, state, mobile, tapToShoot, onTapToS
     {confirming && <div className="reset-confirm" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title">
       <div className="reset-confirm-card">
         <h3 id="reset-confirm-title">确认重置进度？</h3>
-        <p>将清空怪物图鉴、升级图鉴、武器解锁进度和成就统计，并恢复新手提示。<b>天赋和本机排行榜成绩会保留。</b></p>
+        <p>将清空机器人图鉴、升级图鉴、武器解锁进度和成就统计，并恢复新手提示。<b>天赋和本机排行榜成绩会保留。</b></p>
         <div className="reset-confirm-actions">
           <button className="pause-action" autoFocus onClick={() => setConfirming(false)}>取消</button>
           <button className="pause-action is-danger" onClick={() => { onResetProgress(); setConfirming(false); }}>确认重置</button>
@@ -171,12 +171,14 @@ export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves
   </>;
 }
 
-/** 舞王僵尸的血条：只画比例，不显示具体血量数字。 */
+/** 首领血条只画比例，不显示具体血量数字。 */
 export function BossBar({ boss }: { boss: NonNullable<GameSnapshot['boss']> }) {
   const percent = Math.round(Math.max(0, Math.min(1, boss.ratio)) * 100);
+  const name = ZOMBIE_TYPES.dancer.label;
+  const phase = boss.invulnerable ? '无敌' : boss.dancing ? '召唤中' : '';
   return <div className={`boss-bar ${boss.dancing ? 'is-dancing' : ''} ${boss.invulnerable ? 'is-invulnerable' : ''}`} role="progressbar"
-    aria-label={boss.invulnerable ? '舞王僵尸血量（技能期间无敌）' : '舞王僵尸血量'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-    <span className="boss-bar-name">舞王僵尸{boss.invulnerable ? ' · 无敌' : boss.dancing ? ' · 起舞' : ''}</span>
+    aria-label={`${name}血量${phase && `（${phase}）`}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+    <span className="boss-bar-name">{name}{phase && ` · ${phase}`}</span>
     <div className="boss-bar-track"><i style={{ width: `${percent}%` }} /></div>
   </div>;
 }
@@ -210,7 +212,7 @@ export function ResultPanel({ result, record, breach, scores, persistent, victor
 }) {
   const focus = useRef<HTMLHeadingElement>(null);
   useEffect(() => { focus.current?.focus({ preventScroll: true }); }, []);
-  const culprit = breach ? `${ZOMBIE_TYPES[breach.kind].label}从${breach.side}突破哨站` : '僵尸已逼近哨塔';
+  const culprit = breach ? `${ZOMBIE_TYPES[breach.kind].label}从${breach.side}突破哨站` : '机器人已逼近哨塔';
   // 普通模式打通 20 波：结算顶部换成守到天亮的字幕，不再显示突破者。
   const won = result.rogue?.won === true;
   const forfeited = result.forfeited === true;
@@ -241,7 +243,7 @@ export function ResultPanel({ result, record, breach, scores, persistent, victor
       {victoryChoice && <div className="victory-dialog-backdrop">
         <div className="victory-dialog" role="dialog" aria-modal="true" aria-labelledby="victory-dialog-title">
           <h3 id="victory-dialog-title">守到天亮</h3>
-          <p>要继续守下去吗？无尽模式里僵尸会一波比一波难缠。</p>
+          <p>要继续守下去吗？无尽模式里机器人会一波比一波难缠。</p>
           <button className="start-button" onClick={onEndless}>进入无尽模式 <span aria-hidden="true">（难度大幅提升）</span></button>
           <button className="text-button" onClick={onSettle}>退回主菜单</button>
         </div>

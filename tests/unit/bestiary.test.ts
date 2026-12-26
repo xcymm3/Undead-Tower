@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BESTIARY_KEY, bestiaryEntry, mergeBestiary, readBestiary } from '../../src/game/bestiary';
-import { waveCounts, waveIntel } from '../../src/game/rogue';
-import { BESTIARY_KINDS, BOSS_WAVE_INTERVAL, ZOMBIE_KINDS, ZOMBIE_TYPES, type ZombieKind } from '../../src/game/config';
+import { ENEMY_INTEL, waveCounts, waveIntel } from '../../src/game/rogue';
+import { BESTIARY_KINDS, BOSS_DANCE_TIME, BOSS_WAVE_INTERVAL, ENEMY_RULES, ZOMBIE_KINDS, ZOMBIE_TYPES, type ZombieKind } from '../../src/game/config';
 
 function memoryStorage() {
   const map = new Map<string, string>();
@@ -15,7 +15,7 @@ function memoryStorage() {
   };
 }
 
-describe('怪物图鉴', () => {
+describe('机器人图鉴', () => {
   beforeEach(() => { vi.stubGlobal('localStorage', memoryStorage()); });
 
   it('没有记录时保持空列表，只解锁真正遭遇过的种类', () => {
@@ -43,7 +43,7 @@ describe('怪物图鉴', () => {
     expect(mergeBestiary(['wizard'])).toEqual(['wizard']);
   });
 
-  it('条目数值直接取配置，狂暴者说明跟随当前阈值', () => {
+  it('条目数值直接取配置，熔核狂战机说明跟随当前阈值', () => {
     const giant = bestiaryEntry('giant');
     expect(giant).toMatchObject({ label: ZOMBIE_TYPES.giant.label, health: 3500, armor: 1000, wave: 7 });
     expect(giant.note.length).toBeGreaterThan(0);
@@ -52,19 +52,31 @@ describe('怪物图鉴', () => {
   });
 
   it('机器人沿用旧存档里的种类，图鉴与波次提示使用同一名称', () => {
-    localStorage.setItem(BESTIARY_KEY, JSON.stringify(['normal', 'bucket', 'charger']));
+    localStorage.setItem(BESTIARY_KEY, JSON.stringify([
+      'normal', 'cone', 'bucket', 'football', 'giant', 'wizard', 'charger', 'howler', 'berserker', 'sniper', 'dancer',
+    ]));
     const entries = readBestiary().map(bestiaryEntry);
-    expect(entries.map(entry => entry.label)).toEqual(['双足机', '重装履带机', '涡轮冲锋机']);
-    expect(entries[1].note).toContain('护甲耗尽后变成双足机');
-    expect(bestiaryEntry('cone').note).toContain('双足机');
+    expect(entries.map(entry => entry.label)).toEqual([
+      '双足机', '锥盾卫兵', '重装履带机', '疾跑突击机', '堡垒巨械', '相位跃迁机',
+      '涡轮冲锋机', '声波指挥机', '熔核狂战机', '轨道狙击机', '节拍主宰',
+    ]);
+    for (const entry of entries) {
+      const intel = ENEMY_INTEL[entry.kind];
+      if (!intel) continue;
+      expect(waveIntel(entry.wave)).toContain(intel.tip);
+      expect(intel.tip).toContain(entry.label);
+    }
+    expect(bestiaryEntry('bucket').note).toContain('护甲耗尽后变成双足机');
+    expect(bestiaryEntry('cone').note).toContain('护甲耗尽后变成双足机');
     expect(bestiaryEntry('dancer').note).toContain('10 台重装履带机');
+    expect(bestiaryEntry('dancer').note).toContain(`无敌 ${BOSS_DANCE_TIME} 秒`);
+    expect(bestiaryEntry('sniper').note).toContain(`当前波数 × ${ENEMY_RULES.sniper.damagePerWave}`);
     expect(waveIntel(bestiaryEntry('football').wave).join()).toContain('双足机');
-    expect(waveIntel(entries[2].wave).join()).toContain('涡轮冲锋机');
   });
 
   it('图鉴的登场波次与波表逐条对齐，图鉴保留十一类敌人', () => {
     // 直接扫波表求每种敌人的首次出现波，然后和图鉴条目比对。
-    // 舞王僵尸不走波表（每 10 波由 Boss 波单独投放），单独在下面断言。
+    // 节拍主宰不走波表，每 10 波单独投放。
     for (const kind of ZOMBIE_KINDS) {
       if (kind === 'dancer') continue;
       let debut = 0;
@@ -72,14 +84,14 @@ describe('怪物图鉴', () => {
       expect(bestiaryEntry(kind).wave).toBe(debut);
     }
     expect(bestiaryEntry('dancer').wave).toBe(BOSS_WAVE_INTERVAL);
-    // 舞王的生命随波数变化，图鉴只留问号，不写死数字也不算公式。
+    // 首领的生命随波数变化，图鉴只留问号，不写死数字也不算公式。
     expect(bestiaryEntry('dancer').healthText).toBe('？？？');
     // 其余条目只写生命值本身：护甲既不单列，也不在生命后面加括号。
     expect(bestiaryEntry('normal').healthText).toBe(String(ZOMBIE_TYPES.normal.health));
     expect(bestiaryEntry('cone').healthText).toBe(String(ZOMBIE_TYPES.cone.health));
     expect(bestiaryEntry('giant').healthText).toBe(String(ZOMBIE_TYPES.giant.health));
     expect(bestiaryEntry('giant').healthText).not.toContain('护甲');
-    // 图鉴与出怪种类一一对应，包括只作为 Boss 投放的舞王僵尸。
+    // 图鉴与出战机型一一对应，包括只作为 Boss 投放的节拍主宰。
     expect(BESTIARY_KINDS).toHaveLength(11);
     expect(mergeBestiary(['normal'])).toEqual(['normal']);
   });

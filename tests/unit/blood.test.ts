@@ -10,15 +10,13 @@ const direction = new Vector3(0, 0, -1);
 describe('击杀粒子', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('同一粒子池中，三种机器人使用金橙火星和冷色金属碎片，其他敌人仍使用原调色板', () => {
+  it('包括首领在内的所有机器人都使用金橙火星与冷色金属碎片', () => {
     const effects = new BloodEffects();
     const color = new Color();
     for (const kind of ZOMBIE_KINDS) {
       const offset = effects.count;
       effects.burst(origin, direction, false, kind);
-      const palette = ['normal', 'bucket', 'charger'].includes(kind)
-        ? [0xffd65c, 0xb9dcf4, 0xff8c28, 0x7391b3]
-        : [0xd43d38, 0xad2332, 0x801b2a, 0xe65345];
+      const palette = [0xffd65c, 0xb9dcf4, 0xff8c28, 0x7391b3];
       for (let i = 0; i < 32; i++) {
         effects.getColorAt(offset + i, color);
         expect(color.getHex()).toBe(palette[i % palette.length]);

@@ -38,7 +38,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
   { id: 'reaper-self', name: '死神本人', condition: '累计用左轮吞噬 50 个敌人', accent: '#9f8bff', rarity: 'normal' },
   { id: 'blast-king', name: '爆炸之王', condition: '累计用半自动手枪造成 100 次爆炸', accent: '#ffae5c', rarity: 'normal' },
   { id: 'ice-throne', name: '冰封王座', condition: '累计用 P90 冰冻 100 个敌人', accent: '#8fe6ff', rarity: 'normal' },
-  { id: 'hello-goodbye', name: '你好，再见', condition: '在 15 秒内击杀第 20 波的 BOSS', accent: '#ffd98f', rarity: 'rare' },
+  { id: 'hello-goodbye', name: '你好，再见', condition: '在 15 秒内击毁第 20 波的节拍主宰', accent: '#ffd98f', rarity: 'rare' },
 ];
 
 export const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(item => item.id);

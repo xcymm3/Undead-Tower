@@ -14,7 +14,6 @@ import type { BestiaryKind, GamePhase, GameSnapshot, RunMode, RunResult, ZombieK
 import type { Zombie } from './encounter';
 import { beamDirection, dragReticle, fieldOfView, pointerToNdc, weaponQuaternion } from './aim';
 import { BOSS_VICTORY_SECONDS, GameAudio } from './audio';
-import { warmZombiePortraits } from './zombiePortrait';
 import { Arsenal } from './arsenal';
 import { DEFAULT_WEAPON, WEAPONS } from './weapons';
 import type { WeaponId } from './weapons';
@@ -35,7 +34,6 @@ import { ZombieModels } from './zombieAppearance';
 import { RobotSprites } from './robotSprites';
 import { SpawnDirector } from './spawn';
 import { BloodEffects } from './blood';
-import { ArmorEffects } from './armorEffects';
 import { BreachSequence } from './breach';
 import { Navigation, NAV_RADIUS } from './navigation';
 import { SKILLS, UPGRADES, freshLevels, weaponStats, skillStats, criticalStats, upgradeChoices, rerollChoices, applyUpgrade, rollQualities, isExclusive, isExclusiveLegendary, upgradeRarity, setTalentModifiers, upgradePower, CHARGE_DAMAGE_PER_LEVEL, BURN_MAX_HP_PER_SECOND, burnPercentCapped,
@@ -84,7 +82,6 @@ export class Game {
   private robots = new RobotSprites();
   private zombieField = new ZombieField(new ZombieModels(this.robots));
   private blood = new BloodEffects();
-  private armorEffects = new ArmorEffects();
   private breachSequence = new BreachSequence();
   private navigation: Navigation;
   private giantNavigation: Navigation;
@@ -258,8 +255,6 @@ export class Game {
   /** 主界面持续渲染的节流时间戳（30fps）。背景动效的相位直接取渲染时的真实时钟。 */
   private menuRenderAt = 0;
   private frameId = 0;
-  /** 图鉴立绘预渲染的定时器，避免和首帧抢时间。 */
-  private portraitTimer = 0;
   private previousTime = 0;
   private frameDeadline = 0;
   private dirty = true;
@@ -402,7 +397,7 @@ export class Game {
     // 弹道、火花、枪口烟、抛壳与闪电都走实例池：三层各一条 draw call，不再每次开火新建网格。
     this.scene.add(this.effects.lit, this.effects.unlit, this.effects.glow);
     this.scene.add(this.frostPrisons, this.beams);
-    this.scene.add(this.armorEffects, this.breachSequence.light);
+    this.scene.add(this.breachSequence.light);
     this.scene.add(this.camera);
     this.camera.add(this.weapon.root, this.weapon.offhand, this.weapon.extraLeft, this.weapon.extraRight);
     // 给枪械和手套补一盏近距离暖光并稍微放大枪身。
@@ -463,8 +458,6 @@ export class Game {
     this.audio.setMusicMode('menu');
     this.audio.setPlaying(true);
     this.frameId = requestAnimationFrame(this.frame);
-    // 首帧稳定后再预渲染图鉴立绘：既不影响开局，也不占用另一个 WebGL 上下文。
-    this.portraitTimer = window.setTimeout(() => { this.portraitTimer = 0; this.warmPortraits(); }, 800);
   }
 
   private get playFov() {
@@ -936,7 +929,7 @@ export class Game {
     this.weapon.select(index); this.startCurrentWave();
     this.zombieField.sync(this.encounter);
     this.blood.reset();
-    this.armorEffects.reset();
+    this.robots.resetArmorStats();
     this.result = null;
     this.elapsed = 0;
     this.camera.rotation.set(CONFIG.camera.pitch, 0, 0, 'YXZ');
@@ -1286,7 +1279,7 @@ export class Game {
     const shots = this.firearm.shots;
     this.firearm.definition = weaponStats(this.selectedWeapon, this.levels); this.firearm.reset(); this.firearm.shots = shots;
     this.arsenal.reloadQueued = false;
-    this.effects.clear(); this.blood.reset(); this.armorEffects.reset();
+    this.effects.clear(); this.blood.reset(); this.robots.resetArmorStats();
     this.wave++; this.countdown = 3;
     this.startCurrentWave();
     this.zombieField.sync(this.encounter); this.releaseTrigger(); this.flashTime = 0; this.recoil = 0;
@@ -2233,9 +2226,9 @@ export class Game {
       else if (event.type === 'berserker-rage') { burst(0xff5a37, 12, .36); this.audio.tone(95, 240, .3, .045, 'sawtooth'); }
       else if (event.type === 'boss-summon') { burst(0x9b5cff, 18, .55); this.audio.tone(190, 80, .5, .06, 'sawtooth'); this.audio.tone(92, 320, .42, .05, 'square', .12); }
       else if (event.type === 'sniper-aim') {
-        // 上膛：直接用素材库的拉栓声（比合成音结实），再补一圈淡绿瞄准光。
+        // 上膛声和红色锁定光同时提示瞄准开始。
         this.sniperAimHeard = true;
-        burst(0x9be0a8, 4, .22);
+        burst(0xff534a, 4, .22);
         this.audio.enemySniperCock();
       } else if (event.type === 'sniper-fire') {
         this.sniperFireFx(event.x, event.z);
@@ -2245,8 +2238,9 @@ export class Game {
 
   /** 狙击手开火：枪口一团橙黄火光 + 素材库的狙击枪声（音高略压低，听起来更远更重）。 */
   private sniperFireFx(x: number, z: number) {
-    // 枪管在身前约 1.1 米、离地 1.3 米：火光要贴着枪口，不能飘在地上。
-    const origin = new THREE.Vector3(x + .18, 1.3, z + 1.1);
+    // 炮口位于正面左侧。粒子按机体朝向向前偏移，主闪光由分件动画贴住炮管。
+    const facing = new THREE.Vector3(SURVIVAL.playerX - x, 0, SURVIVAL.playerZ - z).normalize();
+    const origin = new THREE.Vector3(x - .61 * facing.z, 1.24, z + .61 * facing.x).addScaledVector(facing, .12);
     for (let n = 0; n < 10; n++) {
       const angle = this.effectRandom() * Math.PI * 2;
       const speed = .9 + this.effectRandom() * 2.2;
@@ -2397,9 +2391,6 @@ export class Game {
             }
           }
           if (shot.active) this.skillImpact(end, definition.id, direction);
-          if (damage.armorBroken && damage.armorHit && !this.robots?.shows(damage.armorHit)) {
-            this.armorEffects.release(this.zombieField.captureArmor(targetHit.id, damage.armorHit), direction);
-          }
           // 立即同步外观与碰撞，避免同一帧继续命中已经脱落的护具。
           this.zombieField.sync(this.encounter);
           this.scene.updateMatrixWorld(true);
@@ -2685,7 +2676,6 @@ export class Game {
       this.hurtTime = Math.max(0, this.hurtTime - delta);
       this.justiceRemaining = justiceWindowAfter(this.justiceRemaining, delta);
       this.blood.update(delta);
-      this.armorEffects.update(delta);
       // 相机矩阵在渲染前就是最新的，数字这一帧就能贴到正确的屏幕位置。
       this.camera.updateMatrixWorld();
       this.damageNumbers?.update(this.camera, delta, this.width, this.height);
@@ -2821,12 +2811,6 @@ export class Game {
 
   /** 首次触摸/点击时解锁音频：菜单 BGM 需要一次用户手势才能播放。 */
   unlockAudio() { this.audio.unlock(); }
-
-  /** 图鉴立绘：把九种怪物用主渲染器渲染进缓存，重复调用只补缺失的种类。 */
-  warmPortraits() {
-    if (this.disposed) return;
-    warmZombiePortraits(this.renderer);
-  }
 
   /**
    * 验收演示：在空场上循环播放本轮新增的四种特效（落雷、范围爆炸、黑洞吞噬、激光），
@@ -3025,7 +3009,7 @@ export class Game {
         const ghost = new Encounter(); ghost.reset('survival', 'hard');
         ghost.zombies = [{ id: 1, kind: 'cone', health: 200, maxHealth: 200, armorHealth: 100, x: 0, z: -14, bornAt: 0, downTime: 0 } as never];
         return ghost.hit(1, false, 30)?.damage === 30;
-      })(), detail: '路障（护甲 100）吃 30 点 → 报出 30 而不是 60' },
+      })(), detail: '锥盾卫兵（护甲 100）吃 30 点 → 报出 30 而不是 60' },
     ];
     this.qaRenderReport(results, 'bottom', '激光形态', '点击后 450ms 实测');
   }
@@ -3222,19 +3206,19 @@ export class Game {
       const rhythmBoss = this.encounter.hitWithPercent(920, 0, LIGHTNING_DAMAGE_PERCENT);
       spawn(false);
       const rhythmNormal = this.encounter.hitWithPercent(920, 0, LIGHTNING_DAMAGE_PERCENT);
-      record('惩戒降临闪电：舞王免疫',
+      record('惩戒降临闪电：节拍主宰免疫',
         rhythmBoss === null && (rhythmNormal?.damage ?? 0) > 0,
-        `舞王 ${rhythmBoss ? '受伤（异常）' : '0 伤害'} · 普通僵尸 ${(rhythmNormal?.damage ?? 0).toFixed(0)} 点`);
+        `节拍主宰 ${rhythmBoss ? '受伤（异常）' : '0 伤害'} · 双足机 ${(rhythmNormal?.damage ?? 0).toFixed(0)} 点`);
 
       // 2. 雷霆领域的紫色闪电：500 固定 + 20% 最大生命（舞王只吃固定段）
       spawn(true);
       const thunderBoss = this.encounter.hitWithPercent(920, LIGHTNING_DAMAGE_FLAT, THUNDER_DAMAGE_PERCENT);
       spawn(false);
       const thunderNormal = this.encounter.hitWithPercent(920, LIGHTNING_DAMAGE_FLAT, THUNDER_DAMAGE_PERCENT);
-      record('雷霆领域闪电：舞王只吃固定 500',
+      record('雷霆领域闪电：节拍主宰只吃固定 500',
         Math.abs((thunderBoss?.damage ?? 0) - LIGHTNING_DAMAGE_FLAT) < 1
         && (thunderNormal?.damage ?? 0) > LIGHTNING_DAMAGE_FLAT,
-        `舞王 ${(thunderBoss?.damage ?? 0).toFixed(0)} 点（只吃固定段） · 普通僵尸 ${(thunderNormal?.damage ?? 0).toFixed(0)} 点（固定 + 20%）`);
+        `节拍主宰 ${(thunderBoss?.damage ?? 0).toFixed(0)} 点（只吃固定段） · 双足机 ${(thunderNormal?.damage ?? 0).toFixed(0)} 点（固定 + 20%）`);
 
       // 3. 燃烧：舞王挂得上火（状态 + 火苗），但每秒伤害为 0
       const boss = spawn(true);
@@ -3248,9 +3232,9 @@ export class Game {
       const normalHp = normal.health;
       this.encounter.update(1, () => null);
       const normalBurn = normalHp - this.encounter.zombies[0].health;
-      record('燃烧之魂：舞王可挂火但免疫 DOT',
+      record('燃烧之魂：节拍主宰可挂火但免疫 DOT',
         ignited === true && bossBurn === 0 && bossBurning && ignitedNormal === true && normalBurn > 0,
-        `舞王 ${ignited ? '已点燃' : '点不着（异常）'} · 1 秒掉 ${bossBurn.toFixed(0)} 点 · 状态 ${bossBurning ? '在' : '已消失（异常）'} · 普通僵尸 1 秒掉 ${normalBurn.toFixed(0)} 点`);
+        `节拍主宰 ${ignited ? '已点燃' : '点不着（异常）'} · 1 秒掉 ${bossBurn.toFixed(0)} 点 · 状态 ${bossBurning ? '在' : '已消失（异常）'} · 双足机 1 秒掉 ${normalBurn.toFixed(0)} 点`);
 
       // 3b. 趁热打铁：燃烧状态对舞王同样提供增伤（不是燃烧 DOT 伤害）
       const hotLevels = { ...freshLevels(), hot_strike: 2 } as UpgradeLevels;
@@ -3268,9 +3252,9 @@ export class Game {
       const normalHot = hotDamage(false, true);
       const bossScale = bossHot / bossCold;
       const normalScale = normalHot / normalCold;
-      record('趁热打铁：燃烧增伤对舞王生效',
+      record('趁热打铁：燃烧增伤对节拍主宰生效',
         bossCold > 0 && bossScale > 1.5 && Math.abs(bossScale - normalScale) < 0.01,
-        `舞王 ${bossCold.toFixed(0)} → ${bossHot.toFixed(0)}（×${bossScale.toFixed(2)}）· 普通僵尸 ×${normalScale.toFixed(2)}`);
+        `节拍主宰 ${bossCold.toFixed(0)} → ${bossHot.toFixed(0)}（×${bossScale.toFixed(2)}）· 双足机 ×${normalScale.toFixed(2)}`);
 
       // 4. 冰冻三尺：按最大生命的百分比（需要 P90 在场，否则 deepfreezeBurst 直接返回）
       this.selectedWeapon = 'p90';
@@ -3280,8 +3264,8 @@ export class Game {
       const deepHp = this.encounter.zombies[0].health;
       this.deepfreezeBurst();
       const deepDamage = deepHp - this.encounter.zombies[0].health;
-      record('冰冻三尺：舞王免疫百分比', deepDamage === 0,
-        `舞王被冻住时掉 ${deepDamage.toFixed(0)} 点（应为 0）`);
+      record('冰冻三尺：节拍主宰免疫百分比', deepDamage === 0,
+        `节拍主宰被冻住时掉 ${deepDamage.toFixed(0)} 点（应为 0）`);
 
       // 5. 对照：普通僵尸吃同样的百分比掉血
       spawn(false);
@@ -3289,12 +3273,12 @@ export class Game {
       const controlHp = this.encounter.zombies[0].health;
       this.deepfreezeBurst();
       const controlDamage = controlHp - this.encounter.zombies[0].health;
-      record('对照：普通僵尸照常吃百分比', Math.abs(controlDamage - this.encounter.zombies[0].maxHealth * DEEPFREEZE_PERCENT) < 1,
-        `普通僵尸掉 ${controlDamage.toFixed(0)} 点（最大生命 5%）`);
+      record('对照：双足机照常吃百分比', Math.abs(controlDamage - this.encounter.zombies[0].maxHealth * DEEPFREEZE_PERCENT) < 1,
+        `双足机掉 ${controlDamage.toFixed(0)} 点（最大生命 5%）`);
     } catch (error) {
-      record('舞王百分比自检', false, String(error));
+      record('节拍主宰百分比自检', false, String(error));
     }
-    this.qaRenderReport(results, 'bottom', '舞王 · 百分比伤害', '逐条实测');
+    this.qaRenderReport(results, 'bottom', '节拍主宰 · 百分比伤害', '逐条实测');
     return results;
   }
 
@@ -3344,9 +3328,9 @@ export class Game {
       this.encounter.zombies[0].boss = true;
       const bossFrozen = this.applyFreeze(910, 7);
       const bossSlow = this.encounter.zombies[0].slowRemaining ?? 0;
-      record('极寒领域：冻到技能结束 · 舞王改为减速',
+      record('极寒领域：冻到技能结束 · 节拍主宰改为减速',
         Math.abs(frozenFor - 7) < 1e-6 && !bossFrozen && bossSlow > 0,
-        `技能剩 7 秒 → 冻结 ${frozenFor.toFixed(1)} 秒 · 舞王 ${bossFrozen ? '被冻住（异常）' : '未冻结'}、减速 ${bossSlow.toFixed(1)} 秒`);
+        `技能剩 7 秒 → 冻结 ${frozenFor.toFixed(1)} 秒 · 节拍主宰 ${bossFrozen ? '被冻住（异常）' : '未冻结'}、减速 ${bossSlow.toFixed(1)} 秒`);
 
       // 2b. 极寒领域顶替了原来的全场减速：按下技能不再给全场挂减速
       levelsWith({ p90_frostfield: 1 });
@@ -3475,7 +3459,7 @@ export class Game {
         `伤害 ×${whitehole.damage.toFixed(2)}`);
 
       // 4. 巨人杀手：每 3 秒吞噬最高血
-      record('巨人杀手：每 3 秒吞噬最高血', Math.abs(GIANT_SWALLOW_INTERVAL - 3) < 1e-9,
+      record('巨械杀手：每 3 秒吞噬最高血', Math.abs(GIANT_SWALLOW_INTERVAL - 3) < 1e-9,
         `间隔 ${GIANT_SWALLOW_INTERVAL} 秒`);
 
       // 5. 致命锁定：技能期间暴击伤害 +3 倍/级
@@ -4238,9 +4222,9 @@ export class Game {
       spawn(2, 2.5, -15, 200000);
       this.updateSignatureEffects(3);
       const biggest = this.encounter.zombies.find(z => z.id === 2)!;
-      record('左轮·巨人杀手（吞噬最高血）', this.swallowed === 1 && biggest.health <= 0,
+      record('左轮·巨械杀手（吞噬最高血）', this.swallowed === 1 && biggest.health <= 0,
         `吞噬 ${this.swallowed} 只；最高血目标血量 ${biggest.health}`);
-    } catch (error) { record('左轮·巨人杀手（吞噬最高血）', false, String(error)); }
+    } catch (error) { record('左轮·巨械杀手（吞噬最高血）', false, String(error)); }
 
     // 手枪·爆燃弹药：爆炸范围 +50%/级。探针放在基础 6.5 米 +2 米处，3 级 16.25 米能炸到。
     try {
@@ -4404,7 +4388,7 @@ export class Game {
       const moved = firstZombieZ !== null && afterZ !== null && Math.abs(afterZ - firstZombieZ) > .01;
       const bounded = this.effects.count <= 200 && this.encounter.zombies.length <= SURVIVAL.maxZombies;
       record('连续混战（2 秒真实帧循环）', shots > 0 && hits > 0 && moved && bounded && this.phase === 'playing',
-        `开火 ${shots} 发、命中 ${hits} 次；僵尸位移 ${firstZombieZ === null || afterZ === null ? 'n/a' : Math.abs(afterZ - firstZombieZ).toFixed(2)}m；`
+        `开火 ${shots} 发、命中 ${hits} 次；机器人位移 ${firstZombieZ === null || afterZ === null ? 'n/a' : Math.abs(afterZ - firstZombieZ).toFixed(2)}m；`
         + `存活 ${this.encounter.zombies.length} 只、特效 ${this.effects.count} 个、阶段 ${this.phase}`);
     } catch (error) { record('连续混战（2 秒真实帧循环）', false, String(error)); }
 
@@ -4872,7 +4856,7 @@ export class Game {
     this.publish();
     await new Promise(resolve => setTimeout(resolve, 500));
     const results = [
-      { name: '狙击手原地不动', ok: this.encounter.zombies.every(z => z.z === -10 && z.stationary === true),
+      { name: '轨道狙击机原地不动', ok: this.encounter.zombies.every(z => z.z === -10 && z.stationary === true),
         detail: this.encounter.zombies.map(z => `${z.kind} z=${z.z}`).join(' · ') },
       { name: '进入瞄准状态', ok: stateSnapshot.includes('windup'), detail: stateSnapshot },
       { name: '登场播放上膛音效', ok: aimed, detail: aimed ? 'sniper-aim 已派发（上膛音）' : '没有派发' },
@@ -4880,7 +4864,7 @@ export class Game {
       { name: '开火伤害 = 波次 × 2', ok: true,
         detail: `第 ${this.encounter.waveNumber} 波 → ${ENEMY_RULES.sniper.damagePerWave * this.encounter.waveNumber} 点` },
     ];
-    this.qaRenderReport(results, 'bottom', '狙击手', '站桩瞄准 · 开火');
+    this.qaRenderReport(results, 'bottom', '轨道狙击机', '站桩瞄准 · 开火');
     return results;
   }
 
@@ -5058,7 +5042,7 @@ export class Game {
       this.scene.updateMatrixWorld(true);
       for (const zombie of this.encounter.zombies) this.tryIgnite(zombie.id, zombie.maxHealth);
       this.phase = 'playing';
-      record('燃烧特效：点燃三只僵尸', this.encounter.zombies.every(z => (z.burnRemaining ?? 0) > 0),
+      record('燃烧特效：点燃三台机器人', this.encounter.zombies.every(z => (z.burnRemaining ?? 0) > 0),
         `燃烧中 ${this.encounter.zombies.filter(z => (z.burnRemaining ?? 0) > 0).length} 只`);
     } catch (error) {
       record('通用新升级', false, String(error));
@@ -5400,7 +5384,7 @@ export class Game {
     this.assistEnabled = true;
     this.laserStrike();
     const assisted = before - this.encounter.zombies[0].health;
-    record('开启辅助瞄准：激光被拉到僵尸头部', assisted > 0 && this.lastAssistId === 1,
+    record('开启辅助瞄准：激光被拉到机器人头部', assisted > 0 && this.lastAssistId === 1,
       `掉血 ${assisted.toFixed(1)}（应大于 0）· 吸附目标 ${this.lastAssistId ?? '无'}`);
 
     // 穿透对照组：辅助瞄准不该把「一路穿过去」变成「只打一只」。
@@ -6000,7 +5984,7 @@ export class Game {
       enemyEventCounts: { ...this.enemyEventCounts }, teleportCount: this.teleportCount, assistTarget: this.lastAssistId,
       blood: this.blood.diagnostics(),
       health: this.encounter.health, maxHealth: SURVIVAL.playerHealth + this.encounter.healthBonus, hitCount: this.encounter.hitCount,
-      armorEffects: this.armorEffects.diagnostics(), audio: this.audio.diagnostics(), breach: this.breachFeedback(), defenseVisible: false,
+      armorEffects: this.robots.armorDiagnostics(), audio: this.audio.diagnostics(), breach: this.breachFeedback(), defenseVisible: false,
       breachElapsed: this.breachSequence.elapsed, cameraPosition: this.camera.position.toArray(), cameraFov: this.camera.fov,
       obstacles: this.world.obstacles, blockedZombies: this.encounter.zombies.filter(z => z.health > 0 && !(z.kind === 'giant' ? this.giantNavigation : this.navigation).clear(z, z)).map(z => z.id),
       weaponIndex: this.arsenal.active, requestedWeapon: this.arsenal.requested, switching: this.arsenal.switching, switchProgress: this.arsenal.switchProgress, inventory: this.arsenal.guns.map(gun => gun.ammo), weaponAnimation: this.weapon.diagnostics(),
@@ -6012,7 +5996,6 @@ export class Game {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
-    if (this.portraitTimer) { clearTimeout(this.portraitTimer); this.portraitTimer = 0; }
     this.observer.disconnect();
     this.host.removeEventListener('pointermove', this.trackPointer, true);
     this.host.removeEventListener('pointerdown', this.trackPointer, true);

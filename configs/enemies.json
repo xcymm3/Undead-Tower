@@ -38,7 +38,7 @@
       "scale": 1
     },
     "cone": {
-      "label": "路障僵尸",
+      "label": "锥盾卫兵",
       "health": 200,
       "armor": 100,
       "speed": 1,
@@ -52,21 +52,21 @@
       "scale": 1
     },
     "football": {
-      "label": "橄榄球僵尸",
+      "label": "疾跑突击机",
       "health": 400,
       "armor": 300,
       "speed": 2,
       "scale": 1
     },
     "giant": {
-      "label": "巨人僵尸",
+      "label": "堡垒巨械",
       "health": 3500,
       "armor": 1000,
       "speed": 0.5,
       "scale": 2.5
     },
     "wizard": {
-      "label": "巫师僵尸",
+      "label": "相位跃迁机",
       "health": 800,
       "armor": 0,
       "speed": 1,
@@ -80,28 +80,28 @@
       "scale": 1
     },
     "howler": {
-      "label": "号令者",
+      "label": "声波指挥机",
       "health": 5000,
       "armor": 0,
       "speed": 1,
       "scale": 1
     },
     "berserker": {
-      "label": "狂暴者",
+      "label": "熔核狂战机",
       "health": 10000,
       "armor": 0,
       "speed": 1,
       "scale": 1
     },
     "dancer": {
-      "label": "舞王僵尸",
+      "label": "节拍主宰",
       "health": 1,
       "armor": 0,
       "speed": 0.5,
       "scale": 2.5
     },
     "sniper": {
-      "label": "狙击手",
+      "label": "轨道狙击机",
       "health": 600,
       "armor": 0,
       "speed": 0,

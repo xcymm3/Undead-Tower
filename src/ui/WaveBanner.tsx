@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOSS_WAVE_INTERVAL, HELL_WAVE } from '../game/config';
+import { BOSS_WAVE_INTERVAL, HELL_WAVE, ZOMBIE_TYPES } from '../game/config';
 import type { GamePhase } from '../game/config';
 import { waveIntel } from '../game/rogue';
 
@@ -7,7 +7,7 @@ import { waveIntel } from '../game/rogue';
 const FADE_MS = 560;
 
 /**
- * 波次横幅：屏幕正中的「准备迎战」+ 倒计时数字，本波有新僵尸时在下方单独一块提示。
+ * 波次横幅在屏幕正中显示「准备迎战」和倒计时数字，下方提示本波新机型。
  *
  * 倒计时归零时 phase 会立刻切到 playing，所以横幅不能只在 countdown 阶段渲染：
  * 先把 is-leaving 挂上淡出，等过渡结束再卸载，玩家才看得到淡出而不是瞬间消失。
@@ -44,8 +44,7 @@ export function WaveBanner({ phase, wave, countdown, healthScale = 1 }: { phase:
   return <section className={`wave-countdown ${hell ? 'is-hell' : ''} ${leaving ? 'is-leaving' : ''}`} role="status">
     <span className="wave-countdown-title">{title}</span>
     {boss && <p className="wave-boss-alert" data-testid="boss-incoming">
-      {/* Boss 血量只按波数算，不吃每波 ×1.4 的倍率，这里不能再挂僵尸生命倍率。 */}
-      Boss 来袭 · 舞王僵尸
+      Boss 来袭 · {ZOMBIE_TYPES.dancer.label}
     </p>}
     <strong key={number} className="countdown-number">{number}</strong>
     {tips.length > 0 && <div className="wave-intel">

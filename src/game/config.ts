@@ -79,7 +79,7 @@ export const BOSS_SUMMON_SPECIAL_WAVE = 20;
 /** 召唤出来的「特殊僵尸」从这几类里轮流取。 */
 export const BOSS_SUMMON_KINDS = ['football', 'charger', 'wizard'] as const;
 
-/** 九类敌人的固定顺序；决定 HUD 计数、图鉴与波次抽取顺序。 */
+/** 机器人机型的固定顺序，决定 HUD 计数、图鉴与波次抽取顺序。 */
 export const ZOMBIE_KINDS = ['normal', 'cone', 'bucket', 'football', 'giant', 'wizard', 'charger', 'howler', 'berserker', 'sniper', 'dancer'] as const;
 export type ZombieKind = typeof ZOMBIE_KINDS[number];
 /** 图鉴与出怪种类一一对应，没有额外的特殊条目。 */
@@ -104,8 +104,8 @@ export const AIM_ASSIST = assistData as AimAssistConfig;
 
 export const DIFFICULTIES = {
   easy: { label: '简单', description: '仅双足机，爆头 1 枪击毁' },
-  normal: { label: '普通', description: '开局即按比例混入路障僵尸，爆头需 2 枪' },
-  hard: { label: '困难', description: '开局即按比例加入路障僵尸与重装履带机，重装履带机爆头需 4 枪' },
+  normal: { label: '普通', description: `开局即按比例混入${ZOMBIE_TYPES.cone.label}，爆头需 2 枪` },
+  hard: { label: '困难', description: `开局即按比例加入${ZOMBIE_TYPES.cone.label}与${ZOMBIE_TYPES.bucket.label}，${ZOMBIE_TYPES.bucket.label}爆头需 4 枪` },
 } as const;
 
 export const zombieSpeed = (kind: ZombieKind) => ZOMBIE_TYPES[kind].speed;

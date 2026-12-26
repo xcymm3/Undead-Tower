@@ -32,17 +32,16 @@ import { formatDuration, LeaderboardStore, personalRecord } from './game/leaderb
 import type { PersonalRecord } from './game/leaderboard';
 import { BossBar, BreachOverlay, DeploymentPanel, PauseMenu, ResultPanel, SettingsDialog, UpgradeGlyph, VictoryCaption } from './ui/SessionPanels';
 import type { DeployMode } from './ui/SessionPanels';
-import { BestiaryPortrait } from './ui/BestiaryPortrait';
 import { UpgradeDex } from './ui/UpgradeDex';
 import { TalentsPanel } from './ui/Talents';
 import { addTalentPoints, buyTalent, clearTalents, readTalents, readTalentPoints, resetTalents, spentTalentPoints, type TalentId, type TalentLevels } from './game/talents';
 import { isPendingUpgrade, UPGRADE_IDS } from './game/upgrades';
 import type { UpgradeId } from './game/upgrades';
-import { zombiePortrait } from './game/zombiePortrait';
+import { robotPortrait } from './game/robotPortrait';
 
 const touchModeKey = 'undead-tower.touch.tap-to-shoot';
 const aimAssistKey = 'undead-tower.touch.aim-assist';
-/** 图鉴里的僵尸排列顺序：在系统顺序基础上对调巨人与巫师。 */
+/** 图鉴顺序在系统顺序基础上对调堡垒巨械与相位跃迁机。 */
 const DEX_KINDS: BestiaryKind[] = (() => {
   const list: BestiaryKind[] = [...ZOMBIE_KINDS];
   const giant = list.indexOf('giant'), wizard = list.indexOf('wizard');
@@ -141,8 +140,6 @@ export function App() {
   const [talentPoints, setTalentPoints] = useState(() => readTalentPoints());
   const [talentLevels, setTalentLevels] = useState<TalentLevels>(() => readTalents());
   const [dexTab, setDexTab] = useState<'monster' | 'upgrade'>('monster');
-  // 立绘是异步补渲染的：渲染完成后靠这个计数触发一次重渲染。
-  const [, setPortraitTick] = useState(0);
   const [leaderboard] = useState(() => new LeaderboardStore(undefined, ROGUE_KEY));
   const [scores, setScores] = useState(() => leaderboard.read());
   // 新手引导：还没点过技能时在技能图标上挂箭头提示。
@@ -224,7 +221,6 @@ export function App() {
           }
           // 图鉴里直接解锁全部怪物并停在舞王僵尸，用来核验 Boss 条目是否正常。
           else if (id === 'dex-dancer') {
-            instance.warmPortraits();
             setBestiary([...BESTIARY_KINDS]);
             setBestiaryPick('dancer');
             setDexTab('monster');
@@ -408,7 +404,6 @@ export function App() {
           else if (id === 'armory-partial') { achievementDialog.current?.close(); instance.qaSetClearedWaves(12); }
           // 升级图鉴：解锁一部分用来核验「已解锁在上、未解锁在下且只写名字」。
           else if (id === 'dex-mixed') {
-            instance.warmPortraits();
             setUpgradeDex(['rifle_core', 'rifle_slaughter', 'rifle_overcharge']);
             setDexTab('upgrade');
             bestiaryDialog.current?.showModal();
@@ -473,7 +468,6 @@ export function App() {
           else if (id === 'dex' || id === 'dex-upgrade' || id === 'phone-dex') {
             if (id === 'phone-dex') setQaPhone(true);
             pinPhoneDialogWidth(id === 'phone-dex');
-            instance.warmPortraits();
             setBestiaryPick(pick => pick ?? ZOMBIE_KINDS[0]);
             setDexTab(id === 'dex-upgrade' ? 'upgrade' : 'monster');
             bestiaryDialog.current?.showModal();
@@ -550,10 +544,8 @@ export function App() {
 
   const openBestiary = () => {
     pinPhoneDialogWidth(false);
-    game.current?.warmPortraits();
     setBestiaryPick(bestiary[0] ?? ZOMBIE_KINDS[0]);
     setDexTab('monster');
-    setPortraitTick(tick => tick + 1);
     bestiaryDialog.current?.showModal();
   };
   const openLeaderboard = () => {
@@ -736,24 +728,24 @@ export function App() {
         <button className="icon-button" onClick={() => bestiaryDialog.current?.close()} aria-label="关闭图鉴"><Icon name="close" /></button>
       </div>
       <div className="dex-tabs" role="tablist" aria-label="图鉴分类">
-        <button type="button" role="tab" aria-selected={dexTab === 'monster'} className={dexTab === 'monster' ? 'is-active' : ''} onClick={() => setDexTab('monster')}>怪物 <b>{bestiary.length}/{BESTIARY_KINDS.length}</b></button>
+        <button type="button" role="tab" aria-selected={dexTab === 'monster'} className={dexTab === 'monster' ? 'is-active' : ''} onClick={() => setDexTab('monster')}>机器人 <b>{bestiary.length}/{BESTIARY_KINDS.length}</b></button>
         <button type="button" role="tab" aria-selected={dexTab === 'upgrade'} className={dexTab === 'upgrade' ? 'is-active' : ''} onClick={() => setDexTab('upgrade')}>升级 <b>{dexKnown}/{dexPool}</b><UpgradeGlyph size={14} /></button>
       </div>
       {dexTab === 'monster' ? <>
         <p className="settings-intro">已记录 {bestiary.length} / {BESTIARY_KINDS.length} 种 · 灰色剪影是还没遭遇过的</p>
       <div className="bestiary-layout">
-        <div className="bestiary-grid" role="listbox" aria-label="全部怪物">
+        <div className="bestiary-grid" role="listbox" aria-label="全部机器人">
           {/* 没遭遇过的也占位显示造型：灰色剪影，且不显示名字。 */}
           {DEX_KINDS.map(kind => {
             const known = bestiary.includes(kind);
             const active = bestiaryPick === kind;
-            const portrait = zombiePortrait(kind);
+            const portrait = robotPortrait(kind);
             return <button key={kind} type="button" role="option" aria-selected={active}
               aria-label={known ? bestiaryEntry(kind).label : '未遭遇'}
               data-testid={`bestiary-${kind}`}
               className={`bestiary-slot ${active ? 'is-active' : ''} ${known ? '' : 'is-locked'}`}
               onClick={() => setBestiaryPick(kind)}>
-              {portrait ? <img className="bestiary-portrait" src={portrait} alt="" /> : <BestiaryPortrait kind={kind} size={92} />}
+              <img className="bestiary-portrait" src={portrait} alt="" />
               <span className="bestiary-slot-name">{known ? bestiaryEntry(kind).label : ''}</span>
             </button>;
           })}
@@ -761,7 +753,7 @@ export function App() {
         <div className="bestiary-detail">
           {bestiaryPick && !bestiary.includes(bestiaryPick) ? (() => {
             const entry = bestiaryEntry(bestiaryPick), type = bestiaryType(bestiaryPick);
-            const portrait = zombiePortrait(bestiaryPick);
+            const portrait = robotPortrait(bestiaryPick);
             return <>
               <div className="bestiary-detail-head">
                 <h3>？？？</h3>
@@ -769,7 +761,7 @@ export function App() {
                 <span>第 {Math.max(1, entry.wave)} 波起登场</span>
               </div>
               <div className="bestiary-detail-art">
-                {portrait ? <img className="bestiary-detail-portrait is-locked" src={portrait} alt="未遭遇" /> : <BestiaryPortrait kind={bestiaryPick} size={132} />}
+                <img className="bestiary-detail-portrait is-locked" src={portrait} alt="未遭遇" />
               </div>
               <dl className="bestiary-detail-stats">
                 <div><dt>生命</dt><dd>{entry.healthText}</dd></div>
@@ -780,12 +772,12 @@ export function App() {
             </>;
           })() : bestiaryPick ? (() => {
             const entry = bestiaryEntry(bestiaryPick), type = bestiaryType(bestiaryPick);
-            const portrait = zombiePortrait(bestiaryPick);
+            const portrait = robotPortrait(bestiaryPick);
             return <>
               <div className="bestiary-detail-head"><h3>{entry.label}</h3><span>第 {Math.max(1, entry.wave)} 波起登场</span></div>
-              {/* 详情里给出整只怪物的立绘：缩略图太小，认不清造型。 */}
+              {/* 详情展示完整机身。 */}
               <div className="bestiary-detail-art">
-                {portrait ? <img className="bestiary-detail-portrait" src={portrait} alt={entry.label} /> : <BestiaryPortrait kind={bestiaryPick} size={132} />}
+                <img className="bestiary-detail-portrait" src={portrait} alt={entry.label} />
               </div>
               <dl className="bestiary-detail-stats">
                 <div><dt>生命</dt><dd>{entry.healthText}</dd></div>
@@ -794,7 +786,7 @@ export function App() {
               </dl>
               <p className="bestiary-detail-note">{entry.note}</p>
             </>;
-          })() : <p className="bestiary-empty">还没有遭遇记录。开始坚守后，遇到的怪物会自动记录在这里。</p>}
+          })() : <p className="bestiary-empty">还没有遭遇记录。进入游戏后，图鉴会自动记录遇到的机器人。</p>}
         </div>
       </div>
       </> : <UpgradeDex upgrades={upgradeDex} weapon={state.rogue?.weapon ?? selectedWeapon} />}

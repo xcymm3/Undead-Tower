@@ -1,12 +1,13 @@
 import type { ZombieKind } from './config';
 
-export type RobotKind = 'normal' | 'bucket' | 'charger';
+/** 旧版敌人代号用于存档、出怪和回放。机型与部件图集一一对应。 */
+export const robotSeries = {
+  normal: 'rig', bucket: 'rig', charger: 'rig',
+  cone: 'heavy', football: 'heavy', giant: 'heavy', berserker: 'heavy',
+  wizard: 'elite', howler: 'elite', sniper: 'elite', dancer: 'elite',
+} as const satisfies Record<ZombieKind, string>;
+export type RobotKind = keyof typeof robotSeries;
 
-export function isRobotKind(kind: ZombieKind): kind is RobotKind {
-  return kind === 'normal' || kind === 'bucket' || kind === 'charger';
-}
-
-/** 由战斗部件按正面待机姿势离屏渲染，图鉴无需等待 WebGL 预热。 */
-export function robotPortrait(kind: ZombieKind) {
-  return isRobotKind(kind) ? `./robots/${kind}.png` : undefined;
+export function robotPortrait(kind: RobotKind) {
+  return `./robots/${kind}.png`;
 }

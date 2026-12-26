@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-// 两张 1254 × 1254 透明图集。坐标是原图左上角起算的半开像素区间，留出抗锯齿边缘。
+// 基础机型和特效图集各为 1254 × 1254。坐标是原图左上角起算的半开像素区间。
 export type Frame = readonly [number, number, number, number];
 export const parts = {
   cabin: [60, 30, 414, 399], fist: [519, 26, 739, 399], leg: [938, 13, 1115, 407],
@@ -13,7 +13,6 @@ export const fx = {
   arc: [78, 424, 340, 814], fan: [449, 442, 805, 798], sparks: [858, 452, 1227, 793],
   nut: [78, 901, 332, 1159], flame: [520, 834, 730, 1220], blast: [849, 843, 1216, 1205],
 } as const;
-const atlasSize = 1254;
 
 /** 原点始终是头部命中盒中心。将足点沿视线投到同一平面，俯视时也能贴地。 */
 export class RobotPlane {
@@ -50,8 +49,9 @@ export class RobotBatch extends T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
   private used = 0;
   readonly tint = new T.Color();
 
-  constructor(map: T.Texture, capacity: number, alphaTest = .45) {
-    map.colorSpace = T.SRGBColorSpace;
+  constructor(map: T.Texture | null, capacity: number, alphaTest = .45,
+    private readonly atlasWidth = 1254, private readonly atlasHeight = 1254) {
+    if (map) map.colorSpace = T.SRGBColorSpace;
     const geo = new T.BufferGeometry();
     super(geo, new T.MeshBasicMaterial({
       map, vertexColors: true, alphaTest, toneMapped: false, fog: false,
@@ -92,7 +92,7 @@ export class RobotBatch extends T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
         origin.x + u * right.x + v * up.x + z * normal.x,
         origin.y + u * right.y + v * up.y + z * normal.y,
         origin.z + u * right.z + v * up.z + z * normal.z);
-      this.uv.setXY(start + i, rect[left === (w > 0) ? 0 : 2] / atlasSize, 1 - rect[bottom ? 3 : 1] / atlasSize);
+      this.uv.setXY(start + i, rect[left === (w > 0) ? 0 : 2] / this.atlasWidth, 1 - rect[bottom ? 3 : 1] / this.atlasHeight);
       this.colors.setXYZ(start + i, this.tint.r, this.tint.g, this.tint.b);
     }
   }

@@ -50,7 +50,8 @@ describe('手枪改版：连锁反应与越战越勇', () => {
   });
 
   it('连锁反应不再要求技能期间：判定里没有 active 条件，卡面同步', () => {
-    expect(UPGRADES.pistol_chain.detail).toContain('击杀敌人');
+    expect(UPGRADES.pistol_chain.detail).toContain('击毁机器人后');
+    expect(UPGRADES.pistol_chain.detail).toContain('残骸处');
     expect(UPGRADES.pistol_chain.detail).not.toContain('技能期间');
     const source = gameSource();
     expect(source).toContain("if (killed && weaponId === 'pistol' && levels.pistol_chain > 0");

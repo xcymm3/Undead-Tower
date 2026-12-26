@@ -1,10 +1,12 @@
 import { MathUtils } from 'three';
 import type { RobotKind } from './robotPortrait';
 import { distanceToBreach, SWALLOW_TIME, type Zombie } from './encounter';
-import { ENEMY_RULES } from './config';
+import { BOSS_DANCE_TIME, ENEMY_RULES, zombieScale } from './config';
+import { drawVariant } from './robotVariants';
 import { RobotBatch, RobotPlane, fx, parts, type Frame } from './robotBatch';
 
 const sides = [-1, 1] as const;
+export const ARMOR_FX_TIME = .55;
 const { sin, cos, max, PI } = Math;
 const saturate = (v: number) => MathUtils.clamp(v, 0, 1);
 function smooth(value: number) {
@@ -22,6 +24,7 @@ export class RobotMotion {
   death = 0;
   breach = 0;
   dim = false;
+  shielded = false;
 
   constructor(readonly enemy: Zombie, kind: RobotKind) {
     this.kind = kind;
@@ -34,7 +37,7 @@ export class RobotMotion {
     // 练习模式复用原目标，且不推进生存计时。
     if (this.health <= 0 && z.health > 0) this.hitAt = this.brokenAt = -Infinity;
     if (z.health < this.health || z.armorHealth < this.armor) this.hitAt = now;
-    if (this.kind === 'bucket' && kind === 'normal') this.brokenAt = now;
+    if (this.armor > 0 && z.armorHealth <= 0) this.brokenAt = now;
     this.kind = kind;
     this.health = z.health;
     this.armor = z.armorHealth;
@@ -51,7 +54,16 @@ export class RobotAnimator {
   private tilt = 0;
   private readonly tread: [number, number, number, number] = [957, 552, 1107, 700];
 
-  constructor(private readonly body: RobotBatch, private readonly effects: RobotBatch, private readonly plane: RobotPlane) {}
+  constructor(private body: RobotBatch, private readonly effects: RobotBatch, private readonly plane: RobotPlane) {}
+
+  part(frame: Frame, x: number, y: number, width: number, height: number, layer: number, angle = 0,
+    pivotX = 0, pivotY = 0) {
+    this.mount(this.body,frame,x,y,width,height,layer,angle,pivotX,pivotY);
+  }
+
+  effect(frame: Frame, x: number, y: number, width: number, height: number, layer: number, angle = 0) {
+    this.mount(this.effects,frame,x,y,width,height,layer,angle);
+  }
 
   private mount(batch: RobotBatch, frame: Frame, x: number, y: number, width: number, height: number,
     layer: number, angle = 0, pivotX = 0, pivotY = 0) {
@@ -62,13 +74,16 @@ export class RobotAnimator {
       this.shift + a * this.sin + b * this.cos, width * this.size, height * this.size, this.tilt + angle, layer);
   }
 
-  draw(m: RobotMotion, now: number) {
+  draw(m: RobotMotion, now: number, body: RobotBatch) {
+    this.body = body;
     const { enemy: z, kind, death, breach } = m;
     const dead = z.health <= 0;
     const stunned = z.specialState === 'staggered' && !dead;
     const charging = z.specialState === 'charging' && !dead;
     const winding = z.specialState === 'windup' && !dead;
-    const load = winding ? saturate(1 - (z.specialRemaining ?? 0) / ENEMY_RULES.charger.windup) : 0;
+    const windup = kind === 'howler' ? ENEMY_RULES.howler.windup : kind === 'sniper'
+      ? ENEMY_RULES.sniper.aimSeconds : kind === 'dancer' ? BOSS_DANCE_TIME : ENEMY_RULES.charger.windup;
+    const load = winding ? saturate(1 - (z.specialRemaining ?? 0) / windup) : 0;
     const frozen = (z.frozenRemaining ?? 0) > 0 && !dead;
     const moving = z.walking === true && !frozen && !dead && !stunned && !winding && breach === 0;
     const t = m.time + z.id * .137;
@@ -81,12 +96,14 @@ export class RobotAnimator {
     const ground = -p.footY;
     const absorb = dead && z.swallowed;
     const fade = dead ? smooth(death / (absorb ? SWALLOW_TIME : .31)) : 0;
-    const fit = MathUtils.clamp(ground / 1.8, .48, 1.12);
+    const scale = zombieScale(kind);
+    const fit = scale * MathUtils.clamp(ground / (1.8 * scale), .48, 1.12);
     this.size = fit * (1 - fade);
     const bank = kind === 'charger' ? .09 * sin(t * 3) + step * .05 + (stunned ? .25 : 0)
       : step * (kind === 'bucket' ? .018 : .065);
     this.tilt = MathUtils.clamp(p.footX / max(.5, ground), -.22, .22) + bank
-      + (winding ? load * .035 * sin(t * 47) : 0) + recoil * .085 + fade * (absorb ? 8 : .58);
+      + (winding && kind === 'charger' ? load * .035 * sin(t * 47) : 0)
+      + recoil * .085 + fade * (absorb ? 8 : .58);
     this.shift = dead ? (absorb ? -ground * fade : .18 * sin(fade * PI) - .45 * fade) : 0;
     this.cos = cos(this.tilt) * this.size;
     this.sin = sin(this.tilt) * this.size;
@@ -94,6 +111,11 @@ export class RobotAnimator {
     const tint = this.body.tint;
     if (recoil > 0) tint.setRGB(1 + recoil * 2, 1 + recoil, 1 + recoil * 1.4);
     else if (frozen || (z.slowRemaining ?? 0) > 0) tint.setRGB(.58, 1.3, 1.9);
+    else if (m.shielded) tint.setRGB(.92,1.23,1.85);
+    else if (z.enraged) tint.setRGB(1.6 + .33*sin(t*16),.77,.65);
+    else if (z.teleportAt !== undefined) tint.setRGB(1.16,1.05,1.85);
+    else if (winding && kind === 'howler') tint.setRGB(.85,1.65,1.32);
+    else if (winding && kind === 'dancer') tint.setRGB(1.46,1.02,1.35);
     else if (winding) tint.setRGB(1.3 + load * .9, .85, .7);
     else if ((z.commandRemaining ?? 0) > 0) tint.setRGB(.77, 1.5, 1.1);
     else tint.setRGB(1, 1, 1);
@@ -102,11 +124,12 @@ export class RobotAnimator {
     if (fade < 1) {
       if (kind === 'normal') this.walker(t, step, attack, dead);
       else if (kind === 'bucket') this.dozer(t, phase, step, attack, dead);
-      else this.interceptor(t, load, charging, stunned, frozen, dead, attack);
+      else if (kind === 'charger') this.interceptor(t, load, charging, stunned, frozen, dead, attack);
+      else drawVariant(this, m, kind, t, step, attack, load);
     }
     const age = now - m.brokenAt;
-    if (age >= 0 && age < .55) {
-      // 装甲分裂时，双足内核已经切换到同一个敌人的新姿态。
+    if (age >= 0 && age < ARMOR_FX_TIME) {
+      // 破甲碎片跟随原敌人，兼容切回双足机和仅脱去外甲的两种情况。
       for (const side of sides) {
         const size = fit * (1 - smooth((age - .32) / .23));
         this.effects.part(p, fx.plate, side * (.55 + age * 1.8) * fit,
@@ -123,6 +146,26 @@ export class RobotAnimator {
     const dx = endX - x, dy = y - endY;
     this.body.part(this.plane, frame, (x + endX) / 2, (y + endY) / 2, width, Math.hypot(dx, dy),
       Math.atan2(dx, dy), layer);
+  }
+
+  /** 机甲大腿和小腿在膝部重叠，各自跟随髋关节与投影足点。 */
+  stride(thigh: Frame, boot: Frame, step: number, spread: number, width: number, hip: number, dead: boolean) {
+    const p = this.plane;
+    for (const side of sides) {
+      const lift = max(0, side * step);
+      const hipX = side * spread * .81 * this.cos + hip * this.sin;
+      const hipY = side * spread * .81 * this.sin - hip * this.cos;
+      const kneeX = hipX + p.footX * .36 + side * (.055 + .13 * lift) * this.size;
+      const kneeY = p.footY + (.63 + .36 * lift) * this.size;
+      const toeX = p.footX * .81 + side * (spread + .06 * Math.abs(step)) * this.size;
+      if (dead) {
+        this.part(thigh,side*spread,-.81,-side*width,.86,-3,side*.2);
+        this.part(boot,side*(spread+.15),-1.4,-side*width,.8,-2,side*.28);
+      } else {
+        this.link(thigh,hipX,hipY,kneeX,kneeY-.1*this.size,-side*width*this.size,-3);
+        this.link(boot,kneeX,kneeY+.12*this.size,toeX,p.footY+lift*.31*this.size,-side*width*this.size,-2);
+      }
+    }
   }
 
   private walker(t: number, step: number, attack: number, dead: boolean) {

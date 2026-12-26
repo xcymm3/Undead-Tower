@@ -55,7 +55,8 @@ export class ZombieModels implements ZombieAppearance {
   constructor(private readonly robots?: RobotSprites) {}
 
   sync(batch: ZombieBatch, encounter: Encounter, poses: ZombiePoses, breachProgress = 0) {
-    this.robots?.sync(encounter, poses, breachProgress);
+    // 实际游戏全程使用机器人。原模型只供无精灵的碰撞对照与离线规则模拟使用。
+    if (this.robots) return this.robots.sync(encounter, poses, breachProgress);
     for (const [id, a] of this.actors)
       if (!poses.has(id)) {
         for (const slot of a.slots) batch.deleteInstance(slot);
@@ -63,14 +64,6 @@ export class ZombieModels implements ZombieAppearance {
       }
     for (const z of encounter.zombies) {
       let a = this.actors.get(z.id);
-      if (this.robots?.shows(z.kind)) {
-        // 路障破甲后会沿用原 id 变为双足机，必须同时回收原来的所有模型槽。
-        if (a) {
-          for (const slot of a.slots) batch.deleteInstance(slot);
-          this.actors.delete(z.id);
-        }
-        continue;
-      }
       const skin = z.kind + '/' + look(z) + '/' + signalMask(z);
       if (!a || a.skin !== skin) {
         if (a) for (const slot of a.slots) batch.deleteInstance(slot);

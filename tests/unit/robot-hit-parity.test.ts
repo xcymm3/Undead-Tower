@@ -4,11 +4,11 @@ import { RobotSprites } from '../../src/game/robotSprites';
 import { ZombieModels } from '../../src/game/zombieAppearance';
 import { fieldOfView } from '../../src/game/aim';
 import { BreachSequence } from '../../src/game/breach';
-import { CONFIG, ENEMY_RULES, SURVIVAL, ZOMBIE_TYPES, type ZombieKind } from '../../src/game/config';
+import { CONFIG, ENEMY_RULES, SURVIVAL, ZOMBIE_TYPES, zombieScale, type ZombieKind } from '../../src/game/config';
 import { Encounter, SUMMON_RISE_TIME, type Zombie } from '../../src/game/encounter';
 import { ZombieField } from '../../src/game/zombies';
 
-// 基准来自 edd047c 的 ZombieField，按同组输入记录射线距离与护甲中心（米）。
+// 基准来自 edd047c 的 ZombieField，另八种机型在 60855bd 上按同组输入补测（米）。
 // 比较到厘米精度，独立于外观素材、网格编号、批次顺序和着色器。
 const eye = new Vector3(SURVIVAL.playerX, CONFIG.camera.height, SURVIVAL.playerZ);
 const towards = (height: number, z = -11, from = eye) =>
@@ -34,7 +34,7 @@ describe.each([false, true])('旧版射线基准对照，启用 2D 机器人 = %
   beforeEach(() => {
     encounter = new Encounter();
     encounter.reset('survival', 'hard');
-    robots = enabled ? new RobotSprites(new DataTexture(), new DataTexture()) : undefined;
+    robots = enabled ? new RobotSprites(new DataTexture(), new DataTexture(), [new DataTexture(), new DataTexture()]) : undefined;
     field = new ZombieField(new ZombieModels(robots));
   });
   afterEach(() => { field.dispose(); field.material.dispose(); });
@@ -51,18 +51,28 @@ describe.each([false, true])('旧版射线基准对照，启用 2D 机器人 = %
 
   it.each([
     ['normal', 19.917, 20.083, 18.750],
+    ['cone', 19.765, 19.984, 18.599],
     ['bucket', 19.650, 19.984, 18.486],
+    ['football', 19.677, 19.984, 18.512],
+    ['giant', 18.893, 19.199, 17.779],
+    ['wizard', 19.917, 20.042, 18.750],
     ['charger', 19.705, 19.885, 18.541],
+    ['howler', 19.917, 19.974, 18.750],
+    ['berserker', 19.765, 19.984, 18.599],
+    ['sniper', 19.917, 20.062, 18.750],
+    ['dancer', 19.118, 19.362, 18.002],
   ] as const)('%s 行进时相机和枪口射线保持原命中距离', (kind, head, body, muzzleHead) => {
     encounter.zombies = [enemy(kind)];
     const muzzle = view().localToWorld(new Vector3(.38, -.32, -1.16));
+    const headY = 1.83 * zombieScale(kind), bodyY = 1.18 * zombieScale(kind);
     field.sync(encounter);
-    check(towards(1.83), [1, 'head', head]);
-    check(towards(1.18), [1, 'body', body]);
-    check(towards(1.83, -11, muzzle), [1, 'head', muzzleHead]);
+    check(towards(headY), [1, 'head', head]);
+    check(towards(bodyY), [1, 'body', body]);
+    check(towards(headY, -11, muzzle), [1, 'head', muzzleHead]);
     field.syncCollision(encounter);
-    check(towards(1.83), [1, 'head', head]);
-    check(towards(1.18), [1, 'body', body]);
+    check(towards(headY), [1, 'head', head]);
+    check(towards(bodyY), [1, 'body', body]);
+    check(towards(headY, -11, muzzle), [1, 'head', muzzleHead]);
   });
 
   it('破甲瞬间仍能取到原护甲位置，下一帧只保留普通种的命中范围', () => {

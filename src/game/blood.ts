@@ -1,10 +1,8 @@
 import * as THREE from 'three';
-import { isRobotKind } from './robotPortrait';
 import type { ZombieKind } from './config';
 import { cube } from './geometry';
 
 const CAPACITY = 384;
-const COLORS = [0xd43d38, 0xad2332, 0x801b2a, 0xe65345].map(color => new THREE.Color(color));
 // 金橙色火星与冷蓝色金属碎片交错飞散。
 const ROBOT_COLORS = [0xffd65c, 0xb9dcf4, 0xff8c28, 0x7391b3].map(color => new THREE.Color(color));
 interface Droplet {
@@ -16,7 +14,7 @@ interface Droplet {
   spin: number;
 }
 
-/** 所有击杀血滴共用一个绘制批次；池满后覆盖最早的粒子。 */
+/** 所有击毁碎片共用一个绘制批次，池满后覆盖最早的粒子。 */
 export class BloodEffects extends THREE.InstancedMesh {
   private droplets: Droplet[] = [];
   private cursor = 0;
@@ -33,12 +31,11 @@ export class BloodEffects extends THREE.InstancedMesh {
     // 不投影，也不加入射线命中列表，避免血滴遮挡后续子弹。
   }
 
-  burst(position: THREE.Vector3, direction: THREE.Vector3, headshot: boolean, kind?: ZombieKind) {
+  burst(position: THREE.Vector3, direction: THREE.Vector3, headshot: boolean, _kind?: ZombieKind) {
     this.origin = position.toArray();
     this.bursts++;
     const amount = headshot ? 44 : 32;
     // 只切换调色板，颜色按序循环，保留原来的随机序列和飞散轨迹。
-    const colors = kind && isRobotKind(kind) ? ROBOT_COLORS : COLORS;
     for (let i = 0; i < amount; i++) {
       const index = this.cursor;
       this.cursor = (this.cursor + 1) % CAPACITY;
@@ -53,7 +50,7 @@ export class BloodEffects extends THREE.InstancedMesh {
       droplet.lifetime = 0.65 + Math.random() * 0.45;
       droplet.spin = (Math.random() - 0.5) * 12;
       this.droplets[index] = droplet;
-      this.setColorAt(index, colors[i % colors.length]);
+      this.setColorAt(index, ROBOT_COLORS[i % ROBOT_COLORS.length]);
       this.writeDroplet(index, droplet);
       this.count = Math.max(this.count, index + 1);
     }

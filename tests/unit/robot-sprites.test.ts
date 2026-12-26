@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DataTexture, PerspectiveCamera, Raycaster, Texture, Vector3 } from 'three';
 import { RobotBatch, RobotPlane, fx, parts, type Frame } from '../../src/game/robotBatch';
 import { RobotSprites } from '../../src/game/robotSprites';
+import { cores } from '../../src/game/robotVariants';
+import { robotSeries } from '../../src/game/robotPortrait';
 import { BOSS_SUMMON_BULK, BOSS_SUMMON_SPECIAL, CONFIG, SURVIVAL, ZOMBIE_TYPES, type ZombieKind } from '../../src/game/config';
 import { Encounter, type Zombie } from '../../src/game/encounter';
 import { ZombieModels } from '../../src/game/zombieAppearance';
@@ -30,12 +32,14 @@ describe('机器人的正面与足点', () => {
 
 describe('机器人显示与命中解耦', () => {
   let e: Encounter, field: ZombieField, robots: RobotSprites, camera: PerspectiveCamera;
-  let rig: Texture, effects: Texture;
+  let rig: Texture, effects: Texture, heavy: Texture, elite: Texture;
   beforeEach(() => {
     e = new Encounter('survival');
     rig = new DataTexture();
     effects = new DataTexture();
-    robots = new RobotSprites(rig, effects);
+    heavy = new DataTexture();
+    elite = new DataTexture();
+    robots = new RobotSprites(rig, effects, [heavy, elite]);
     field = new ZombieField(new ZombieModels(robots));
     camera = new PerspectiveCamera();
     camera.position.set(0, 3, 9);
@@ -46,19 +50,20 @@ describe('机器人显示与命中解耦', () => {
     field.sync(e);
     robots.draw(camera);
   }
-  function batches(map: Texture) {
+  function batches(map: Texture | null) {
     const list: RobotBatch[] = [];
     robots.traverse(obj => { if (obj instanceof RobotBatch && obj.material.map === map) list.push(obj); });
     return list;
   }
-  const quads = (map: Texture) => batches(map).map(batch => batch.geometry.drawRange.count / 6);
+  const quads = (map: Texture | null) => batches(map).map(batch => batch.geometry.drawRange.count / 6);
 
   function findPart(map: Texture, frame: Frame) {
     const geometry = batches(map)[0].geometry;
     const uv = geometry.getAttribute('uv');
+    const [width, height] = map === heavy || map === elite ? [1086, 1448] : [1254, 1254];
     for (let i = 0; i < geometry.drawRange.count / 6 * 4; i += 4) {
       const left = Math.min(uv.getX(i), uv.getX(i + 1));
-      if (Math.round(left * 1254) === frame[0] && Math.round((1 - uv.getY(i)) * 1254) === frame[3]) return i;
+      if (Math.round(left * width) === frame[0] && Math.round((1 - uv.getY(i)) * height) === frame[3]) return i;
     }
     return -1;
   }
@@ -67,8 +72,10 @@ describe('机器人显示与命中解耦', () => {
     ['normal', parts.cabin, 239, 246],
     ['bucket', parts.turret, 235, 590],
     ['charger', parts.jet, 237, 1138],
+    ...Object.entries(cores).map(([kind, { frame, eye }]) => [kind as ZombieKind, frame, ...eye] as const),
   ] as const)('%s 发光传感器随原头部命中盒运动', (kind, frame, x, y) => {
     const z = enemy(kind);
+    const map = { rig, heavy, elite }[robotSeries[kind]];
     e.zombies = [z];
     const head = bodyHitsFor(z).find(part => part.head && !part.armor)!;
     for (const gait of [0, 1, 2.8, 4.5]) {
@@ -78,8 +85,8 @@ describe('机器人显示与命中解耦', () => {
       const pose = makePose();
       poseZombie(z, e, pose);
       const center = new Vector3().setFromMatrixPosition(pose[head.bone].multiply(head.local));
-      const pos = batches(rig)[0].geometry.getAttribute('position');
-      const index = findPart(rig, frame);
+      const pos = batches(map)[0].geometry.getAttribute('position');
+      const index = findPart(map, frame);
       expect(index).toBeGreaterThanOrEqual(0);
       const v = (n: number) => new Vector3().fromBufferAttribute(pos, index + n);
       const pixel = v(0).addScaledVector(v(1).sub(v(0)), (x - frame[0]) / (frame[2] - frame[0]))
@@ -88,25 +95,70 @@ describe('机器人显示与命中解耦', () => {
     }
   });
 
-  it('两张图集都可用才切换，已破甲的路障不叠加旧模型，其他怪物保留', () => {
-    const image = effects.image;
-    effects.image = null;
+  it('图集独立加载，缺图时保留可瞄准的机体，破甲后不叠加旧模型', () => {
+    const image = heavy.image;
+    heavy.image = null;
     const cone = enemy('cone', 1);
     e.zombies = [enemy('normal'), cone, enemy('dancer', 2)];
     render();
-    expect(quads(rig)).toEqual([0]);
-    const originalCount = field.instanceCount;
-    effects.image = image;
-    render();
-    const mixedCount = field.instanceCount;
-    expect(mixedCount).toBeLessThan(originalCount);
+    expect(quads(null)).toEqual([6]);
+    expect(quads(heavy)).toEqual([0]);
+    expect(quads(elite)).toEqual([5]);
+    expect(field.instanceCount).toBe(0);
     expect(quads(rig)).toEqual([7]);
+    heavy.image = image;
+    render();
+    expect(quads(heavy)).toEqual([7]);
+    expect(quads(null)).toEqual([0]);
     e.hit(1, true, cone.armorHealth);
     render();
-    expect(field.instanceCount).toBeGreaterThan(0);
-    expect(field.instanceCount).toBeLessThan(mixedCount);
+    expect(field.instanceCount).toBe(0);
+    expect(quads(heavy)).toEqual([0]);
     expect(quads(rig)).toEqual([14]);
+    expect(findPart(effects, fx.plate)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('节拍主宰仅在半血锁定时展开护盾，普通召唤仍能受击', () => {
+    const boss = e.spawnBoss({ x: 0, z: -15 }, 10);
+    e.triggerBossSkill();
+    render();
+    expect(e.zombies).toHaveLength(1 + BOSS_SUMMON_BULK);
+    expect(quads(rig)).toEqual([BOSS_SUMMON_BULK * 8]);
+    expect(quads(elite)).toEqual([5]);
+    expect(findPart(effects, fx.arc)).toBe(-1);
+    expect(e.hit(boss.id, true, boss.maxHealth * .6)?.damage).toBe(boss.maxHealth / 2);
+    render();
+    expect(quads(elite)).toEqual([6]);
+    expect(findPart(effects, fx.arc)).toBeGreaterThanOrEqual(0);
+    expect(e.hit(boss.id, false, 100)).toBeNull();
+  });
+
+  it('轨道狙击机的开火闪光在后坐结束时消失', () => {
+    const z = enemy('sniper');
+    z.stationary = true;
+    z.walking = false;
+    z.specialState = 'windup';
+    z.specialRemaining = .01;
+    e.zombies = [z];
+    e.update(.02, () => null);
+    render();
+    expect(z.specialState).toBe('ready');
+    expect(findPart(effects, fx.flare)).toBeGreaterThanOrEqual(0);
+    e.update(.2, () => null);
+    render();
+    expect(findPart(effects, fx.flare)).toBe(-1);
+  });
+
+  it.each(['wizard','howler','berserker','sniper'] as const)('%s 的专属特效响应技能状态', kind => {
+    const z = enemy(kind);
+    e.zombies = [z];
+    render();
     expect(quads(effects)).toEqual([0]);
+    if (kind === 'wizard' || kind === 'berserker') e.hit(z.id, true, z.health * .6);
+    else { z.specialState = 'windup'; z.specialRemaining = .1; }
+    e.elapsed += .2;
+    render();
+    expect(findPart(effects, kind === 'wizard' ? fx.arc : fx.flare)).toBeGreaterThanOrEqual(0);
   });
 
   it('只移动相机即可转向，镜像部件正面朝外，几何不接收射线也不修改敌人', () => {
@@ -158,9 +210,13 @@ describe('机器人显示与命中解耦', () => {
     expect(findPart(rig, parts.cabin)).toBeGreaterThanOrEqual(0);
     expect(findPart(rig, parts.turret)).toBe(-1);
     expect(findPart(effects, fx.plate)).toBeGreaterThanOrEqual(0);
+    expect(robots.armorDiagnostics()).toMatchObject({ active: 1, released: 1 });
     e.elapsed += .6;
     render();
     expect(quads(effects)).toEqual([0]);
+    expect(robots.armorDiagnostics()).toMatchObject({ active: 0, released: 1 });
+    robots.resetArmorStats();
+    expect(robots.armorDiagnostics().released).toBe(0);
   });
 
   it('涡轮冲锋机蓄力闪光，冲刺扬尘，打断后熄火放电，新一局不继承特效', () => {
