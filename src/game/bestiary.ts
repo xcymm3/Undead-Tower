@@ -1,25 +1,26 @@
 import {
-  BESTIARY_KINDS, BOSS_WAVE_INTERVAL, bossHealth, ENEMY_RULES, ZOMBIE_TYPES, zombieScale, zombieSpeed,
+  BESTIARY_KINDS, BOSS_SKILL_INTERVAL, BOSS_SUMMON_BULK, BOSS_SUMMON_SPECIAL, BOSS_SUMMON_SPECIAL_WAVE,
+  BOSS_WAVE_INTERVAL, bossHealth, ENEMY_RULES, ZOMBIE_TYPES, zombieScale, zombieSpeed,
   type BestiaryKind, type ZombieKind,
 } from './config';
-import { ENEMY_INTEL, debutWave } from './rogue';
+import { debutWave } from './rogue';
 import { UPGRADE_IDS, type UpgradeId } from './upgrades';
 
 export const BESTIARY_KEY = 'undead-tower.bestiary-v1';
 
 /** 图鉴正文：写玩家能据此调整打法的信息，数值来自 ZOMBIE_TYPES。 */
 export const BESTIARY_NOTES: Record<BestiaryKind, string> = {
-  normal: '基础尸群单位，无护甲。',
-  cone: '正面佩带路障护甲，护甲耗尽后变成普通僵尸。',
-  bucket: '佩带铁桶护甲，护甲值为全部敌人中最高；护甲耗尽后变成普通僵尸。',
-  football: `移动速度约为普通僵尸的 ${(zombieSpeed('football') / zombieSpeed('normal')).toFixed(1)} 倍。`,
-  giant: `体型是普通僵尸的 ${zombieScale('giant').toFixed(2)} 倍，护甲极厚，移动缓慢。`,
+  normal: '没有护甲，瞄准头部能更快击倒它。',
+  cone: `正面佩带路障护甲，护甲耗尽后变成${ZOMBIE_TYPES.normal.label}。`,
+  bucket: `身披厚重的甲壳，护甲耗尽后变成${ZOMBIE_TYPES.normal.label}。`,
+  football: `移动速度约为${ZOMBIE_TYPES.normal.label}的 ${(zombieSpeed('football') / zombieSpeed('normal')).toFixed(1)} 倍。`,
+  giant: `体型是${ZOMBIE_TYPES.normal.label}的 ${zombieScale('giant').toFixed(2)} 倍，护甲极厚，移动缓慢。`,
   wizard: '受到非致命伤害后 0.5 秒瞬移，并重新选择目标。',
-  charger: `蓄力 ${ENEMY_RULES.charger.windup} 秒后沿通路高速突进；突进到防线会造成一次啃咬伤害并将其推回。蓄力期间被击中会打断，并进入 ${ENEMY_RULES.charger.staggerDuration} 秒硬直。`,
+  charger: `蓄力 ${ENEMY_RULES.charger.windup} 秒后沿通道冲锋，撞上防线会造成一次啃咬伤害并被推回。蓄力时击中它可以打断冲锋，使它陷入 ${ENEMY_RULES.charger.staggerDuration} 秒硬直。`,
   howler: '蓄势完成后使附近僵尸在一段时间内提速。',
   sniper: '站在原地不动，瞄准 3 秒后对哨塔开火，造成 10 点伤害；被打断的唯一办法是击杀它。',
   berserker: `生命降到 ${Math.round(ENEMY_RULES.berserker.threshold * 100)}% 以下时进入永久狂暴，移动速度提升 ×${ENEMY_RULES.berserker.speedMultiplier}。`,
-  dancer: '每 10 波出现一次。每 10 秒原地起舞并召唤 10 只普通僵尸与 5 只特殊僵尸。击败它会带走本波其余僵尸，本波立刻结束。',
+  dancer: `每 ${BOSS_WAVE_INTERVAL} 波出现一次。每 ${BOSS_SKILL_INTERVAL} 秒起舞召唤 ${BOSS_SUMMON_BULK} 只${ZOMBIE_TYPES.bucket.label}，从第 ${BOSS_SUMMON_SPECIAL_WAVE} 波起额外召唤 ${BOSS_SUMMON_SPECIAL} 只特殊敌人。击败它会清除其余敌人，立刻结束本波。`,
 };
 
 const store = () => (typeof localStorage === 'undefined' ? null : localStorage);

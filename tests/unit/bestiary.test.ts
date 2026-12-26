@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BESTIARY_KEY, bestiaryEntry, mergeBestiary, readBestiary } from '../../src/game/bestiary';
-import { waveCounts } from '../../src/game/rogue';
+import { waveCounts, waveIntel } from '../../src/game/rogue';
 import { BESTIARY_KINDS, BOSS_WAVE_INTERVAL, ZOMBIE_KINDS, ZOMBIE_TYPES, type ZombieKind } from '../../src/game/config';
 
 function memoryStorage() {
@@ -51,7 +51,18 @@ describe('怪物图鉴', () => {
     expect(bestiaryEntry('charger').note).toContain('5 秒硬直');
   });
 
-  it('图鉴的登场波次与波表逐条对齐，图鉴只保留十类敌人', () => {
+  it('虫群沿用旧存档里的种类，图鉴与波次提示使用同一名称', () => {
+    localStorage.setItem(BESTIARY_KEY, JSON.stringify(['normal', 'bucket', 'charger']));
+    const entries = readBestiary().map(bestiaryEntry);
+    expect(entries.map(entry => entry.label)).toEqual(['普通虫', '重甲虫', '冲锋虫']);
+    expect(entries[1].note).toContain('护甲耗尽后变成普通虫');
+    expect(bestiaryEntry('cone').note).toContain('普通虫');
+    expect(bestiaryEntry('dancer').note).toContain('10 只重甲虫');
+    expect(waveIntel(bestiaryEntry('football').wave).join()).toContain('普通虫');
+    expect(waveIntel(entries[2].wave).join()).toContain('冲锋虫');
+  });
+
+  it('图鉴的登场波次与波表逐条对齐，图鉴保留十一类敌人', () => {
     // 直接扫波表求每种敌人的首次出现波，然后和图鉴条目比对。
     // 舞王僵尸不走波表（每 10 波由 Boss 波单独投放），单独在下面断言。
     for (const kind of ZOMBIE_KINDS) {
@@ -68,7 +79,7 @@ describe('怪物图鉴', () => {
     expect(bestiaryEntry('cone').healthText).toBe(String(ZOMBIE_TYPES.cone.health));
     expect(bestiaryEntry('giant').healthText).toBe(String(ZOMBIE_TYPES.giant.health));
     expect(bestiaryEntry('giant').healthText).not.toContain('护甲');
-    // 狂暴巨人已移除：图鉴与出怪种类一一对应（第十类是只作为 Boss 投放的舞王僵尸）。
+    // 图鉴与出怪种类一一对应，包括只作为 Boss 投放的舞王僵尸。
     expect(BESTIARY_KINDS).toHaveLength(11);
     expect(mergeBestiary(['normal'])).toEqual(['normal']);
   });

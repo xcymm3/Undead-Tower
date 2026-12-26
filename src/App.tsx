@@ -742,7 +742,7 @@ export function App() {
       {dexTab === 'monster' ? <>
         <p className="settings-intro">已记录 {bestiary.length} / {BESTIARY_KINDS.length} 种 · 灰色剪影是还没遭遇过的</p>
       <div className="bestiary-layout">
-        <div className="bestiary-grid" role="listbox" aria-label="全部僵尸">
+        <div className="bestiary-grid" role="listbox" aria-label="全部怪物">
           {/* 没遭遇过的也占位显示造型：灰色剪影，且不显示名字。 */}
           {DEX_KINDS.map(kind => {
             const known = bestiary.includes(kind);
@@ -794,7 +794,7 @@ export function App() {
               </dl>
               <p className="bestiary-detail-note">{entry.note}</p>
             </>;
-          })() : <p className="bestiary-empty">还没有遭遇记录。开始坚守后，遇到的僵尸会自动记录在这里。</p>}
+          })() : <p className="bestiary-empty">还没有遭遇记录。开始坚守后，遇到的怪物会自动记录在这里。</p>}
         </div>
       </div>
       </> : <UpgradeDex upgrades={upgradeDex} weapon={state.rogue?.weapon ?? selectedWeapon} />}

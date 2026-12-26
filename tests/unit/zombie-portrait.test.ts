@@ -1,10 +1,38 @@
-import { describe, expect, it } from 'vitest';
-import { clearZombiePortraits, zombiePortrait } from '../../src/game/zombiePortrait';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { WebGLRenderer } from 'three';
+import { clearZombiePortraits, portraitsReady, warmZombiePortraits, zombiePortrait } from '../../src/game/zombiePortrait';
+import { bugPortrait } from '../../src/game/bugPortrait';
 import { ZOMBIE_KINDS } from '../../src/game/config';
 
-describe('怪物图鉴真实渲染', () => {
-  it('无 WebGL 环境下对全部种类返回 null 且不抛错，界面回退到线稿', () => {
+describe('怪物图鉴立绘', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
     clearZombiePortraits();
-    for (const kind of ZOMBIE_KINDS) expect(zombiePortrait(kind)).toBeNull();
+  });
+
+  it('没有 WebGL 时可直接读取三种虫的战斗立绘，其余条目回退到线稿', () => {
+    expect(ZOMBIE_KINDS.filter(kind => zombiePortrait(kind))).toEqual(['normal', 'bucket', 'charger']);
+    for (const kind of ZOMBIE_KINDS) expect(zombiePortrait(kind)).toBe(bugPortrait(kind) ?? null);
+    expect(portraitsReady()).toBe(false);
+  });
+
+  it('仅预热没有精灵的模型，缓存齐全后不再渲染', () => {
+    const cached = 'data:image/png;base64,' + 'A'.repeat(1024);
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        getContext: () => ({ createImageData: () => ({ data: new Uint8ClampedArray(4) }), putImageData() {} }),
+        toDataURL: () => cached,
+      }),
+    });
+    const render = vi.fn();
+    const renderer = {
+      getRenderTarget() {}, getClearAlpha() {}, getClearColor() {}, setRenderTarget() {}, setClearAlpha() {},
+      clear() {}, render, readRenderTargetPixels() {}, setClearColor() {},
+    } as unknown as WebGLRenderer;
+    warmZombiePortraits(renderer, 1);
+    expect(portraitsReady()).toBe(true);
+    warmZombiePortraits(renderer, 1);
+    expect(render).toHaveBeenCalledTimes(ZOMBIE_KINDS.length - 3);
+    for (const kind of ZOMBIE_KINDS) expect(zombiePortrait(kind)).toBe(bugPortrait(kind) ?? cached);
   });
 });
