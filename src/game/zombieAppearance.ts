@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Encounter } from './encounter';
-import type { BugSprites } from './bugSprites';
+import type { RobotSprites } from './robotSprites';
 import { look, pieces, signalMask, shapes, type Piece } from './zombieRig';
 
 export interface ZombieBatch {
@@ -52,10 +52,10 @@ export class ZombieModels implements ZombieAppearance {
   private actors = new Map<number, Actor>();
   private color = new THREE.Color();
 
-  constructor(private readonly bugs?: BugSprites) {}
+  constructor(private readonly robots?: RobotSprites) {}
 
   sync(batch: ZombieBatch, encounter: Encounter, poses: ZombiePoses, breachProgress = 0) {
-    this.bugs?.sync(encounter, poses, breachProgress);
+    this.robots?.sync(encounter, poses, breachProgress);
     for (const [id, a] of this.actors)
       if (!poses.has(id)) {
         for (const slot of a.slots) batch.deleteInstance(slot);
@@ -63,8 +63,8 @@ export class ZombieModels implements ZombieAppearance {
       }
     for (const z of encounter.zombies) {
       let a = this.actors.get(z.id);
-      if (this.bugs?.shows(z.kind)) {
-        // 路障破甲后会沿用原 id 变为普通虫，必须同时回收原来的所有模型槽。
+      if (this.robots?.shows(z.kind)) {
+        // 路障破甲后会沿用原 id 变为双足机，必须同时回收原来的所有模型槽。
         if (a) {
           for (const slot of a.slots) batch.deleteInstance(slot);
           this.actors.delete(z.id);

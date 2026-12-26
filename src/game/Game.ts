@@ -32,7 +32,7 @@ import { menuRenderLimits, renderPixelRatio, renderScaleForPhase } from './rende
 import { Encounter, distanceToBreach, emptyEnemyEventCounts, SWALLOW_TIME } from './encounter';
 import { ZombieField } from './zombies';
 import { ZombieModels } from './zombieAppearance';
-import { BugSprites } from './bugSprites';
+import { RobotSprites } from './robotSprites';
 import { SpawnDirector } from './spawn';
 import { BloodEffects } from './blood';
 import { ArmorEffects } from './armorEffects';
@@ -81,8 +81,8 @@ export class Game {
   private spawns = new SpawnDirector();
   /** 舞王出生点的随机源：跟 seed 绑定，回放同一局时落点一致。 */
   private bossRandom: () => number = Math.random;
-  private bugs = new BugSprites();
-  private zombieField = new ZombieField(new ZombieModels(this.bugs));
+  private robots = new RobotSprites();
+  private zombieField = new ZombieField(new ZombieModels(this.robots));
   private blood = new BloodEffects();
   private armorEffects = new ArmorEffects();
   private breachSequence = new BreachSequence();
@@ -397,7 +397,7 @@ export class Game {
     this.giantNavigation = new Navigation(this.world.obstacles, NAV_RADIUS * zombieScale('giant'));
     this.encounter.setNavigation(this.navigation, this.giantNavigation);
     this.zombieField.sync(this.encounter);
-    this.scene.add(this.zombieField, this.bugs);
+    this.scene.add(this.zombieField, this.robots);
     this.scene.add(this.blood);
     // 弹道、火花、枪口烟、抛壳与闪电都走实例池：三层各一条 draw call，不再每次开火新建网格。
     this.scene.add(this.effects.lit, this.effects.unlit, this.effects.glow);
@@ -2397,7 +2397,7 @@ export class Game {
             }
           }
           if (shot.active) this.skillImpact(end, definition.id, direction);
-          if (damage.armorBroken && damage.armorHit && !this.bugs?.shows(damage.armorHit)) {
+          if (damage.armorBroken && damage.armorHit && !this.robots?.shows(damage.armorHit)) {
             this.armorEffects.release(this.zombieField.captureArmor(targetHit.id, damage.armorHit), direction);
           }
           // 立即同步外观与碰撞，避免同一帧继续命中已经脱落的护具。
@@ -2495,7 +2495,7 @@ export class Game {
 
   private renderFrame() {
     // 开镜、抖动与失守镜头都在模拟之后更新，这里才得到本帧的最终视点。
-    this.bugs.draw(this.camera);
+    this.robots.draw(this.camera);
     // 背景动效按真实时钟取相位：RAF 被节流（后台标签页、截图采集）时也不会卡在同一帧。
     this.world.ambient.update(performance.now() / 1000);
     this.renderer.render(this.scene, this.camera);

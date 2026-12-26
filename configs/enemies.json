@@ -31,7 +31,7 @@
   },
   "types": {
     "normal": {
-      "label": "普通虫",
+      "label": "双足机",
       "health": 100,
       "armor": 0,
       "speed": 1,
@@ -45,7 +45,7 @@
       "scale": 1
     },
     "bucket": {
-      "label": "重甲虫",
+      "label": "重装履带机",
       "health": 400,
       "armor": 300,
       "speed": 1,
@@ -73,7 +73,7 @@
       "scale": 1
     },
     "charger": {
-      "label": "冲锋虫",
+      "label": "涡轮冲锋机",
       "health": 3500,
       "armor": 0,
       "speed": 1,

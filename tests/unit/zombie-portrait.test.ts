@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WebGLRenderer } from 'three';
 import { clearZombiePortraits, portraitsReady, warmZombiePortraits, zombiePortrait } from '../../src/game/zombiePortrait';
-import { bugPortrait } from '../../src/game/bugPortrait';
+import { isRobotKind, robotPortrait } from '../../src/game/robotPortrait';
 import { ZOMBIE_KINDS } from '../../src/game/config';
 
 describe('怪物图鉴立绘', () => {
@@ -10,9 +10,12 @@ describe('怪物图鉴立绘', () => {
     clearZombiePortraits();
   });
 
-  it('没有 WebGL 时可直接读取三种虫的战斗立绘，其余条目回退到线稿', () => {
-    expect(ZOMBIE_KINDS.filter(kind => zombiePortrait(kind))).toEqual(['normal', 'bucket', 'charger']);
-    for (const kind of ZOMBIE_KINDS) expect(zombiePortrait(kind)).toBe(bugPortrait(kind) ?? null);
+  it('没有 WebGL 时可直接读取三种机器人的战斗立绘，其余条目回退到线稿', () => {
+    expect(ZOMBIE_KINDS.filter(isRobotKind)).toEqual(['normal', 'bucket', 'charger']);
+    for (const kind of ZOMBIE_KINDS) {
+      expect(robotPortrait(kind)).toBe(isRobotKind(kind) ? `./robots/${kind}.png` : undefined);
+      expect(zombiePortrait(kind)).toBe(robotPortrait(kind) ?? null);
+    }
     expect(portraitsReady()).toBe(false);
   });
 
@@ -33,6 +36,6 @@ describe('怪物图鉴立绘', () => {
     expect(portraitsReady()).toBe(true);
     warmZombiePortraits(renderer, 1);
     expect(render).toHaveBeenCalledTimes(ZOMBIE_KINDS.length - 3);
-    for (const kind of ZOMBIE_KINDS) expect(zombiePortrait(kind)).toBe(bugPortrait(kind) ?? cached);
+    for (const kind of ZOMBIE_KINDS) expect(zombiePortrait(kind)).toBe(robotPortrait(kind) ?? cached);
   });
 });

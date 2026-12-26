@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DataTexture, PerspectiveCamera, Raycaster, Texture, Vector3 } from 'three';
-import { BugBatch, BugPlane } from '../../src/game/bugBatch';
-import { BugSprites } from '../../src/game/bugSprites';
+import { RobotBatch, RobotPlane, fx, parts, type Frame } from '../../src/game/robotBatch';
+import { RobotSprites } from '../../src/game/robotSprites';
 import { BOSS_SUMMON_BULK, BOSS_SUMMON_SPECIAL, CONFIG, SURVIVAL, ZOMBIE_TYPES, type ZombieKind } from '../../src/game/config';
 import { Encounter, type Zombie } from '../../src/game/encounter';
 import { ZombieModels } from '../../src/game/zombieAppearance';
 import { ZombieField } from '../../src/game/zombies';
+import { bodyHitsFor, makePose, poseZombie } from '../../src/game/zombieRig';
 
 function enemy(kind: ZombieKind, id = 0): Zombie {
   const { health, armor } = ZOMBIE_TYPES[kind];
@@ -13,11 +14,11 @@ function enemy(kind: ZombieKind, id = 0): Zombie {
     bornAt: 0, downTime: 0, heading: Math.PI, gait: 1, walking: true };
 }
 
-describe('虫群的正面与足点', () => {
+describe('机器人的正面与足点', () => {
   it.each([[0, 3, 9], [23, 6, -10], [-16, 2, -28], [2, 5, -10]])(
     '从 (%i, %i, %i) 看向前倾的头部，脚底仍与原落点重合', (x, y, z) => {
       const camera = new Vector3(x, y, z), head = new Vector3(2, 1.5, -9.3), foot = new Vector3(2.2, 0, -10);
-      const p = new BugPlane();
+      const p = new RobotPlane();
       p.face(camera, head, foot);
       const normal = new Vector3().crossVectors(p.right, p.up);
       expect(normal.dot(camera.clone().sub(head).normalize())).toBeCloseTo(1, 8);
@@ -27,15 +28,15 @@ describe('虫群的正面与足点', () => {
     });
 });
 
-describe('虫群显示与命中解耦', () => {
-  let e: Encounter, field: ZombieField, bugs: BugSprites, camera: PerspectiveCamera;
+describe('机器人显示与命中解耦', () => {
+  let e: Encounter, field: ZombieField, robots: RobotSprites, camera: PerspectiveCamera;
   let rig: Texture, effects: Texture;
   beforeEach(() => {
     e = new Encounter('survival');
     rig = new DataTexture();
     effects = new DataTexture();
-    bugs = new BugSprites(rig, effects);
-    field = new ZombieField(new ZombieModels(bugs));
+    robots = new RobotSprites(rig, effects);
+    field = new ZombieField(new ZombieModels(robots));
     camera = new PerspectiveCamera();
     camera.position.set(0, 3, 9);
   });
@@ -43,14 +44,49 @@ describe('虫群显示与命中解耦', () => {
 
   function render() {
     field.sync(e);
-    bugs.draw(camera);
+    robots.draw(camera);
   }
   function batches(map: Texture) {
-    const list: BugBatch[] = [];
-    bugs.traverse(obj => { if (obj instanceof BugBatch && obj.material.map === map) list.push(obj); });
+    const list: RobotBatch[] = [];
+    robots.traverse(obj => { if (obj instanceof RobotBatch && obj.material.map === map) list.push(obj); });
     return list;
   }
   const quads = (map: Texture) => batches(map).map(batch => batch.geometry.drawRange.count / 6);
+
+  function findPart(map: Texture, frame: Frame) {
+    const geometry = batches(map)[0].geometry;
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < geometry.drawRange.count / 6 * 4; i += 4) {
+      const left = Math.min(uv.getX(i), uv.getX(i + 1));
+      if (Math.round(left * 1254) === frame[0] && Math.round((1 - uv.getY(i)) * 1254) === frame[3]) return i;
+    }
+    return -1;
+  }
+
+  it.each([
+    ['normal', parts.cabin, 239, 246],
+    ['bucket', parts.turret, 235, 590],
+    ['charger', parts.jet, 237, 1138],
+  ] as const)('%s 发光传感器随原头部命中盒运动', (kind, frame, x, y) => {
+    const z = enemy(kind);
+    e.zombies = [z];
+    const head = bodyHitsFor(z).find(part => part.head && !part.armor)!;
+    for (const gait of [0, 1, 2.8, 4.5]) {
+      z.gait = gait;
+      if (kind === 'charger') z.specialState = gait < 2 ? 'windup' : 'charging';
+      render();
+      const pose = makePose();
+      poseZombie(z, e, pose);
+      const center = new Vector3().setFromMatrixPosition(pose[head.bone].multiply(head.local));
+      const pos = batches(rig)[0].geometry.getAttribute('position');
+      const index = findPart(rig, frame);
+      expect(index).toBeGreaterThanOrEqual(0);
+      const v = (n: number) => new Vector3().fromBufferAttribute(pos, index + n);
+      const pixel = v(0).addScaledVector(v(1).sub(v(0)), (x - frame[0]) / (frame[2] - frame[0]))
+        .addScaledVector(v(3).sub(v(0)), (frame[3] - y) / (frame[3] - frame[1]));
+      expect(pixel.distanceTo(center)).toBeLessThan(.02);
+    }
+  });
 
   it('两张图集都可用才切换，已破甲的路障不叠加旧模型，其他怪物保留', () => {
     const image = effects.image;
@@ -64,12 +100,12 @@ describe('虫群显示与命中解耦', () => {
     render();
     const mixedCount = field.instanceCount;
     expect(mixedCount).toBeLessThan(originalCount);
-    expect(quads(rig)).toEqual([10]);
+    expect(quads(rig)).toEqual([7]);
     e.hit(1, true, cone.armorHealth);
     render();
     expect(field.instanceCount).toBeGreaterThan(0);
     expect(field.instanceCount).toBeLessThan(mixedCount);
-    expect(quads(rig)).toEqual([20]);
+    expect(quads(rig)).toEqual([14]);
     expect(quads(effects)).toEqual([0]);
   });
 
@@ -80,7 +116,7 @@ describe('虫群显示与命中解耦', () => {
     field.sync(e);
     for (const z of [9, -28]) {
       camera.position.z = z;
-      bugs.draw(camera);
+      robots.draw(camera);
       const geometry = batches(rig)[0].geometry;
       const pos = geometry.getAttribute('position');
       const vertex = (i: number) => new Vector3().fromBufferAttribute(pos, i);
@@ -90,13 +126,13 @@ describe('虫群显示与命中解耦', () => {
         expect(normal.dot(camera.position.clone().sub(a).normalize())).toBeGreaterThan(.97);
       }
       const dir = new Vector3(target.x, 1.6, target.z).sub(camera.position).normalize();
-      expect(new Raycaster(camera.position, dir).intersectObject(bugs)).toHaveLength(0);
+      expect(new Raycaster(camera.position, dir).intersectObject(robots)).toHaveLength(0);
     }
     expect(target).toEqual(before);
   });
 
-  it('随步相迈步，蓄力、冲锋及打断使用不同特效，重新开局不继承闪光', () => {
-    const z = enemy('charger');
+  it('双足机行走时抬膝迈步，履带机行进时履带齿滚动', () => {
+    const z = enemy('normal');
     e.zombies = [z];
     render();
     const positions = () => batches(rig)[0].geometry.getAttribute('position').array.slice(0, 12);
@@ -104,39 +140,69 @@ describe('虫群显示与命中解耦', () => {
     z.gait = 4.5;
     render();
     expect(positions()).not.toEqual(foot);
+    const tank = enemy('bucket');
+    e.zombies = [tank];
+    render();
+    const tread = () => batches(rig)[0].geometry.getAttribute('uv').array.slice(8, 16);
+    const before = tread();
+    tank.gait += .4;
+    render();
+    expect(tread()).not.toEqual(before);
+    const moving = tread();
+    tank.walking = false;
+    e.elapsed += 1;
+    render();
+    expect(tread()).toEqual(moving);
+    e.hit(tank.id, true, tank.armorHealth);
+    render();
+    expect(findPart(rig, parts.cabin)).toBeGreaterThanOrEqual(0);
+    expect(findPart(rig, parts.turret)).toBe(-1);
+    expect(findPart(effects, fx.plate)).toBeGreaterThanOrEqual(0);
+    e.elapsed += .6;
+    render();
+    expect(quads(effects)).toEqual([0]);
+  });
+
+  it('涡轮冲锋机蓄力闪光，冲刺扬尘，打断后熄火放电，新一局不继承特效', () => {
+    const z = enemy('charger');
+    e.zombies = [z];
     z.specialState = 'charging';
     render();
-    expect(quads(effects)).toEqual([4]);
+    expect(findPart(effects, fx.dust)).toBeGreaterThanOrEqual(0);
+    expect(findPart(effects, fx.flame)).toBeGreaterThanOrEqual(0);
     z.specialState = 'windup';
     render();
-    expect(quads(effects)).toEqual([3]);
+    expect(findPart(effects, fx.flare)).toBeGreaterThanOrEqual(0);
+    expect(findPart(effects, fx.dust)).toBe(-1);
     e.hit(z.id, false, 1);
     render();
     expect(z.specialState).toBe('staggered');
-    expect(quads(effects)).toEqual([5]);
+    expect(findPart(effects, fx.arc)).toBeGreaterThanOrEqual(0);
+    expect(findPart(effects, fx.flame)).toBe(-1);
+    expect(findPart(effects, fx.flare)).toBe(-1);
     e.zombies = [enemy('normal', z.id)];
     render();
     expect(quads(effects)).toEqual([0]);
     expect(batches(rig)[0].geometry.getAttribute('color').getX(0)).toBe(1);
   });
 
-  it('抵达防线前探舌不会提前扣血，冻结时停止探身', () => {
+  it('抵达防线前挥拳不会提前扣血，冻结时停止出拳', () => {
     const z = enemy('normal');
     e.zombies = [z];
     z.x = SURVIVAL.playerX;
     z.z = SURVIVAL.playerZ - SURVIVAL.breachRadius - .05;
     const health = e.health;
-    const tongueHeight = () => {
+    const fistWidth = () => {
       render();
       const geometry = batches(rig)[0].geometry;
       const pos = geometry.getAttribute('position');
       const i = (geometry.drawRange.count / 6 - 1) * 4;
       const v = (n: number) => new Vector3().fromBufferAttribute(pos, i + n);
-      return v(0).distanceTo(v(3));
+      return v(0).distanceTo(v(1));
     };
-    const reaching = tongueHeight();
+    const reaching = fistWidth();
     e.freeze(z.id, 1);
-    const stopped = tongueHeight();
+    const stopped = fistWidth();
     expect(reaching).toBeGreaterThan(stopped * 1.15);
     expect(e.health).toBe(health);
     expect(e.hitCount).toBe(0);
@@ -159,7 +225,7 @@ describe('虫群显示与命中解耦', () => {
     const extra = BOSS_SUMMON_BULK + BOSS_SUMMON_SPECIAL;
     e.zombies = Array.from({ length: SURVIVAL.maxZombies + extra }, (_, id) => enemy('bucket', id));
     render();
-    expect(quads(rig)).toEqual([SURVIVAL.maxZombies * 10, extra * 10]);
+    expect(quads(rig)).toEqual([SURVIVAL.maxZombies * 8, extra * 8]);
     for (const z of e.zombies) e.hit(z.id, true, z.health + z.armorHealth);
     render();
     expect(quads(effects)).toEqual([SURVIVAL.maxZombies * 11, extra * 11]);

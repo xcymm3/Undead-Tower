@@ -1,21 +1,22 @@
 import * as T from 'three';
 
 // 两张 1254 × 1254 透明图集。坐标是原图左上角起算的半开像素区间，留出抗锯齿边缘。
-type Frame = readonly [number, number, number, number];
+export type Frame = readonly [number, number, number, number];
 export const parts = {
-  normal: [102, 46, 523, 602], bucket: [631, 51, 1217, 603], charger: [92, 626, 544, 1243],
-  antenna: [652, 718, 876, 949], tongue: [929, 742, 1212, 952],
-  hand: [687, 1042, 839, 1158], foot: [943, 1019, 1160, 1168],
+  cabin: [60, 30, 414, 399], fist: [519, 26, 739, 399], leg: [938, 13, 1115, 407],
+  thigh: [938, 13, 1115, 243], boot: [938, 207, 1115, 407],
+  turret: [45, 434, 424, 794], claw: [515, 434, 742, 806], track: [917, 448, 1147, 805],
+  jet: [44, 835, 427, 1232], engine: [465, 876, 784, 1200], blade: [802, 932, 1238, 1165],
 } as const;
 export const fx = {
-  shell: [94, 39, 362, 413], star: [456, 63, 795, 386], dust: [878, 96, 1204, 382],
-  bolt: [98, 451, 353, 814], cross: [488, 492, 765, 770], glint: [882, 460, 1181, 801],
-  trail: [97, 846, 342, 1229], bubble: [466, 891, 775, 1202], pop: [848, 862, 1211, 1220],
+  plate: [48, 91, 381, 363], flare: [430, 100, 820, 326], dust: [842, 80, 1226, 340],
+  arc: [78, 424, 340, 814], fan: [449, 442, 805, 798], sparks: [858, 452, 1227, 793],
+  nut: [78, 901, 332, 1159], flame: [520, 834, 730, 1220], blast: [849, 843, 1216, 1205],
 } as const;
 const atlasSize = 1254;
 
 /** 原点始终是头部命中盒中心。将足点沿视线投到同一平面，俯视时也能贴地。 */
-export class BugPlane {
+export class RobotPlane {
   readonly origin = new T.Vector3();
   readonly right = new T.Vector3();
   readonly up = new T.Vector3();
@@ -42,18 +43,18 @@ export class BugPlane {
 }
 
 /** 同一图集的全部角色只提交一个网格。四角在 CPU 上定位，材质沿用 Three 的深度测试。 */
-export class BugBatch extends T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
+export class RobotBatch extends T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
   private readonly positions: T.BufferAttribute;
   private readonly uv: T.BufferAttribute;
   private readonly colors: T.BufferAttribute;
   private used = 0;
   readonly tint = new T.Color();
 
-  constructor(map: T.Texture, capacity: number) {
+  constructor(map: T.Texture, capacity: number, alphaTest = .45) {
     map.colorSpace = T.SRGBColorSpace;
     const geo = new T.BufferGeometry();
     super(geo, new T.MeshBasicMaterial({
-      map, vertexColors: true, alphaTest: .45, toneMapped: false, fog: false,
+      map, vertexColors: true, alphaTest, toneMapped: false, fog: false,
     }));
     const attr = (name: string, size: number) => {
       const buffer = new T.BufferAttribute(new Float32Array(capacity * 4 * size), size);
@@ -77,8 +78,8 @@ export class BugBatch extends T.Mesh<T.BufferGeometry, T.MeshBasicMaterial> {
   }
 
   /** x、y 为部件中心，正 y 朝上。负宽度只镜像 UV，不改变三角形绕序。 */
-  part(plane: BugPlane, rect: Frame, x: number, y: number, w: number, h: number, angle = 0, layer = 0) {
-    if (this.used * 4 >= this.positions.count) throw new RangeError('Bug sprite capacity exceeded');
+  part(plane: RobotPlane, rect: Frame, x: number, y: number, w: number, h: number, angle = 0, layer = 0) {
+    if (this.used * 4 >= this.positions.count) throw new RangeError('Robot sprite capacity exceeded');
     const { origin, right, up, normal } = plane;
     const c = Math.cos(angle), s = Math.sin(angle);
     const z = layer * .004;

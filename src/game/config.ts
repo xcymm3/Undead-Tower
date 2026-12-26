@@ -71,10 +71,10 @@ export const LIGHTNING_DAMAGE_FLAT = 500;
 /** 雷霆领域：技能持续减半的倍率。 */
 export const THUNDER_DURATION_SCALE = 0.5;
 
-/** 舞王每次召唤的重甲虫数量。 */
+/** 舞王每次召唤的重装履带机数量。 */
 export const BOSS_SUMMON_BULK = 10;
 export const BOSS_SUMMON_SPECIAL = 5;
-/** 第 20 波起舞王才会额外召唤特殊敌人，第 10 波只召唤重甲虫。 */
+/** 第 20 波起舞王才会额外召唤特殊敌人，第 10 波只召唤重装履带机。 */
 export const BOSS_SUMMON_SPECIAL_WAVE = 20;
 /** 召唤出来的「特殊僵尸」从这几类里轮流取。 */
 export const BOSS_SUMMON_KINDS = ['football', 'charger', 'wizard'] as const;
@@ -103,9 +103,9 @@ export const ROGUE_RULES = { rerollsPerRun: upgradeData.rerollsPerRun };
 export const AIM_ASSIST = assistData as AimAssistConfig;
 
 export const DIFFICULTIES = {
-  easy: { label: '简单', description: '仅普通虫，爆头 1 枪击倒' },
+  easy: { label: '简单', description: '仅双足机，爆头 1 枪击毁' },
   normal: { label: '普通', description: '开局即按比例混入路障僵尸，爆头需 2 枪' },
-  hard: { label: '困难', description: '开局即按比例加入路障僵尸与重甲虫，重甲虫爆头需 4 枪' },
+  hard: { label: '困难', description: '开局即按比例加入路障僵尸与重装履带机，重装履带机爆头需 4 枪' },
 } as const;
 
 export const zombieSpeed = (kind: ZombieKind) => ZOMBIE_TYPES[kind].speed;

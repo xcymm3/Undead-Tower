@@ -51,15 +51,15 @@ describe('怪物图鉴', () => {
     expect(bestiaryEntry('charger').note).toContain('5 秒硬直');
   });
 
-  it('虫群沿用旧存档里的种类，图鉴与波次提示使用同一名称', () => {
+  it('机器人沿用旧存档里的种类，图鉴与波次提示使用同一名称', () => {
     localStorage.setItem(BESTIARY_KEY, JSON.stringify(['normal', 'bucket', 'charger']));
     const entries = readBestiary().map(bestiaryEntry);
-    expect(entries.map(entry => entry.label)).toEqual(['普通虫', '重甲虫', '冲锋虫']);
-    expect(entries[1].note).toContain('护甲耗尽后变成普通虫');
-    expect(bestiaryEntry('cone').note).toContain('普通虫');
-    expect(bestiaryEntry('dancer').note).toContain('10 只重甲虫');
-    expect(waveIntel(bestiaryEntry('football').wave).join()).toContain('普通虫');
-    expect(waveIntel(entries[2].wave).join()).toContain('冲锋虫');
+    expect(entries.map(entry => entry.label)).toEqual(['双足机', '重装履带机', '涡轮冲锋机']);
+    expect(entries[1].note).toContain('护甲耗尽后变成双足机');
+    expect(bestiaryEntry('cone').note).toContain('双足机');
+    expect(bestiaryEntry('dancer').note).toContain('10 台重装履带机');
+    expect(waveIntel(bestiaryEntry('football').wave).join()).toContain('双足机');
+    expect(waveIntel(entries[2].wave).join()).toContain('涡轮冲锋机');
   });
 
   it('图鉴的登场波次与波表逐条对齐，图鉴保留十一类敌人', () => {

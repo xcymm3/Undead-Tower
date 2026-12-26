@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { bugPortrait } from './bugPortrait';
+import { robotPortrait } from './robotPortrait';
 import { BESTIARY_KINDS, zombieScale, type BestiaryKind, type ZombieKind } from './config';
 import { Encounter } from './encounter';
 import { ZombieField } from './zombies';
 
 /**
- * 虫群直接复用战斗立绘，其他怪物用游戏的渲染器离屏渲染到 RenderTarget，再读回像素转成 data URL。
+ * 机器人直接复用战斗立绘，其他怪物用游戏的渲染器离屏渲染到 RenderTarget，再读回像素转成 data URL。
  *
  * 早期实现会在界面里另开一个 WebGLRenderer，手机上常常拿不到第二个上下文，
  * 结果只有部分种类出图、其余退回线稿。离屏目标不需要额外上下文，
@@ -24,7 +24,7 @@ export function clearZombiePortraits() {
 
 /** 本地精灵无需等待渲染，尚未生成的模型立绘由界面用线稿占位。 */
 export function zombiePortrait(kind: BestiaryKind): string | null {
-  return bugPortrait(kind) ?? portraits.get(kind) ?? null;
+  return robotPortrait(kind) ?? portraits.get(kind) ?? null;
 }
 
 export function portraitsReady() {

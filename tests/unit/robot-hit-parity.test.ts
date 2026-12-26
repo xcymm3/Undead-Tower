@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DataTexture, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
-import { BugSprites } from '../../src/game/bugSprites';
+import { RobotSprites } from '../../src/game/robotSprites';
 import { ZombieModels } from '../../src/game/zombieAppearance';
 import { fieldOfView } from '../../src/game/aim';
 import { BreachSequence } from '../../src/game/breach';
@@ -28,19 +28,19 @@ function view(aspect = 16 / 9, yaw = 0) {
   return camera;
 }
 
-describe.each([false, true])('旧版射线基准对照，启用 2D 虫群 = %s', enabled => {
+describe.each([false, true])('旧版射线基准对照，启用 2D 机器人 = %s', enabled => {
   let encounter: Encounter, field: ZombieField;
-  let bugs: BugSprites | undefined;
+  let robots: RobotSprites | undefined;
   beforeEach(() => {
     encounter = new Encounter();
     encounter.reset('survival', 'hard');
-    bugs = enabled ? new BugSprites(new DataTexture(), new DataTexture()) : undefined;
-    field = new ZombieField(new ZombieModels(bugs));
+    robots = enabled ? new RobotSprites(new DataTexture(), new DataTexture()) : undefined;
+    field = new ZombieField(new ZombieModels(robots));
   });
   afterEach(() => { field.dispose(); field.material.dispose(); });
 
   function check(ray: Raycaster, ...expected: [id: number, part: 'head' | 'body', distance: number][]) {
-    bugs?.draw(view());
+    robots?.draw(view());
     const hits = ray.intersectObject(field);
     expect(hits).toHaveLength(expected.length);
     expected.forEach(([id, part, distance], i) => {
@@ -85,7 +85,7 @@ describe.each([false, true])('旧版射线基准对照，启用 2D 虫群 = %s',
     check(towards(1.83), [1, 'head', 19.917]);
   });
 
-  it('冲锋虫蓄力被命中后进入硬直，头部随姿势前移', () => {
+  it('涡轮冲锋机蓄力被命中后进入硬直，头部随姿势前移', () => {
     const target = enemy('charger');
     encounter.zombies = [target];
     encounter.update(ENEMY_RULES.charger.windup / 2, () => null);

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { isBugKind } from './bugPortrait';
+import { isRobotKind } from './robotPortrait';
 import type { ZombieKind } from './config';
 import { cube } from './geometry';
 
 const CAPACITY = 384;
 const COLORS = [0xd43d38, 0xad2332, 0x801b2a, 0xe65345].map(color => new THREE.Color(color));
-const BUG_COLORS = [0xb77aff, 0xff79c9, 0xffdf50].map(color => new THREE.Color(color));
+// 金橙色火星与冷蓝色金属碎片交错飞散。
+const ROBOT_COLORS = [0xffd65c, 0xb9dcf4, 0xff8c28, 0x7391b3].map(color => new THREE.Color(color));
 interface Droplet {
   position: THREE.Vector3;
   velocity: THREE.Vector3;
@@ -37,7 +38,7 @@ export class BloodEffects extends THREE.InstancedMesh {
     this.bursts++;
     const amount = headshot ? 44 : 32;
     // 只切换调色板，颜色按序循环，保留原来的随机序列和飞散轨迹。
-    const colors = kind && isBugKind(kind) ? BUG_COLORS : COLORS;
+    const colors = kind && isRobotKind(kind) ? ROBOT_COLORS : COLORS;
     for (let i = 0; i < amount; i++) {
       const index = this.cursor;
       this.cursor = (this.cursor + 1) % CAPACITY;
