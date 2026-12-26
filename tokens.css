@@ -1,9 +1,14 @@
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3
- * genre: atmospheric · macrostructure: Workbench · design-system: design.md · designed-as-app
- * tone: utilitarian / austere field equipment · anchor hue: amber
- * nav: N9 · footer: Ft2 · enrichment: live low-poly game canvas
- */
+/* 与游戏中的白橙装甲、蓝色能量灯共用色板。浮动说明渲染在 body 下，也需要这些变量。 */
 :root {
+  --comic-ink: #181c40;
+  --comic-navy: #263469;
+  --comic-orange: #ff9229;
+  --comic-gold: #ffcd4b;
+  --comic-cyan: #31e6ff;
+  --comic-paper: #f6faff;
+  --comic-muted: #526189;
+  --comic-font: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  --comic-digits: "Barlow Condensed", sans-serif;
   --color-paper: oklch(25% 0.017 163);
   --color-panel: oklch(22% 0.016 163);
   --color-panel-raised: oklch(29% 0.016 163);

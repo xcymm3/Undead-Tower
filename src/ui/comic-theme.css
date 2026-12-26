@@ -1,0 +1,111 @@
+/* 漫画界面共用的墨线、面板与操作状态。准星和命中标记沿用玩家设置。 */
+.game-shell {
+  min-height: 0;
+  --color-focus: var(--comic-cyan);
+  --color-paper: #192251;
+  --color-overlay: #10163cb8;
+  --color-panel: #202d5d;
+  --color-panel-raised: #304785;
+  --color-ink: var(--comic-paper);
+  --color-muted: #c0cff6;
+  --color-accent: var(--comic-gold);
+  --color-accent-hover: #ffea96;
+  --color-rule: #8ebeff55;
+  --rpg-panel: linear-gradient(160deg,#354f91,#212e61 58%,#202550);
+  --rpg-ink: var(--comic-ink);
+  --rpg-line: #a4cfff62;
+  --rpg-text: var(--comic-paper);
+  --rpg-muted: #bdcef1;
+  --rpg-gold: var(--comic-cyan);
+  --rpg-gold-bright: #fff;
+  --rpg-gold-deep: #1150a2;
+  --font-display: 'Barlow Condensed', var(--comic-font);
+  --font-body: var(--comic-font);
+  font-family: var(--comic-font);
+  color: var(--comic-paper);
+}
+.game-shell[data-platform="mobile"] { --host-band: max(8px, env(safe-area-inset-top)); }
+.game-shell .vignette { --color-vignette: #18204b24; }
+.game-shell button:focus-visible, .game-shell input:focus-visible {
+  outline: 3px solid var(--comic-cyan); outline-offset: 3px;
+}
+.game-shell .comic-action,
+.game-shell :is(.pause-action.is-primary,.result-panel .start-button) {
+  --cap: #ffda58;
+  --foot: #ff9124;
+  --lip: #ed671d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  border: 3px solid var(--comic-ink);
+  border-radius: 11px;
+  background:
+    linear-gradient(118deg, #fff3 10%, transparent 10% 12%, #fff2 12% 15%, transparent 15%),
+    linear-gradient(176deg, var(--cap) 12%, #ffc13b 49%, var(--foot) 51%);
+  box-shadow: inset 0 3px #fff9, inset 0 -5px var(--lip), 0 4px var(--comic-ink);
+  color: var(--comic-ink);
+  font-family: var(--comic-font);
+  font-weight: 900;
+  text-shadow: 0 1px #ffffff76;
+  letter-spacing: .055em;
+  clip-path: none;
+  transition: filter .15s, transform .15s;
+}
+.game-shell .comic-action.is-secondary {
+  --lip: #bbcff3;
+  background: linear-gradient(176deg, white 48%, #e1edff 50%);
+}
+.game-shell .comic-action:disabled {
+  color: #525f81; opacity: .92; background: #dae3f6; --lip: #a6b6d2; cursor: not-allowed;
+}
+@media (hover: hover) {
+  .game-shell .comic-action:hover:enabled { filter: brightness(1.09); transform: translateY(-2px); }
+}
+.game-shell .comic-action:active:enabled { transform: translateY(3px); }
+
+/* 暂停和图鉴等弹层与战斗读数共用深蓝底，保留原来的对话框焦点和滚动边界。 */
+.game-shell :is(.pause-screen, .settings-modal, .result-screen),
+.game-shell .settings-dialog::backdrop { background: #10163eaf; }
+.game-shell :is(.pause-frame, .settings-card, .settings-dialog, .result-panel) {
+  color: var(--comic-paper); border: 3px solid var(--comic-ink); border-radius: 18px;
+  background: radial-gradient(#ffffff0a 1px, transparent 1.2px) 0 0/7px 7px, var(--rpg-panel);
+  box-shadow: inset 0 2px 0 #ffffff40, 0 0 0 3px #daeaff, 0 7px 0 3px var(--comic-ink), 0 20px 50px #14173485;
+}
+.game-shell .frame-corner { display: none; }
+.game-shell :is(.settings-head, .dialog-heading, .pause-frame) h2 {
+  color: white; font-family: var(--comic-font); font-weight: 900; letter-spacing: .05em;
+  text-shadow: 0 3px var(--comic-ink);
+}
+.game-shell .pause-action:not(.is-primary), .game-shell .icon-button {
+  background: #192552; border: 2px solid #7999da; border-radius: 9px; color: white; clip-path: none;
+}
+.game-shell .pause-action:is(.is-danger,.settings-reset) { border-color: #ff7889; color: #ffc4ce; }
+.game-shell :is(.pause-action, .icon-button):hover { filter: brightness(1.2); border-color: var(--comic-cyan); }
+.game-shell :is(.settings-intro,.volume-control label,.toggle-row,.bestiary-detail-note) { color: #daeaff; }
+.game-shell .settings-dialog .bestiary-slot {
+  border-radius: 10px; border: 2px solid #6983cd; color: white;
+  background: linear-gradient(135deg,#405996,#18204a);
+}
+.game-shell .settings-dialog .bestiary-slot.is-active { border-color: var(--comic-cyan); background: #1563a4; }
+.game-shell .loading-screen { background: #171f4c; }
+.game-shell .loading-screen .loading-title { color: white; font-weight: 900; }
+.game-shell .loading-screen .loading-sub { color: #b6dfff; }
+.game-shell .loading-bar { color: var(--comic-cyan); background-color: #38477e; }
+.game-shell .build-inventory:not(.compact) .build-heading :is(.label,small) { color: #daedff; }
+.game-shell .build-inventory:not(.compact) .build-item button {
+  background: #1d2958; border: 2px solid #5777bb; border-radius: 8px; color: white;
+}
+.game-shell .build-inventory:not(.compact) .build-item button:is(:hover,:focus-visible) { border-color: var(--comic-cyan); }
+.game-shell .build-inventory:not(.compact) .build-item b { color: #ffdc65; }
+body .hover-detail {
+  background: var(--comic-navy); border: 2px solid var(--comic-ink); border-radius: 12px;
+  box-shadow: 0 0 0 2px white, 0 5px var(--comic-ink), 0 12px 22px #12183e61;
+  color: #fff; font-family: var(--comic-font);
+}
+.hover-detail .hover-detail-level, .hover-detail .hover-detail-text { color: #dfedff; }
+.hover-detail .hover-detail-now { color: var(--comic-cyan); }
+.hover-detail .hover-rarity { color: var(--comic-gold); }
+@media (prefers-reduced-motion: reduce) {
+  .game-shell .comic-action { transition: none; }
+}

@@ -176,23 +176,6 @@
   [data-platform="mobile"] .deployment-panel .mode-options { display: grid; }
 }
 
-/* Keep the primary action in view; only the loadout and card lists scroll. */
-[data-platform="mobile"] .armory-screen .armory {
-  height: 100%;
-  min-height: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  padding: max(12px, env(safe-area-inset-top)) var(--edge-right) var(--edge-bottom) var(--edge-left);
-  gap: 8px;
-}
-[data-platform="mobile"] .armory-content {
-  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  align-content: start; padding: 4px 2px 8px;
-}
-[data-platform="mobile"] .armory-showcase::before { inset-inline: 0; }
-[data-platform="mobile"] .armory-list button { min-height: 46px; }
-[data-platform="mobile"] .armory-footer { padding-top: 5px; gap: 4px 12px; }
-[data-platform="mobile"] .armory-controls { font-size: 15px; }
-[data-platform="mobile"] .armory-footer .armory-start { min-height: 48px; }
 [data-platform="mobile"] .upgrade-screen {
   display: block;
   overflow: hidden;
@@ -244,29 +227,8 @@
   }
   [data-platform="mobile"] .upgrade-card { padding-block: 6px; gap: 2px; }
   [data-platform="mobile"] .upgrade-card strong { padding-top: 3px; }
-  [data-platform="mobile"] .armory-content { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-  [data-platform="mobile"] .armory-content > * { flex: none; }
-  [data-platform="mobile"] .armory-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  [data-platform="mobile"] .armory-art { height: clamp(90px, 17cqh, 170px); }
 }
 @container (orientation: landscape) {
-  [data-platform="mobile"] .armory-screen .armory { padding-top: max(4px, env(safe-area-inset-top)); }
-  [data-platform="mobile"].phase-ready .topbar { justify-content: flex-end; right: max(240px, var(--edge-right)); }
-  [data-platform="mobile"] .armory-content {
-    margin-top: max(0px, calc(96px - 52px - env(safe-area-inset-top)));
-    display: grid; grid-template-columns: minmax(155px, 30%) minmax(0, 1fr);
-    gap: 14px; align-items: start;
-  }
-  [data-platform="mobile"] .armory-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  [data-platform="mobile"] .armory-list img { display: none; }
-  [data-platform="mobile"] .armory-list button { justify-content: center; padding: 3px; font-size: 16px; }
-  [data-platform="mobile"] .armory-heading h2 { font-size: 24px; }
-  [data-platform="mobile"] .armory-showcase { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
-  [data-platform="mobile"] .armory-art { grid-area: 1 / 2 / 3 / 3; height: 80px; }
-  [data-platform="mobile"] .armory-specs { flex-wrap: wrap; gap: 4px 8px; }
-  [data-platform="mobile"] .armory-skill { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; }
-  [data-platform="mobile"] .armory-footer { flex-wrap: nowrap; }
-  [data-platform="mobile"] .armory-controls { order: 0; flex-basis: auto; }
   [data-platform="mobile"] .upgrade-screen { top: max(4px, env(safe-area-inset-top)); }
   [data-platform="mobile"] .upgrade-panel h2 { margin-inline: 96px 240px; text-align: center; min-height: 40px; display: grid; align-content: center; }
   [data-platform="mobile"] .upgrade-scroll { margin-top: max(0px, calc(96px - 44px - env(safe-area-inset-top))); }

@@ -629,10 +629,15 @@ export function App() {
       <div className="combat-panel" aria-label="战况">
         <header className="combat-head">
           <strong data-testid="wave-number">第 {state.rogue?.wave ?? 1} 波</strong>
-          <span className="combat-clock" data-testid="survival-clock">{formatDuration(state.survived)}</span>
+          <span className="combat-clock" data-testid="survival-clock">
+            <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" /><path d="M10 5v5l4 2" />
+            </svg>
+            {formatDuration(state.survived)}
+          </span>
         </header>
         {state.mode === 'survival' && <div className="combat-wave">
-          <p data-testid="wave-remaining">本波剩余 <b>{state.rogue?.remaining ?? state.alive}</b> / {state.rogue?.total ?? state.alive}</p>
+          <p data-testid="wave-remaining"><span>本波剩余</span> <b>{state.rogue?.remaining ?? state.alive}</b> / {state.rogue?.total ?? state.alive}</p>
           <div className="combat-bar" role="progressbar" aria-label="本波清剿进度" aria-valuemin={0} aria-valuemax={100}
             aria-valuenow={Math.round((1 - (state.rogue?.remaining ?? 0) / Math.max(1, state.rogue?.total ?? 1)) * 100)}>
             <i style={{ width: `${Math.max(0, Math.min(1, 1 - (state.rogue?.remaining ?? 0) / Math.max(1, state.rogue?.total ?? 1))) * 100}%` }} />
@@ -649,7 +654,24 @@ export function App() {
       </aside>
       {state.rogue && <><SkillHud state={state.rogue} hint={skillHint} onActivate={mobile ? () => game.current?.useTouchSkill() : undefined} /><BuildInventory weapon={state.rogue.weapon} levels={state.rogue.levels} compact /></>}
       <HealthPanel health={state.health} maxHealth={state.maxHealth} />
-      <div className={`ammo-panel ${state.ammo === 0 ? 'empty' : ''}`}><div className="weapon-label"><img className="weapon-icon" src={`./armory/${weapon.id}.webp`} alt="" width="84" height="29" decoding="async" /><span data-testid="weapon-name">{weapon.label}</span></div><div className="ammo-count"><strong data-testid="ammo">{state.rogue?.skill.infiniteAmmo === true ? '∞' : String(state.ammo).padStart(2, '0')}</strong><span>/ {weapon.capacity}</span></div><div className="ammo-bars" aria-hidden="true">{Array.from({ length: ammoBars }, (_, i) => <i key={i} className={i * weapon.capacity < state.ammo * ammoBars ? 'loaded' : ''} />)}</div><span className="reload-hint">{state.switching ? '切换中…' : pendingWeapon ? `动作结束后切换 · ${WEAPONS[state.requestedWeapon].label}` : state.reloadQueued ? '准备装填…' : state.reloading ? '正在更换弹匣…' : state.rogue?.skill.infiniteAmmo === true ? '弹药超载' : state.ammo === 0 ? '弹匣已空 · 自动装填' : <><kbd>R</kbd> 换弹</>}</span></div>
+      <div className={`ammo-panel ${state.ammo === 0 && !state.rogue?.skill.infiniteAmmo ? 'empty' : ''}`}>
+        <div className="weapon-label">
+          <img className="weapon-icon" src={`./armory/${weapon.id}.webp`} alt="" width="84" height="29" decoding="async" />
+          <span data-testid="weapon-name">{weapon.label}</span>
+        </div>
+        <div className="ammo-count">
+          <strong data-testid="ammo">{state.rogue?.skill.infiniteAmmo === true ? '∞' : String(state.ammo).padStart(2, '0')}</strong>
+          <span>/ {weapon.capacity}</span>
+        </div>
+        <div className="ammo-bars" aria-hidden="true">{Array.from({ length: ammoBars }, (_, i) =>
+          <i key={i} className={state.rogue?.skill.infiniteAmmo || i * weapon.capacity < state.ammo * ammoBars ? 'loaded' : ''} />)}
+        </div>
+        <span className="reload-hint">{state.switching ? '切换中…'
+          : pendingWeapon ? `动作结束后切换 · ${WEAPONS[state.requestedWeapon].label}`
+          : state.reloadQueued ? '准备装填…' : state.reloading ? '正在更换弹匣…'
+          : state.rogue?.skill.infiniteAmmo === true ? '弹药超载' : state.ammo === 0 ? '弹匣已空 · 自动装填'
+          : !mobile && <><kbd>R</kbd> 换弹</>}</span>
+      </div>
     </div>}
 
     {/* 手机端：字幕期间已经能开火，所以先只挂一颗开火键，其余 HUD 等字幕结束 */}

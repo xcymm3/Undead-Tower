@@ -4,12 +4,14 @@ import './ui/fonts.css';
 import '../tokens.css';
 import './style.css';
 import { App } from './App';
-// 样式表顺序固定：先桌面基础，再手机覆盖。手机文件必须在最后，
-// 否则同特异度的手写覆盖会被桌面规则盖回去（图鉴/结算曾因此仍是桌面布局）。
+// 通用布局与触屏规则先加载。各漫画界面在自己的样式表中处理横竖屏。
 import './ui/rpg.css';
 import './ui/hud.css';
-import './ui/armory.css';
 import './ui/mobile.css';
 import './ui/mobile-tune.css';
+import './ui/comic-theme.css';
+import './ui/armory.css';
+import './ui/comic-combat.css';
+import './ui/comic-upgrade.css';
 
 createRoot(document.getElementById('root')!).render(createElement(App));

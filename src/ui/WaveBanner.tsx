@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOSS_WAVE_INTERVAL, HELL_WAVE, ZOMBIE_TYPES } from '../game/config';
+import { BOSS_WAVE_INTERVAL, HELL_WAVE, ZOMBIE_KINDS, ZOMBIE_TYPES } from '../game/config';
 import type { GamePhase } from '../game/config';
-import { waveIntel } from '../game/rogue';
+import { ENEMY_INTEL } from '../game/rogue';
+import { robotPortrait } from '../game/robotPortrait';
 
 /** 倒计时结束后保留横幅做淡出的时长，与 hud.css 里的 transition 对齐。 */
 const FADE_MS = 560;
@@ -36,7 +37,7 @@ export function WaveBanner({ phase, wave, countdown, healthScale = 1 }: { phase:
   // 血量倍率仍然生效，但不再播报：无尽后期的数字会大到失去意义，只留波次本身。
   const boss = wave % BOSS_WAVE_INTERVAL === 0;
   const hell = healthScale > 1 || wave >= HELL_WAVE;
-  const tips = waveIntel(wave);
+  const arrivals = ZOMBIE_KINDS.filter(kind => ENEMY_INTEL[kind]?.wave === wave);
   const title = `准备迎战 · 第 ${wave} 波`;
   // 倒计时归零后仍显示最后一个数字，避免淡出时数字跳成 0。
   const number = Math.max(1, countdown);
@@ -44,13 +45,15 @@ export function WaveBanner({ phase, wave, countdown, healthScale = 1 }: { phase:
   return <section className={`wave-countdown ${hell ? 'is-hell' : ''} ${leaving ? 'is-leaving' : ''}`} role="status">
     <span className="wave-countdown-title">{title}</span>
     {boss && <p className="wave-boss-alert" data-testid="boss-incoming">
+      <img src={robotPortrait('dancer')} alt="" />
       Boss 来袭 · {ZOMBIE_TYPES.dancer.label}
     </p>}
     <strong key={number} className="countdown-number">{number}</strong>
-    {tips.length > 0 && <div className="wave-intel">
+    {arrivals.map(kind => <div className="wave-intel" key={kind}>
+      <img src={robotPortrait(kind)} alt="" />
       <span className="wave-intel-label">新敌人</span>
-      {tips.map(tip => <p className="enemy-intel" key={tip}>{tip}</p>)}
-    </div>}
+      <p className="enemy-intel">{ENEMY_INTEL[kind]?.tip}</p>
+    </div>)}
   </section>;
 }
 

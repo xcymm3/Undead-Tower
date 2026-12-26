@@ -101,6 +101,30 @@ export function UpgradeGlyph({ size = 16 }: { size?: number }) {
 /** 部署模式：辅助瞄准并进模式里，只留普通与硬核两种。 */
 export type DeployMode = 'normal' | 'hardcore';
 
+/** 陈列台位于枪械后方，使用独立的矢量轨道，避免把武器画进背景。 */
+function WeaponStand() {
+  return <svg className="weapon-stand" viewBox="0 0 800 400" aria-hidden="true" fill="none">
+    <g transform="translate(400,191)" stroke="#c7fcff">
+      <circle r="171" strokeWidth="2" opacity=".65" />
+      <circle r="181" strokeWidth="7" strokeDasharray="66 24 2 4 2 4 2 180.31" opacity=".9" />
+      <circle r="158" strokeWidth="8" strokeDasharray="2 10.1" opacity=".68"/>
+      <path d="M-340 40h80m-105 18h127m50-58h38M340-40h-80m105-18H238M188 0h-38" strokeWidth="3"/>
+    </g>
+    <ellipse cx="400" cy="357" rx="210" ry="19" fill="#181c4044"/>
+    <ellipse cx="400" cy="353" rx="237" ry="27" stroke="#22efff" strokeWidth="4" strokeDasharray="390 22 25 10"/>
+    <ellipse cx="400" cy="353" rx="213" ry="19" stroke="#eaffff" strokeWidth="2"/>
+    <path fill="#fff" d="M132 90l6 18 17 5-17 5-6 18-6-18-17-5 17-5zM663 288l5 16 14 4-14 5-5 15-5-15-14-5 14-4z"/>
+    <path fill="#ffda51" stroke="#181c40" strokeWidth="2" d="m640 61 6 19 18 5-18 6-6 18-6-18-18-6 18-5zM191 276l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+  </svg>;
+}
+
+function WeaponMark({ locked }: { locked: boolean }) {
+  return <svg className="weapon-mark" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" fill="none">
+    {locked ? <><path d="M7 10V7a5 5 0 1 1 10 0v3"/><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M12 15v2" stroke="white"/></>
+      : <path d="m4 12 5 5L20 6" strokeWidth="4"/>}
+  </svg>;
+}
+
 export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves = 0, onWeapon, onMode, onStart, disabled }: {
   mobile?: boolean; tapToShoot?: boolean; weapon: WeaponId; mode: DeployMode;
   clearedWaves?: number;
@@ -118,7 +142,7 @@ export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves
       <div className="armory-rack">
         <div className="armory-rack-head">
           <h2>选择武器</h2>
-          <span className="armory-unlock-total">累计 {clearedWaves} 波 · {ordered.length - locked.length}/{ordered.length}</span>
+          <span className="armory-unlock-total">累计 {clearedWaves} 波 <b>{ordered.length - locked.length} / {ordered.length}</b></span>
         </div>
         <div className="armory-list" role="group" aria-label="选择武器">
           {ordered.map(item => {
@@ -127,28 +151,39 @@ export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves
               aria-pressed={weapon === item.id} disabled={!open} aria-disabled={!open}
               className={open ? '' : 'is-locked'}
               onClick={() => { if (open) onWeapon(item.id); }}>
-              <img src={`./armory/${item.id}.webp`} alt="" width="100" height="50" decoding="async" />
-              {/* 锁定提示写在枪名下面第二行：这一栏只有 23% 宽，横着放会顶出面板。 */}
+              <img src={`./armory/${item.id}.webp`} alt="" width="100" height="50" />
               <span className="armory-gun-name">{item.label}
-                {!open && <em className="armory-lock">通过 {WEAPON_UNLOCK_WAVES[item.id]} 波解锁</em>}
+                {!open && <em className="armory-lock"><span>累计 </span>{WEAPON_UNLOCK_WAVES[item.id]} 波<span>解锁</span></em>}
               </span>
+              {(!open || weapon === item.id) && <WeaponMark locked={!open} />}
             </button>;
           })}
         </div>
       </div>
       <div className="armory-showcase" aria-live="polite">
         <div className="armory-heading"><h2>{gun.label}</h2><span>{gun.short}</span></div>
-        <div className="armory-art"><img key={gun.id} src={`./armory/${gun.id}.webp`} width="1000" height="500" alt={`${gun.label}立绘`} decoding="async" fetchPriority="high" /></div>
-        <div className="armory-specs"><span><b>{gun.damage}</b> 基础伤害</span><span><b>{gun.capacity}</b> 弹容量</span></div>
-        <div className="armory-skill" style={{ color: skill.color }}>
-          <SkillIcon weapon={gun.id} size={46} />
-          <div><h3>{skill.name}</h3><p>{skill.detail}</p><small>持续 {skill.duration} 秒 · 冷却 {skill.cooldown} 秒</small></div>
+        <div className="armory-art">
+          <WeaponStand />
+          <img key={gun.id} src={`./armory/${gun.id}.webp`} width="1000" height="500" alt={`${gun.label}立绘`} fetchPriority="high" />
+        </div>
+        <div className="armory-detail">
+          <dl className="armory-specs">
+            <div><dt>基础伤害</dt><dd>{gun.damage}</dd></div>
+            <div><dt>弹容量</dt><dd>{gun.capacity}</dd></div>
+            <div><dt>换弹时间</dt><dd>{gun.reloadDuration}<small> 秒</small></dd></div>
+          </dl>
+          <div className="armory-skill">
+            <SkillIcon weapon={gun.id} size={46} />
+            <div><h3>{skill.name}</h3><small>持续 {skill.duration} 秒 · 冷却 {skill.cooldown} 秒</small><p>{skill.detail}</p></div>
+          </div>
         </div>
       </div>
-      {/* 模式与辅助瞄准合并成同一组单选：选哪个模式就定了辅助瞄准，不再让玩家配两次。 */}
-      <section className="aim-assist-card" aria-labelledby="run-mode-title">
+    </div>
+    <footer className="armory-footer">
+      <span className="armory-controls">{mobile ? (tapToShoot ? '点按目标射击' : '左下滑动瞄准 · 右侧开火')
+        : <><span><kbd>左键</kbd> 射击</span><span><kbd>R</kbd> 换弹</span><span><kbd>右键</kbd> 技能</span></>}</span>
+      <section className="aim-assist-card" aria-label="选择模式">
         <div className="run-mode" role="radiogroup" aria-label="选择模式">
-          <h3 className="run-mode-title" id="run-mode-title">选择模式</h3>
           <button type="button" role="radio" aria-checked={mode === 'normal'} className={mode === 'normal' ? 'is-active' : ''} onClick={() => onMode('normal')}>
             <span className="run-mode-mark" aria-hidden="true" />
             <span className="run-mode-text"><strong>普通模式<em className="run-mode-badge">推荐</em></strong><span>20 波 · 启用辅助瞄准</span></span>
@@ -163,10 +198,12 @@ export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves
           </button>
         </div>
       </section>
-    </div>
-    <footer className="armory-footer">
-      <span className="armory-controls">{mobile ? (tapToShoot ? '点按目标射击' : '左下滑动瞄准 · 右侧开火') : '左键射击 · R 换弹 · 右键技能'}</span>
-      <button className="start-button armory-start" data-state={disabled ? 'loading' : 'default'} aria-busy={disabled} onClick={onStart} disabled={disabled}>{disabled ? '准备枪械' : '进入游戏'}<span aria-hidden="true">→</span></button>
+      <button className="comic-action armory-start" data-state={disabled ? 'loading' : 'default'} aria-busy={disabled} onClick={onStart} disabled={disabled}>
+        {disabled ? '准备枪械' : '进入游戏'}
+        <svg width="42" height="28" viewBox="0 0 42 28" fill="currentColor" aria-hidden="true">
+          <path d="M1 1h11l10 13-10 13H1l10-13zm17 0h11l10 13-10 13H18l10-13z" />
+        </svg>
+      </button>
     </footer>
   </>;
 }

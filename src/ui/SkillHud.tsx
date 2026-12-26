@@ -14,9 +14,8 @@ export function SkillIcon({ weapon, size }: { weapon: WeaponId; size: number }) 
  */
 function HintArrow() {
   return <span className="skill-hint" aria-hidden="true">
-    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M7 7 24 24" />
-      <path d="M24 13v11H13" />
+    <svg viewBox="0 0 32 32" fill="currentColor" stroke="var(--comic-ink)" strokeWidth="2.2" strokeLinejoin="round">
+      <path d="m3 10 7-7 10 11 6-6 3 21-21-3 6-6Z" />
     </svg>
   </span>;
 }
@@ -54,7 +53,7 @@ export function SkillHud({ state, hint, onActivate }: { state: RogueSnapshot; hi
     <span className="skill-name">{name}</span>
     <span className="skill-state">{status}</span>
   </>;
-  const className = `skill-hud skill-${weapon} ${skill.active ? 'active' : ready ? 'ready' : 'cooldown'}`;
+  const className = `skill-hud skill-${weapon} ${permanent || skill.active ? 'active' : ready ? 'ready' : 'cooldown'}`;
   const style = { '--skill-progress': `${percent * 3.6}deg` } as CSSProperties;
   if (onActivate) {
     // 用 pointerdown 而不是 click：按住屏幕/开火时，第二根手指的点击在部分机型上不会派发 click。
@@ -67,6 +66,7 @@ export function SkillHud({ state, hint, onActivate }: { state: RogueSnapshot; hi
         event.preventDefault();
         onActivate();
       }}
+      onClick={event => { if (event.detail === 0 && ready) onActivate(); }}
       onContextMenu={event => event.preventDefault()}>{body}</button>;
   }
   return <aside className={className} style={style} aria-label={label} title={label}>{body}</aside>;

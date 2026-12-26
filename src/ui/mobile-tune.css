@@ -285,82 +285,10 @@
   [data-platform="mobile"] .upgrade-panel > .start-button { min-height: 40px; font-size: 16px; }
 }
 
-/* ---------- 主菜单：竖屏纵向铺开、横屏紧凑，均不越界 ---------- */
-@container (orientation: portrait) {
-  [data-platform="mobile"] .armory { padding-inline: 14px; height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
-  [data-platform="mobile"] .armory-content { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; }
-  [data-platform="mobile"] .armory-rack { min-width: 0; align-self: stretch; }
-  [data-platform="mobile"] .armory-list { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
-  [data-platform="mobile"] .armory-list button { min-width: 0; padding-inline: 2px; font-size: 14px; }
-  [data-platform="mobile"] .armory-list img { display: none; }
-  [data-platform="mobile"] .armory-showcase {
-    min-width: 0; padding: 6px 8px;
-    background: linear-gradient(180deg, rgba(5, 7, 10, .24), transparent 24%, transparent 42%, rgba(5, 7, 10, .66) 80%);
-  }
-  [data-platform="mobile"] .armory-heading h2 { font-size: 24px; line-height: 1.15; }
-  [data-platform="mobile"] .armory-art { height: clamp(84px, 14cqh, 120px); }
-  [data-platform="mobile"] .armory-skill { padding-top: 6px; margin-top: 4px; gap: 8px; }
-  [data-platform="mobile"] .armory-skill h3 { font-size: 16px; }
-  /* 技能介绍正文也要显示出来：两行截断，超出省略 */
-  [data-platform="mobile"] .armory-skill p {
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; font-size: 12px; line-height: 1.5; margin: 2px 0 0;
-  }
-  [data-platform="mobile"] .armory-skill small { font-size: 12px; }
-  [data-platform="mobile"] .armory-specs { font-size: 13px; }
-  [data-platform="mobile"] .armory-specs b { font-size: 17px; }
-  /* 竖屏底部只保留开局按钮，菜单固定在顶部。 */
-  [data-platform="mobile"] .armory-footer {
-    display: grid; grid-template-columns: minmax(0, 1fr);
-    align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap;
-  }
-  [data-platform="mobile"] .armory-controls { display: none; }
-  [data-platform="mobile"] .armory-footer .armory-start { width: 100%; min-width: 0; justify-content: center; gap: 12px; }
-  [data-platform="mobile"] .aim-assist-card { padding: 8px 10px 10px; }
-  [data-platform="mobile"] .aim-assist-option { min-height: 44px; }
-  /* 竖屏：模式行在瞄准卡内部，跟着卡片内边距对齐 */
-  [data-platform="mobile"] .aim-assist-card .run-mode { gap: 6px; padding-top: 7px; margin-top: 2px; }
-  [data-platform="mobile"] .run-mode button { padding: 6px 8px; }
-  [data-platform="mobile"] .run-mode button strong { font-size: 13px; }
-  [data-platform="mobile"] .run-mode button span { font-size: 10px; }
-}
-
+/* 窄横屏保持所有武器的触控行高一致，极矮屏可以滚动武器列表。 */
 @container (orientation: landscape) and (max-height: 460px) {
-  [data-platform="mobile"] .armory {
-    padding: 2px var(--edge-right) var(--edge-bottom) var(--edge-left);
-    gap: 4px; grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  [data-platform="mobile"] .armory-content {
-    margin-top: 0; overflow-y: auto; gap: 8px 12px;
-    grid-template-columns: minmax(130px, 28%) minmax(0, 1fr) minmax(132px, 21%); align-items: start;
-  }
-  [data-platform="mobile"] .aim-assist-card { grid-column: 3; grid-row: 1 / span 2; align-self: center; padding: 6px 8px 8px; }
-  [data-platform="mobile"] .aim-assist-option { min-height: 40px; padding: 3px 6px; }
-  /* 选枪：立绘单独一行居中，别缩成右上角的小图标 */
-  [data-platform="mobile"] .armory-showcase { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-  [data-platform="mobile"] .armory-art { height: 104px; width: 100%; }
-  [data-platform="mobile"] .armory-art img { width: auto; max-width: 100%; height: 100%; margin-inline: auto; object-fit: contain; }
-  [data-platform="mobile"] .armory-skill { width: 100%; }
-  [data-platform="mobile"] .armory-heading { flex-wrap: wrap; }
-  [data-platform="mobile"] .armory-heading h2 { font-size: 20px; }
-  [data-platform="mobile"] .armory-specs { font-size: 12px; gap: 8px; }
-  [data-platform="mobile"] .armory-skill { padding-top: 4px; margin-top: 2px; gap: 6px; }
-  [data-platform="mobile"] .armory-skill p {
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; font-size: 11px; line-height: 1.45; margin: 2px 0 0;
-  }
-  [data-platform="mobile"] .armory-skill h3 { font-size: 15px; }
-  [data-platform="mobile"] .armory-showcase {
-    padding: 6px 8px;
-    background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 10, .72), rgba(5, 7, 10, .42) 72%, rgba(5, 7, 10, 0));
-  }
-  [data-platform="mobile"] .armory-skill small,
-  [data-platform="mobile"] .armory-specs { text-shadow: 0 1px 4px rgba(0, 0, 0, .9); }
-  [data-platform="mobile"] .armory-controls { display: none; }
-  [data-platform="mobile"] .armory-footer { padding-top: 6px; padding-bottom: 10px; gap: 6px 10px; justify-content: flex-end; }
-  [data-platform="mobile"] .armory-footer .armory-start { min-width: 150px; min-height: 38px; font-size: 15px; }
   [data-platform="mobile"] .armory-list { --armory-row: 44px; }
-  [data-platform="mobile"] .armory-list button { height: var(--armory-row); min-height: var(--armory-row); font-size: 13px; padding: 2px; }
+  [data-platform="mobile"] .armory-list button { min-height: var(--armory-row); }
 }
 
 /* 全屏面板不再保留宿主整条占位带：只避开刘海，把顶部空间让给内容 */
@@ -677,59 +605,6 @@
   bottom: calc(var(--edge-bottom) + 18px);
 }
 
-/* ---------- 手机横屏选枪：立绘整行居中放大（覆盖上面的短屏规则） ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-showcase { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-  [data-platform="mobile"] .armory-heading { flex-wrap: wrap; gap: 4px 8px; }
-  [data-platform="mobile"] .armory-art {
-    height: clamp(96px, 20cqh, 156px); width: 100%;
-    display: flex; align-items: center; justify-content: center;
-  }
-  [data-platform="mobile"] .armory-art img { width: 100%; height: 100%; object-fit: contain; margin-inline: auto; }
-  [data-platform="mobile"] .armory-skill { width: 100%; }
-  [data-platform="mobile"] .armory-specs { gap: 14px; }
-}
-
-/* ---------- 手机横屏选枪：显式单列，标题→立绘→数值→技能 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-content {
-    grid-template-columns: minmax(150px, 24%) minmax(0, 1fr) minmax(150px, 22%);
-    align-items: start; gap: 10px 14px; overflow: hidden;
-  }
-  [data-platform="mobile"] .aim-assist-card { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
-  /* 横屏：模式行在瞄准卡内部，按钮压到卡宽之内（两列等分） */
-  [data-platform="mobile"] .aim-assist-card .run-mode { gap: 4px; padding-top: 6px; }
-  [data-platform="mobile"] .run-mode button { padding: 4px 5px; }
-  [data-platform="mobile"] .run-mode button strong { font-size: 12px; }
-  [data-platform="mobile"] .run-mode button span { font-size: 9px; }
-  [data-platform="mobile"] .armory {
-    padding-top: max(calc(var(--host-band) * .22), 8px);
-    padding-bottom: max(var(--edge-bottom), 8px);
-    gap: 6px;
-  }
-  [data-platform="mobile"] .armory-showcase {
-    display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto;
-    align-content: start; align-items: stretch; gap: 4px; min-width: 0; min-height: 0;
-  }
-  /* mobile.css 把立绘指定到第 2 列（1/2/3/3），这里必须清掉，否则大图会飘到右上角 */
-  [data-platform="mobile"] .armory-art { grid-area: auto; grid-column: auto; grid-row: auto; }
-  [data-platform="mobile"] .armory-art {
-    width: 100%; height: clamp(96px, 19cqh, 150px);
-    display: grid; place-items: center; min-width: 0;
-  }
-  [data-platform="mobile"] .armory-art img {
-    width: 100%; height: 100%; max-width: 100%; max-height: 100%;
-    object-fit: contain; object-position: center; margin: 0 auto;
-  }
-  [data-platform="mobile"] .armory-heading h2 { font-size: 26px; }
-  [data-platform="mobile"] .armory-skill { padding-top: 4px; margin-top: 2px; }
-  [data-platform="mobile"] .armory-footer {
-    border-top: 0; background: none;
-    padding: 4px 0 2px;
-  }
-  [data-platform="mobile"] .armory-controls { display: none; }
-}
-
 /* ---------- 手机排行榜：左栏加宽 + 空状态铺满右栏 ---------- */
 @container (orientation: landscape) {
   [data-platform="mobile"] .leaderboard-browser { grid-template-columns: 118px minmax(0, 1fr); gap: 10px; }
@@ -756,27 +631,6 @@
   [data-platform="mobile"] .wave-countdown strong { font-size: 30px; line-height: 1; }
   [data-platform="mobile"] .wave-countdown-title { font-size: 12px; }
   [data-platform="mobile"] .wave-intel { max-width: min(560px, 62vw); }
-}
-
-/* ---------- 手机选枪：左列「缩略图 + 名称」，右侧「立绘 + 数值 + 技能」 ---------- */
-[data-platform="mobile"] .armory-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-[data-platform="mobile"] .armory-list button {
-  flex-direction: column; align-items: center; justify-content: center;
-  gap: 2px; padding: 4px 3px; font-size: 12px; min-height: 0;
-  border-inline-start-width: 2px;
-}
-[data-platform="mobile"] .armory-list img {
-  display: block; width: 100%; height: 20px; object-fit: contain;
-  filter: brightness(1.2) drop-shadow(0 2px 4px rgba(0, 0, 0, .8));
-}
-
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-list { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-  [data-platform="mobile"] .armory-list button {
-    flex-direction: row; justify-content: flex-start; gap: 6px;
-    padding: 3px 6px; font-size: 13px;
-  }
-  [data-platform="mobile"] .armory-list img { width: 44px; height: 22px; flex: none; }
 }
 
 /* ---------- 手机图鉴：左侧僵尸图片列表（可滑动）+ 右侧详细数值 ---------- */
@@ -844,50 +698,6 @@
   [data-platform="mobile"] .bestiary-slot-name { font-size: 10px; }
 }
 
-/* ---------- 手机横屏选枪：立绘再放大，作为主视觉承托 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-art {
-    height: clamp(120px, 30cqh, 220px); width: 100%;
-    display: grid; place-items: center; grid-area: auto;
-  }
-  [data-platform="mobile"] .armory-art img {
-    width: 100%; height: 100%; object-fit: contain; object-position: center;
-    filter: drop-shadow(0 12px 20px rgba(0, 0, 0, .85));
-  }
-  [data-platform="mobile"] .armory-showcase {
-    grid-template-columns: minmax(0, 1fr);
-    background: var(--armory-copy-shade), radial-gradient(ellipse at 50% 42%, rgba(216, 178, 113, .08), transparent 72%);
-  }
-}
-
-/* ---------- 手机横屏选枪：提亮文字，底部显示操作提示 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-content { gap: 8px 18px; }
-  [data-platform="mobile"] .armory-rack h2 { font-size: 13px; margin-bottom: 4px; letter-spacing: .18em; }
-  [data-platform="mobile"] .armory-specs { color: #d9cfb8; }
-  [data-platform="mobile"] .armory-specs b { color: #ffe6ab; }
-  [data-platform="mobile"] .armory-skill p { color: #e6dcc6; }
-  [data-platform="mobile"] .armory-skill small { color: #cbb488; }
-  [data-platform="mobile"] .armory-controls {
-    display: block; text-align: left;
-    font-size: 12px; letter-spacing: .08em; color: #cfc4ab;
-  }
-  [data-platform="mobile"] .armory-footer { justify-content: flex-start; gap: 6px 10px; }
-  [data-platform="mobile"] .armory-footer .armory-controls { order: 2; flex: 1 1 auto; }
-  [data-platform="mobile"] .armory-footer .armory-start { width: auto; order: 3; }
-}
-
-/* ---------- 手机横屏选枪：内容可滚，技能块不被底栏裁掉 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-content {
-    overflow-y: auto; overflow-x: hidden; padding-bottom: 4px;
-    scrollbar-width: none; overscroll-behavior: contain;
-  }
-  [data-platform="mobile"] .armory-content::-webkit-scrollbar { width: 0; height: 0; }
-  [data-platform="mobile"] .armory-art { height: clamp(92px, 20cqh, 150px); }
-  [data-platform="mobile"] .armory-skill { padding-bottom: 2px; }
-}
-
 /* ---------- 手机排行榜：左列加宽、右栏撑满 ---------- */
 @container (orientation: landscape) {
   [data-platform="mobile"] .leaderboard-browser {
@@ -904,22 +714,6 @@
 }
 [data-platform="mobile"] .leaderboard-weapons button { font-size: 11.5px; padding: 5px 6px; }
 
-/* ---------- 选枪：用 .armory-screen 提特异性，彻底压掉两列栅格 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-screen .armory-showcase {
-    display: grid; grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto; align-content: start; gap: 4px;
-  }
-  [data-platform="mobile"] .armory-screen .armory-heading { grid-column: 1; grid-row: 1; }
-  [data-platform="mobile"] .armory-screen .armory-art {
-    grid-column: 1; grid-row: 2; grid-area: auto;
-    width: 100%; height: clamp(96px, 22cqh, 160px); display: grid; place-items: center;
-  }
-  [data-platform="mobile"] .armory-screen .armory-art img { width: 100%; height: 100%; object-fit: contain; object-position: center; }
-  [data-platform="mobile"] .armory-screen .armory-specs { grid-column: 1; grid-row: 3; }
-  [data-platform="mobile"] .armory-screen .armory-skill { grid-column: 1; grid-row: 4; }
-}
-
 /* ---------- 排行榜空状态：居中卡片 + 表头骨架，别做成巨大空框 ---------- */
 [data-platform="mobile"] .leaderboard-board .local-board-status {
   align-self: start; justify-self: stretch;
@@ -931,31 +725,6 @@
   display: block; width: 100%; padding-bottom: 7px; margin-bottom: 8px;
   border-bottom: 1px solid rgba(216, 178, 113, .3);
   font-size: 11px; letter-spacing: .16em; color: #9c9481; text-align: left;
-}
-
-/* 立绘与标题同列左对齐，形成「标题 → 立绘 → 数值 → 技能」的纵向序列 */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-screen .armory-art {
-    justify-items: start; align-items: center;
-    display: grid; place-items: center start;
-  }
-  [data-platform="mobile"] .armory-screen .armory-art img {
-    width: auto; max-width: 100%; height: 100%; object-fit: contain; object-position: left center;
-  }
-  [data-platform="mobile"] .armory-screen .armory-showcase { max-width: min(100%, 660px); }
-}
-
-/* ---------- 横屏刘海：选枪面板整体上移并避开左侧安全区 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory-screen .armory {
-    padding-left: max(var(--edge-left), calc(env(safe-area-inset-left, 0px) + 12px), 52px);
-    padding-top: max(env(safe-area-inset-top), 8px);
-  }
-  [data-platform="mobile"] .armory-content {
-    margin-top: 0;                 /* 原来这里留了 44px，把整块内容压下去了 */
-    gap: 8px 14px;
-  }
-  [data-platform="mobile"] .armory-list { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- 排行榜：贴顶，不再留出整块 host-band ---------- */
@@ -974,15 +743,6 @@
     align-content: stretch; align-items: stretch; height: 100%; min-height: 0;
   }
   [data-platform="mobile"] .leaderboard-weapons { grid-auto-flow: row; grid-auto-columns: auto; }
-}
-
-/* 横屏只在底部提示与按钮后加深渐变，保留中间的日景。 */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .intro.armory-screen {
-    inset: 0; height: 100%; max-height: 100%; overflow: hidden;
-    background: linear-gradient(180deg, rgba(6, 10, 12, .08), rgba(5, 8, 10, .06) 52%, rgba(4, 6, 8, .62) 87%, rgba(3, 4, 6, .8));
-  }
-  [data-platform="mobile"] .armory-screen .armory { height: 100%; min-height: 0; }
 }
 
 /*
@@ -1014,15 +774,6 @@
   }
   [data-platform="mobile"] .upgrade-card .card-title .upgrade-badge { width: 44px !important; height: 44px !important; }
   [data-platform="mobile"] .upgrade-card h3 { font-size: 18px; text-align: center; }
-}
-
-/* 短屏横屏（高 ≤460）：瞄准卡和模式选择都挤在第三列，按钮再收一档才能整块放下。
-   这一条必须写在文件末尾：上面「手机横屏选枪」的通用规则在它之后，会覆盖同特异性的字号。 */
-@container (orientation: landscape) and (max-height: 460px) {
-  [data-platform="mobile"] .aim-assist-card .run-mode { gap: 3px; padding-top: 4px; }
-  [data-platform="mobile"] .run-mode button { padding: 3px 4px; border-radius: 4px; }
-  [data-platform="mobile"] .run-mode button strong { font-size: 11px; }
-  [data-platform="mobile"] .run-mode button span { font-size: 8px; }
 }
 
 /* 天赋：手机端整屏铺开，列表自己滚，行高与字号收一档。 */

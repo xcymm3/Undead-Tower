@@ -1,0 +1,358 @@
+/* 三选一独立于战斗 HUD 尺寸。标题与操作始终在场，超长卡片在中间区域滚动。 */
+.upgrade-screen.comic-upgrade {
+  container: upgrade / size;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: max(8px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  overflow: clip;
+  background:
+    radial-gradient(ellipse at 50% 38%, #22316c52, #111645bf 97%),
+    radial-gradient(#14164333 1.1px, transparent 1.3px) 0 0 / 6px 6px,
+    #22316c54;
+  backdrop-filter: blur(4px);
+  color: var(--comic-ink);
+  font-family: var(--comic-font);
+}
+.mod-sheet {
+  display: grid;
+  grid-template: auto minmax(0, auto) auto / minmax(0, 1fr);
+  align-content: center;
+  gap: clamp(6px, 1.4cqh, 18px);
+  width: min(100%, 1150px);
+  height: 100%;
+  min-height: 0;
+}
+.mod-heading {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 900;
+  color: white;
+  text-shadow: 0 3px 0 var(--comic-ink);
+}
+.mod-heading > span {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: clamp(14px, 1.7cqw, 19px);
+  letter-spacing: .05em;
+  color: var(--comic-cyan);
+}
+.mod-heading > span::before, .mod-heading > span::after {
+  content: '';
+  width: 35px;
+  height: .66em;
+  transform: skew(-28deg);
+  background: repeating-linear-gradient(90deg, var(--comic-cyan) 0 8px, transparent 8px 12px);
+  filter: drop-shadow(0 2px var(--comic-ink));
+}
+.mod-heading h2 {
+  transform: skew(-8deg);
+  font: 1000 clamp(30px, min(5cqw, 6cqh), 54px)/1.25 var(--comic-font);
+  letter-spacing: .035em;
+  -webkit-text-stroke: .14em var(--comic-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 .1em 0 var(--comic-ink);
+}
+.mod-heading b { color: var(--comic-gold); font-weight: inherit; }
+.mod-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--comic-cyan) transparent;
+}
+.comic-upgrade .mod-scroll .upgrade-cards {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(12px, 2cqw, 26px);
+  padding: 15px 12px;
+  margin: 0;
+  overflow: visible;
+}
+.comic-upgrade .upgrade-cards .upgrade-card {
+  --stamp: #d7eaff;
+  --shade: #7493c8;
+  --badge: clamp(74px, min(9cqw, 11cqh), 104px);
+  --rim: 3px;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  max-width: 368px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: var(--rim) solid var(--comic-ink);
+  border-radius: 18px;
+  background: linear-gradient(white 62%, #e9f1ff);
+  color: var(--comic-ink);
+  box-shadow: inset 0 -5px 0 #c5d6f3, 0 5px 0 var(--comic-ink);
+  white-space: normal;
+  clip-path: none;
+  text-align: center;
+  transition: transform .15s ease-out, box-shadow .15s ease-out;
+}
+.comic-upgrade .upgrade-card.rarity-rare { --stamp: #59eeff; --shade: #1e88fc; }
+.comic-upgrade .upgrade-card.rarity-epic { --stamp: #e4a2ff; --shade: #8852ed; }
+.comic-upgrade .upgrade-card.rarity-legendary { --stamp: #ffe366; --shade: #ff7c21; }
+.comic-upgrade .upgrade-card.rarity-mythic {
+  --stamp: #ff8fb4;
+  --shade: #eb3851;
+  --prism: linear-gradient(115deg, #ff7977, #ffde5a, #53f2ff, #9f82ff, #ff749f);
+}
+.comic-upgrade .upgrade-cards .upgrade-card::before,
+.comic-upgrade .upgrade-cards .upgrade-card::after { content: none; }
+
+/* 放射线与网点只出现在图标背后，正文始终印在浅色底板上。 */
+.mod-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 29px 0 16px;
+  border-bottom: var(--rim) solid var(--comic-ink);
+  border-radius: 15px 15px 0 0;
+  box-shadow: inset 0 4px #ffffff9e;
+  background:
+    radial-gradient(ellipse at center, #ffffff87, transparent 68%),
+    repeating-conic-gradient(from 7deg, #ffffff40 0deg 5deg, transparent 5deg 19deg),
+    radial-gradient(#20164830 1px, transparent 1.3px) 0 0 / 5px 5px,
+    var(--prism, linear-gradient(150deg, var(--stamp), var(--shade)));
+}
+.mod-art::before {
+  content: '';
+  position: absolute;
+  inset: 14% 8% 4%;
+  background: #ffffffb0;
+  clip-path: polygon(0% 24%, 38% 38%, 24% 2%, 49% 28%, 69% 0, 60% 32%, 100% 13%, 72% 45%, 95% 61%, 61% 66%, 81% 100%, 51% 77%, 28% 100%, 36% 76%, 0% 90%, 29% 58%);
+}
+.mod-quality, .mod-level {
+  position: absolute;
+  top: 10px;
+  z-index: 1;
+  font-size: clamp(12px, 1.25cqw, 15px);
+  font-weight: 900;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.mod-quality {
+  left: 0;
+  padding: 4px 1.25em 4px .8em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - .65em) 100%, 0 100%);
+  color: var(--stamp);
+  background: var(--comic-ink);
+}
+.mod-level { right: .8em; padding-top: 4px; text-shadow: 0 1px #ffffff90; }
+.comic-upgrade .upgrade-card .mod-art .upgrade-badge {
+  /* 现有 UpgradeIcon 也用于构筑栏，传入的尺寸只在这组卡片里缩放。 */
+  width: var(--badge) !important;
+  height: var(--badge) !important;
+  color: white;
+  background: linear-gradient(145deg, #424c89 0 46%, #252e61 46% 74%, var(--comic-ink) 74%);
+  border: var(--rim) solid var(--comic-ink);
+  box-shadow: inset 0 0 0 4px var(--stamp), inset 0 0 0 6px var(--comic-ink), 0 4px var(--comic-ink);
+}
+.mod-art .upgrade-badge::before, .mod-art .upgrade-badge::after, .mod-art .upgrade-badge-aura { display: none; }
+.comic-upgrade .mod-art .upgrade-badge .upgrade-icon {
+  width: 72%;
+  height: 72%;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 2px 0 var(--comic-ink));
+}
+.mod-check { display: none; position: absolute; right: 10px; bottom: 8px; width: 34px; }
+.comic-upgrade .upgrade-cards .upgrade-card h3 {
+  margin: 0;
+  padding: .55em .45em .2em;
+  color: inherit;
+  font: 900 clamp(19px, 2.3cqw, 28px)/1.28 var(--comic-font);
+  text-align: inherit;
+  text-shadow: none;
+  overflow-wrap: anywhere;
+}
+.mod-skill {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 0 .25em .5em;
+  padding: .1em .38em;
+  border-radius: 4px;
+  background: var(--comic-navy);
+  color: var(--comic-cyan);
+  font: 800 .55em/1.5 var(--comic-font);
+}
+.mod-sheet .card-detail {
+  padding: .3em 1.15em 1em;
+  font-size: clamp(14px, 1.42cqw, 17px);
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: #344171;
+  overflow-wrap: anywhere;
+}
+.mod-stats {
+  display: grid;
+  gap: .25em;
+  margin: auto 1em 0;
+  padding: .75em 0 1em;
+  border-top: 2px dashed #b0c2e4;
+  color: var(--comic-muted);
+  font-size: clamp(14px, 1.4cqw, 17px);
+  font-weight: 700;
+  line-height: 1.42;
+}
+.mod-stats > span { display: flex; justify-content: space-between; gap: .5em; }
+.mod-stats > span > span:first-child { flex: none; }
+.mod-stats > span > span:last-child { text-align: right; overflow-wrap: anywhere; }
+.mod-stats b { color: #1353b7; font-weight: 900; }
+
+@media (hover: hover) and (pointer: fine) {
+  .comic-upgrade .upgrade-cards .upgrade-card:hover:not(:disabled) {
+    transform: translateY(-4px);
+    background: white;
+    box-shadow: inset 0 -5px 0 #c5d6f3, 0 7px 0 var(--comic-ink);
+  }
+}
+.comic-upgrade .upgrade-cards .upgrade-card[aria-pressed="true"]:not(:disabled) {
+  background: #fff8de;
+  box-shadow: inset 0 -5px #ffdda2, 0 0 0 4px var(--comic-gold), 0 0 0 7px var(--comic-ink), 0 6px 0 6px var(--comic-ink);
+  transform: translateY(-3px);
+}
+.comic-upgrade .upgrade-card[aria-pressed="true"] .mod-check { display: block; }
+.comic-upgrade .upgrade-cards .upgrade-card:focus-visible { outline: 3px solid var(--comic-cyan); outline-offset: 7px; }
+.comic-upgrade .upgrade-cards .upgrade-card:active:not(:disabled) { transform: translateY(1px); }
+.mod-actions { display: flex; justify-content: center; gap: clamp(10px, 2cqw, 24px); }
+.mod-actions .comic-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  min-height: clamp(46px, 7cqh, 62px);
+  padding: .45em 1.5em;
+  font-size: clamp(16px, 2cqw, 22px);
+}
+.mod-actions svg { width: 1.15em; height: 1.15em; }
+.mod-actions small { font-size: .74em; }
+.mod-actions .mod-confirm { min-width: min(45%, 306px); }
+.mod-actions .mod-refresh:disabled { cursor: not-allowed; }
+
+/* 本局构筑仍用原来的等级和悬浮详情。多于一排时只滚动已获项目。 */
+.comic-upgrade .mod-scroll .build-inventory {
+  margin: 6px 12px;
+  padding: 3px 10px;
+  border: 2px solid var(--comic-ink);
+  border-radius: 12px;
+  background: #17204acf;
+  box-shadow: inset 0 2px #ffffff24;
+}
+.comic-upgrade .build-items {
+  gap: 6px;
+  max-height: 56px;
+  margin: 0;
+  padding: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--comic-cyan) transparent;
+}
+.comic-upgrade .build-item { flex: 0 0 auto; }
+.comic-upgrade .build-item button { padding: 4px 10px 4px 5px; gap: 6px; }
+.comic-upgrade .build-item button .build-item-name { font-size: 14px; font-weight: 700; }
+.comic-upgrade .build-item button b { font: 700 18px var(--comic-digits); text-shadow: none; }
+.comic-upgrade .build-item .upgrade-badge {
+  color: var(--comic-cyan);
+  border: 2px solid;
+  background: var(--comic-ink);
+  box-shadow: none;
+}
+.comic-upgrade .build-item .upgrade-icon { color: inherit; stroke-width: 3; filter: none; }
+.comic-upgrade .build-item .upgrade-badge-aura,
+.comic-upgrade .build-item .upgrade-badge::before,
+.comic-upgrade .build-item .upgrade-badge::after { display: none; }
+@container upgrade (width > 640px) {
+  [data-platform="pc"] .comic-upgrade .mod-scroll .build-inventory { display: flex; align-items: center; }
+  .comic-upgrade .build-heading { flex: none; padding-inline: 4px 14px; }
+  .comic-upgrade .build-heading small { font-size: 13px; }
+}
+
+/* 低矮的横屏把图标、等级及品质压进同一排，仍然并排比较。 */
+@container upgrade (height < 565px) {
+  .mod-sheet { gap: 2px; }
+  .mod-heading { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .mod-heading > span::before, .mod-heading > span::after { display: none; }
+  .mod-heading h2 { font-size: clamp(21px, 6.6cqh, 32px); }
+  .comic-upgrade .mod-scroll .upgrade-cards { gap: 11px; padding-block: 11px 14px; }
+  .comic-upgrade .upgrade-cards .upgrade-card { --badge: clamp(40px, 10cqh, 54px); --rim: 2px; }
+  .mod-art { padding: 6px 0; }
+  .mod-quality, .mod-level { top: 50%; transform: translateY(-50%); font-size: 12px; }
+  .mod-level { padding: 0; }
+  .mod-quality { padding-inline: 5px 12px; }
+  .mod-check { width: 21px; right: 4px; bottom: -10px; }
+  .comic-upgrade .upgrade-cards .upgrade-card h3 { font-size: 17px; padding: 6px 5px 2px; }
+  .mod-sheet .card-detail { font-size: 13px; line-height: 1.4; padding: 3px 9px 7px; }
+  .mod-stats { font-size: 12px; padding: 4px 0 8px; margin-inline: 8px; gap: 1px; }
+  .mod-actions .comic-action { min-height: 44px; font-size: 16px; }
+}
+@container upgrade (width < 760px) and (height < 565px) {
+  .mod-art { padding-top: 24px; }
+  .mod-art .mod-quality, .mod-art .mod-level { top: 3px; transform: none; padding-block: 2px; font-size: 11px; }
+}
+/* 窄屏改为单列。把徽记放到左侧，为中文长说明和多行属性差值腾出宽度。 */
+@container upgrade (width < 510px) or ((width < 760px) and (height >= 565px)) {
+  .mod-sheet { gap: 2px; }
+  .mod-heading h2 { font-size: clamp(24px, 7cqw, 34px); }
+  .comic-upgrade .mod-scroll .upgrade-cards { flex-direction: column; gap: 14px; padding-block: 13px 15px; }
+  .comic-upgrade .upgrade-cards .upgrade-card {
+    --badge: clamp(48px, 15cqw, 74px);
+    --rim: 2px;
+    display: grid;
+    flex: auto;
+    grid-template-columns: clamp(77px, 23cqw, 120px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    max-width: none;
+    text-align: left;
+    border-radius: 14px;
+  }
+  .mod-art {
+    grid-row: 1 / 4;
+    border: 0;
+    border-right: var(--rim) solid var(--comic-ink);
+    border-radius: 12px 0 0 12px;
+    padding: 27px 0;
+  }
+  .mod-art .mod-quality, .mod-art .mod-level { transform: none; padding-block: 2px; font-size: 11px; }
+  .mod-art .mod-quality { top: 7px; padding-inline: 5px 13px; }
+  .mod-art .mod-level { inset: auto 0 6px; text-align: center; }
+  .mod-check { width: 26px; right: -6px; bottom: 13px; }
+  .comic-upgrade .upgrade-cards .upgrade-card h3 { padding: 8px 10px 2px; font-size: clamp(17px, 5cqw, 21px); }
+  .mod-sheet .card-detail { padding: 2px 10px 10px; font-size: 14px; line-height: 1.4; }
+  .mod-stats { font-size: 13px; margin-inline: 10px; padding: 5px 0 9px; gap: 2px; }
+  .mod-actions { padding-inline: 8px; }
+  .mod-actions .comic-action { min-height: 48px; padding-inline: .55em; font-size: 15px; gap: .32em; }
+  .mod-actions .mod-confirm { flex: 1 1 auto; max-width: 310px; }
+}
+/* 短屏压缩装饰区，保留完整属性差值和底部确认按钮。 */
+@container upgrade (width >= 510px) and (height <= 330px) {
+  .comic-upgrade .upgrade-cards .upgrade-card { --badge: 30px; }
+  .mod-art { padding: 19px 0 4px; }
+  .mod-art .mod-quality, .mod-art .mod-level { top: 1px; font-size: 10px; }
+  .comic-upgrade .upgrade-cards .upgrade-card h3 { font-size: 16px; padding-block: 4px 1px; }
+  .mod-sheet .card-detail { font-size: 12px; line-height: 1.35; padding: 3px 6px 5px; }
+  .mod-stats { padding-block: 3px 6px; font-size: 11px; }
+}
+@container upgrade (width < 510px) and (height <= 630px) {
+  .comic-upgrade .mod-scroll .upgrade-cards { gap: 11px; }
+  .comic-upgrade .upgrade-cards .upgrade-card { --badge: 43px; }
+  .mod-art { padding-block: 22px; }
+  .comic-upgrade .upgrade-cards .upgrade-card h3 { font-size: 16px; padding-top: 5px; }
+  .mod-sheet .card-detail { font-size: 13px; padding: 1px 8px 6px; }
+  .mod-stats { font-size: 12px; padding-block: 3px 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-upgrade.upgrade-screen, .comic-upgrade .upgrade-cards .upgrade-card { animation: none; transition: none; }
+}

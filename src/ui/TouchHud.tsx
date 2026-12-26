@@ -28,7 +28,14 @@ export function TouchHud({ state, game, captionOnly = false }: { state: GameSnap
         game?.pressTouchFire(-1);
         game?.releaseTouchFire(-1);
       }
-    }}>开火</button>;
+    }}>
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3">
+        <circle cx="16" cy="16" r="11" />
+        <path d="M16 0v9m0 14v9M0 16h9m14 0h9" />
+        <circle cx="16" cy="16" r="2" fill="currentColor" />
+      </svg>
+      开火
+    </button>;
 
   if (captionOnly) {
     return <div className="touch-hud">
@@ -45,14 +52,17 @@ export function TouchHud({ state, game, captionOnly = false }: { state: GameSnap
       <span>剩余 {rogue?.remaining ?? state.alive}</span>
       {state.nearest !== null && state.nearest < 14 && <em>敌人逼近</em>}
     </div>
-    {/* 总击杀：手机在左下角独立成卡 */}
+    {/* 手机端将击杀数并排放在顶部，保留底部拖动区。 */}
     <KillCounter kills={state.kills} onMilestone={() => game?.killThud()} />
-    {/* 换弹让出右下贴身位，改挂到技能球原来的右侧位置 */}
+    {/* 换弹紧邻弹药读数。 */}
     <div className="touch-side">
       <button type="button" className="touch-reload" aria-label="换弹"
         onPointerDown={event => { event.stopPropagation(); event.preventDefault(); game?.reload(); }}
         onClick={event => { if (event.detail === 0) game?.reload(); }}>
-        <strong>换弹</strong>
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 11a8 8 0 1 0-.7 5M20 4v7h-7" />
+        </svg>
+        <strong>{reloading || reloadQueued ? '装填中' : '换弹'}</strong>
         <small>{switching ? '切换中' : reloading || reloadQueued ? '装填中' : skill?.infiniteAmmo === true ? '弹药超载' : 'R'}</small>
       </button>
     </div>
