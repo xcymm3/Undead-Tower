@@ -22,7 +22,14 @@ kbd { font: inherit; font-size: var(--text-xs); min-width: 20px; padding: 3px 5p
 /* The UI root spans the canvas; only interactive overlays receive pointer input. */
 #ui-root > :is(.intro, .pause-screen, .upgrade-screen, .result-screen, .settings-dialog, .error-notice) { pointer-events: auto; }
 #ui-root button, #ui-root select, #ui-root input { pointer-events: auto; }
-.vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, var(--color-vignette), var(--color-clear) 20%, var(--color-clear) 70%, var(--color-vignette)), radial-gradient(ellipse at center, var(--color-clear) 40%, var(--color-vignette)); }
+.vignette {
+  /* 仅减弱常驻暗角，失守回放继续使用原来的遮罩强度。 */
+  --color-vignette: oklch(12% 0.02 163 / .13);
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--color-vignette), var(--color-clear) 20%, var(--color-clear) 70%, var(--color-vignette)),
+    radial-gradient(ellipse at center, var(--color-clear) 40%, var(--color-vignette));
+}
 .topbar { position: absolute; top: 0; left: 0; right: 0; padding: 28px 36px; display: flex; align-items: center; justify-content: space-between; z-index: 4; pointer-events: none; }
 .brand { display: flex; gap: 12px; align-items: center; font-family: var(--font-display); font-weight: 600; font-size: 24px; letter-spacing: 0.8px; text-shadow: 0 2px 12px var(--color-shadow); }
 .brand-mark { color: var(--color-accent); border: var(--rule-width) solid var(--color-rule); display: grid; place-items: center; width: 46px; height: 48px; }

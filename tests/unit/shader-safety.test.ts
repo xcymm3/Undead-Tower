@@ -59,16 +59,13 @@ describe('着色器安全性', () => {
     expect(failures).toEqual([]);
   });
 
-  it('水面材质有独立的静态着色器，且带月光与雾的 uniform', () => {
+  it('海面和远岸共用静态全景，采样方向只受相机旋转影响', () => {
     const scene = new Scene();
     createWorld(scene);
-    const water = collectShaders(scene).find(entry => 'uMoon' in entry.material.uniforms);
-    expect(water).toBeDefined();
-    expect(Object.keys(water!.material.uniforms).sort()).toEqual(
-      ['uFogFar', 'uFogNear', 'uHorizon', 'uMoon', 'uZenith'],
-    );
-    // 水面必须是自写着色器：退回默认材质时这两段会出现「带亮纹但没反射」的假水。
-    expect(water!.material.fragmentShader).toContain('fresnel');
-    expect(water!.material.fragmentShader).toContain('uMoon');
+    const sky = collectShaders(scene).find(entry => entry.name === 'bay-panorama')!.material;
+    expect(Object.keys(sky.uniforms).sort()).toEqual(['deep', 'panorama', 'zenith']);
+    expect(sky.vertexShader).toContain('mat3(viewMatrix)');
+    expect(sky.fragmentShader).toContain('texture2D(panorama');
+    expect(sky.fragmentShader).not.toContain('uTime');
   });
 });

@@ -13,11 +13,15 @@
   --rpg-gem: #9fd7e8;
 }
 
-/* ---------- 主菜单：地图当背景 ---------- */
+/* 选枪页让出中央海湾和右侧天际线，衬底集中在武器栏、文字和底部操作区。 */
 .game-shell .intro.armory-screen {
+  --armory-copy-shade: radial-gradient(ellipse 84% 38% at 33% 86%, rgba(4, 6, 9, .72) 18%, transparent);
   background:
-    linear-gradient(96deg, rgba(4, 6, 9, .95) 0%, rgba(4, 6, 9, .84) 26%, rgba(4, 6, 9, .46) 47%, rgba(4, 6, 9, .08) 66%, rgba(4, 6, 9, 0) 100%),
-    linear-gradient(180deg, rgba(4, 6, 9, .66) 0%, rgba(4, 6, 9, .04) 16%, rgba(4, 6, 9, 0) 76%, rgba(4, 6, 9, .8) 100%);
+    linear-gradient(96deg, rgba(4, 6, 9, .78), rgba(4, 6, 9, .64) 24%, rgba(4, 6, 9, .16) 47%, transparent 70%),
+    linear-gradient(180deg, rgba(4, 6, 9, .42), transparent 18%, transparent 70%, rgba(4, 6, 9, .58) 89%, rgba(4, 6, 9, .82));
+}
+.game-shell :is(.armory-rack-head, .armory-heading, .armory-specs, .armory-skill, .armory-controls) {
+  text-shadow: 0 1px 2px #040609, 0 0 5px #040609, 0 0 12px rgba(4, 6, 9, .85);
 }
 .game-shell .armory-rack h2 { color: #e7dcc2; letter-spacing: .16em; font-size: 1.05rem; text-shadow: 0 1px 0 #000; }
 .game-shell .armory-heading h2 { color: #fdf3da; text-shadow: 0 3px 0 rgba(0, 0, 0, .7), 0 0 22px rgba(216, 178, 113, .3); }
@@ -29,9 +33,15 @@
 .game-shell .armory-skill p { color: #e6dcc6; }
 .game-shell .armory-skill small { color: #b6a98d; }
 .game-shell .armory-footer { border-top-color: rgba(216, 178, 113, .32); }
-.game-shell .armory-showcase::before { background: radial-gradient(ellipse at 55% 46%, rgba(216, 178, 113, .16), rgba(90, 120, 130, .1) 42%, transparent 74%); }
+.game-shell .armory-showcase { background: var(--armory-copy-shade); }
+.game-shell .armory-showcase::before {
+  background:
+    radial-gradient(ellipse 58% 22% at 18% 8%, rgba(4, 6, 9, .56), transparent),
+    radial-gradient(ellipse at 55% 46%, rgba(216, 178, 113, .16), rgba(90, 120, 130, .1) 42%, transparent 74%);
+}
 .game-shell .armory-art { background: radial-gradient(ellipse at 50% 62%, rgba(216, 178, 113, .12), transparent 72%); }
 .game-shell .armory-showcase::after { background: linear-gradient(90deg, transparent, rgba(216, 178, 113, .55), transparent); }
+.game-shell .armory-rack { background: linear-gradient(180deg, rgba(4, 6, 9, .42), rgba(4, 6, 9, .58) 20%); }
 .game-shell .armory-list { gap: 7px; }
 .game-shell .armory-list button {
   border: 1px solid rgba(216, 178, 113, .28); border-radius: 3px; clip-path: none;

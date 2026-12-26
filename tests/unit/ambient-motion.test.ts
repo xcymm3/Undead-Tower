@@ -1,66 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { ShaderMaterial, Scene } from 'three';
+import { BufferGeometry, DataTexture, Mesh, Raycaster, Scene, ShaderMaterial, Vector3 } from 'three';
 import { createWorld } from '../../src/game/world';
+import { BayProps } from '../../src/game/bayProps';
 
-/** 收集场景里所有带 uTime 的着色器材质（棕榈叶、天空、楼群窗灯、驿站霓虹灯管）。水面已静态；同一份材质挂在多个网格上时只算一次。 */
-function timedMaterials(scene: Scene) {
-  const found: ShaderMaterial[] = [];
-  scene.traverse(object => {
-    const material = (object as { material?: unknown }).material;
-    if (material instanceof ShaderMaterial && 'uTime' in material.uniforms && !found.includes(material)) found.push(material);
-  });
-  return found;
-}
-
-describe('主界面背景动效', () => {
-  it('树、天空、楼群窗灯与驿站光晕共用一个时间轴，update 会把时间写进每个着色器', () => {
+describe('漫画海湾动效', () => {
+  it('只有近景图集接收时间，时间轴可随回放重置', () => {
     const scene = new Scene();
-    const world = createWorld(scene);
-    const materials = timedMaterials(scene);
-    // 棕榈叶、天空、楼群窗灯、滨海驿站光晕各一份；水面与路灯光池已改成静态。
-    expect(materials.length).toBe(4);
-
-    world.ambient.update(0);
-    expect(materials.every(material => material.uniforms.uTime.value === 0)).toBe(true);
-
-    world.ambient.update(2.5);
-    expect(materials.every(material => material.uniforms.uTime.value === 2.5)).toBe(true);
-  });
-
-  it('路灯地面光斑不随时间闪烁，窗灯也去掉高频抖动', () => {
-    const world = readFileSync('src/game/world.ts', 'utf8');
-    const skyline = readFileSync('src/game/baySkyline.ts', 'utf8');
-    expect(world).not.toContain('float flicker=');
-    expect(world).toContain('gl_FragColor=vec4(.86,.50,.22,.34*k*k);');
-    expect(skyline).toContain('float shimmer=.94+.06*sin');
-    expect(skyline).not.toContain('5.+vSeed*9.');
-  });
-
-  it('水面不进时间轴，两侧翼地面不再与上层地面共面', () => {
-    const world = readFileSync('src/game/world.ts', 'utf8');
-    const skyline = readFileSync('src/game/baySkyline.ts', 'utf8');
-    // 侧翼地面下沉 2cm，重叠区由上层地面明确盖住，低视角不会逐帧翻转深度。
-    expect(world).toContain('[side * 32, -.53, -12]');
-    expect(world).toContain('box(scene,[38,1,84],[0,-.51,-26],0x838b91);');
-    // 水面着色器里没有任何时间相位，也不需要 uTime。
-    expect(skyline).toContain('水面刻意不进时间轴');
-    expect(skyline).not.toContain('uTime: { value: 0 }');
-  });
-
-  it('楼群窗灯带逐窗种子，同一扇窗整体亮暗，不会碎成六个亮度', () => {
-    const scene = new Scene();
-    createWorld(scene);
-    let seeds: ReturnType<ShaderMaterial['getAttribute']> | undefined;
+    const { ambient } = createWorld(scene, { sky: new DataTexture(), props: new DataTexture() });
+    const layer = scene.getObjectByName('bay-illustrations') as Mesh<BufferGeometry, ShaderMaterial>;
+    const timed = new Set<ShaderMaterial>();
     scene.traverse(object => {
-      const material = (object as { material?: unknown }).material;
-      if (seeds || !(material instanceof ShaderMaterial)) return;
-      if (!material.vertexShader.includes('seed')) return;
-      seeds = (object as unknown as { geometry: { getAttribute(name: string): ReturnType<ShaderMaterial['getAttribute']> } }).geometry.getAttribute('seed');
+      if (object instanceof Mesh && object.material instanceof ShaderMaterial &&
+        'uTime' in object.material.uniforms) timed.add(object.material);
     });
-    expect(seeds).toBeDefined();
-    expect(seeds!.count).toBeGreaterThan(0);
-    expect(seeds!.getX(0)).toBe(seeds!.getX(1));
-    expect(seeds!.getX(0)).toBe(seeds!.getX(5));
+    expect([...timed]).toEqual([layer.material]);
+    for (const time of [0, 2.5, 0]) {
+      ambient.update(time);
+      expect(layer.material.uniforms.uTime.value).toBe(time);
+    }
+  });
+
+  it('固定树根与花丛底部，只有传送门使用脉冲亮度，硬质掩体保持静止', () => {
+    for (const kind of ['palm', 'flowers', 'portal', 'barrier', 'truck', 'aquarium', 'lamp', 'poster', 'bench'] as const) {
+      const batch = new BayProps();
+      batch.place(kind, 0, -12, 4, 3);
+      const { geometry } = batch.build(new Scene(), new DataTexture()).props;
+      const position = geometry.getAttribute('position'), motion = geometry.getAttribute('motion');
+      expect(motion.count).toEqual(position.count);
+      for (let i = 0; i < motion.count; i++) {
+        const moves = (kind === 'palm' || kind === 'flowers') && position.getY(i) > 0;
+        expect(motion.getX(i) > 0, kind).toBe(moves);
+        expect(motion.getZ(i), kind).toBe(kind === 'portal' ? 1 : 0);
+      }
+    }
+  });
+
+  it('侧翼路面比横向广场低两厘米，避免重叠处的地砖闪烁', () => {
+    const scene = new Scene();
+    const { surfaces } = createWorld(scene);
+    scene.updateMatrixWorld(true);
+    const down = (x: number, z: number) => new Raycaster(new Vector3(x, 2, z), new Vector3(0,-1,0))
+      .intersectObjects(surfaces, false).map(hit => hit.point.y);
+    for (const x of [-25, 25]) {
+      const levels = down(x, -21);
+      expect(levels[0]).toBeCloseTo(-.01, 4);
+      expect(levels.at(-1)).toBeCloseTo(-.03, 4);
+      expect(down(x, -3)[0]).toBeCloseTo(-.03, 4);
+    }
   });
 });

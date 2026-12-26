@@ -25,7 +25,7 @@ export function seededRandom(seed: number) {
 }
 
 /** 将静态方块按材质合批；动态靶标与枪械仍保留独立变换。 */
-export function batchStaticBoxes(scene: THREE.Scene, excluded: Set<THREE.Object3D>) {
+export function batchStaticBoxes(scene: THREE.Object3D, excluded: Set<THREE.Object3D>) {
   scene.updateMatrixWorld(true);
   const batches = new Map<string, THREE.Mesh[]>();
   scene.traverse(obj => {

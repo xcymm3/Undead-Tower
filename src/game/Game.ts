@@ -405,7 +405,7 @@ export class Game {
     this.scene.add(this.armorEffects, this.breachSequence.light);
     this.scene.add(this.camera);
     this.camera.add(this.weapon.root, this.weapon.offhand, this.weapon.extraLeft, this.weapon.extraRight);
-    // 枪械与手套在夜景里几乎没有受光，给视角内补一盏近距离暖光并稍微放大枪身。
+    // 给枪械和手套补一盏近距离暖光并稍微放大枪身。
     this.viewLight.position.set(0.62, 0.12, -0.42);
     this.viewLight.intensity = 3.2;
     this.camera.add(this.viewLight);

@@ -295,7 +295,7 @@
   [data-platform="mobile"] .armory-list img { display: none; }
   [data-platform="mobile"] .armory-showcase {
     min-width: 0; padding: 6px 8px;
-    background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 10, .7), rgba(5, 7, 10, .4) 74%, rgba(5, 7, 10, 0));
+    background: linear-gradient(180deg, rgba(5, 7, 10, .24), transparent 24%, transparent 42%, rgba(5, 7, 10, .66) 80%);
   }
   [data-platform="mobile"] .armory-heading h2 { font-size: 24px; line-height: 1.15; }
   [data-platform="mobile"] .armory-art { height: clamp(84px, 14cqh, 120px); }
@@ -856,7 +856,7 @@
   }
   [data-platform="mobile"] .armory-showcase {
     grid-template-columns: minmax(0, 1fr);
-    background: radial-gradient(ellipse at 50% 42%, rgba(216, 178, 113, .08), transparent 72%);
+    background: var(--armory-copy-shade), radial-gradient(ellipse at 50% 42%, rgba(216, 178, 113, .08), transparent 72%);
   }
 }
 
@@ -976,20 +976,11 @@
   [data-platform="mobile"] .leaderboard-weapons { grid-auto-flow: row; grid-auto-columns: auto; }
 }
 
-/* 选枪界面底部不再留硬黑边：用渐变过渡到场景 */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .intro.armory-screen {
-    background:
-      radial-gradient(120% 80% at 50% 0%, rgba(6, 10, 12, .35), rgba(4, 6, 8, 0) 70%),
-      linear-gradient(180deg, rgba(6, 10, 12, .2) 45%, rgba(4, 6, 8, .72) 82%, rgba(3, 4, 6, .92));
-  }
-}
-
-/* 选枪界面：铺满视口、去掉底部硬黑边（渐变更透，让 3D 场景透出） */
+/* 横屏只在底部提示与按钮后加深渐变，保留中间的日景。 */
 @container (orientation: landscape) {
   [data-platform="mobile"] .intro.armory-screen {
     inset: 0; height: 100%; max-height: 100%; overflow: hidden;
-    background: linear-gradient(180deg, rgba(6, 10, 12, .12) 0%, rgba(5, 8, 10, .28) 55%, rgba(4, 6, 8, .58) 88%, rgba(3, 4, 6, .72) 100%);
+    background: linear-gradient(180deg, rgba(6, 10, 12, .08), rgba(5, 8, 10, .06) 52%, rgba(4, 6, 8, .62) 87%, rgba(3, 4, 6, .8));
   }
   [data-platform="mobile"] .armory-screen .armory { height: 100%; min-height: 0; }
 }
