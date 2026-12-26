@@ -2,149 +2,81 @@ import * as THREE from 'three';
 import { SURVIVAL, zombieScale, type ZombieKind } from './config';
 import type { Encounter, Zombie } from './encounter';
 import { SWALLOW_TIME, SUMMON_RISE_TIME } from './encounter';
-import {
-  bodyHits,
-  bodyHitsFor,
-  gearHits,
-  look,
-  makePose,
-  pieces,
-  poseZombie,
-  signalMask,
-  shapes,
-  type Piece,
-} from './zombieRig';
+import { ZombieModels, type ZombieAppearance } from './zombieAppearance';
+import { bodyHits, bodyHitsFor, gearHits, makePose, poseZombie } from './zombieRig';
 
 const unitBox = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5));
-const icy = new THREE.Color(0x85daff),
-  command = new THREE.Color(0x81dbce),
-  warning = new THREE.Color(0xffba69);
-interface Actor {
-  skin: string;
-  slots: number[];
-  parts: Piece[];
-  pose: THREE.Matrix4[];
-  tint: string;
-}
-function material() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3 });
-  m.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'attribute float metal; varying float enemyMetal;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n enemyMetal = metal;');
-    shader.fragmentShader =
-      'varying float enemyMetal;\n' +
-      shader.fragmentShader.replace(
-        '#include <metalnessmap_fragment>',
-        '#include <metalnessmap_fragment>\n metalnessFactor = enemyMetal;',
-      );
-  };
-  return m;
-}
 
-/** All visible rigid joints share a geometry batch. Hit volumes follow those exact joints. */
+/** 渲染和命中共用世界姿态。射线只查询骨骼命中盒，忽略外观几何及其透明边缘。 */
 export class ZombieField extends THREE.BatchedMesh {
   private enemies: Zombie[] = [];
   private encounter?: Encounter;
-  private actors = new Map<number, Actor>();
-  private queryPose = makePose();
-  private queryCache = new Map<number, THREE.Matrix4[]>();
-  private collisionOnly = false;
+  private poses = new Map<number, THREE.Matrix4[]>();
+  private posePool: THREE.Matrix4[][] = [];
+  private shift = new THREE.Matrix4();
+  private shiftStep = new THREE.Matrix4();
   private transform = new THREE.Matrix4();
   private inverse = new THREE.Matrix4();
   private localRay = new THREE.Ray();
   private point = new THREE.Vector3();
   private box = new THREE.Box3();
-  private color = new THREE.Color();
 
-  constructor() {
+  constructor(private readonly appearance: ZombieAppearance = new ZombieModels()) {
     super(
-      SURVIVAL.maxZombies * 28,
-      shapes.reduce((v, g) => v + g.attributes.position.count, 0),
-      shapes.reduce((v, g) => v + g.index!.count, 0),
-      material(),
+      SURVIVAL.maxZombies * appearance.maxParts,
+      appearance.geometries.reduce((v, g) => v + g.attributes.position.count, 0),
+      appearance.geometries.reduce((v, g) => v + (g.index?.count ?? 0), 0),
+      appearance.material,
     );
-    for (const g of shapes) this.addGeometry(g);
+    for (const geometry of appearance.geometries) this.addGeometry(geometry);
     this.frustumCulled = false;
     this.perObjectFrustumCulled = false;
-    this.sortObjects = false;
+    this.sortObjects = appearance.material.transparent;
     this.castShadow = true;
     this.receiveShadow = true;
   }
+
   sync(encounter: Encounter, breachProgress = 0) {
-    this.enemies = encounter.zombies;
-    this.encounter = encounter;
-    this.collisionOnly = false;
-    const present = new Set(this.enemies.map((z) => z.id));
-    for (const [id, a] of this.actors)
-      if (!present.has(id)) {
-        for (const slot of a.slots) this.deleteInstance(slot);
-        this.actors.delete(id);
-      }
+    this.syncCollision(encounter);
     for (const z of this.enemies) {
-      const skin = z.kind + '/' + look(z) + '/' + signalMask(z);
-      let a = this.actors.get(z.id);
-      if (!a || a.skin !== skin) {
-        if (a) for (const slot of a.slots) this.deleteInstance(slot);
-        const parts = pieces(z);
-        a = { skin, parts, slots: parts.map((p) => this.addInstance(p.mesh)), pose: makePose(), tint: '' };
-        this.actors.set(z.id, a);
-      }
-      poseZombie(z, encounter, a.pose, breachProgress * 2);
-      const tint =
-        (z.slowRemaining ?? 0) > 0
-          ? 'ice'
-          : z.specialState === 'windup'
-            ? z.kind === 'howler'
-              ? 'command'
-              : 'warning'
-            : (z.commandRemaining ?? 0) > 0
-              ? 'command'
-              : 'plain';
-      const dim = encounter.failed && z.id !== encounter.breachedId;
-      const key = tint + dim;
-      if (key !== a.tint) {
-        this.color.setHex(0xffffff);
-        if (tint !== 'plain')
-          this.color.lerp(tint === 'ice' ? icy : tint === 'command' ? command : warning, 0.72);
-        if (dim) this.color.multiplyScalar(0.48);
-        for (const slot of a.slots) this.setColorAt(slot, this.color);
-        a.tint = key;
-      }
+      const pose = this.poseOf(z, breachProgress * 2);
       // 召唤破土：riseRemaining 从 1.8 秒递减到 0，模型从地下 2.4 米线性升到地面。
       if ((z.riseRemaining ?? 0) > 0) {
         const emerged = 1 - Math.min(1, z.riseRemaining! / SUMMON_RISE_TIME);
-        const lift = new THREE.Matrix4().makeTranslation(0, -2.4 * (1 - emerged), 0);
-        for (const bone in a.pose) a.pose[bone].premultiply(lift);
+        this.shift.makeTranslation(0, -2.4 * (1 - emerged), 0);
+        for (const bone of pose) bone.premultiply(this.shift);
       }
       // 被黑洞吞噬：0.9 秒内绕自身轴旋转着沉进地面，再由上层把尸体移出场景。
       if (z.swallowed && z.downTime > 0) {
         const progress = Math.max(0, Math.min(1, 1 - z.downTime / SWALLOW_TIME));
-        const sink = new THREE.Matrix4()
+        this.shift
           .makeTranslation(z.x, -progress * 1.9, z.z)
-          .multiply(new THREE.Matrix4().makeRotationY(progress * Math.PI * 3))
-          .multiply(new THREE.Matrix4().makeTranslation(-z.x, 0, -z.z));
-        for (const bone in a.pose) a.pose[bone].premultiply(sink);
+          .multiply(this.shiftStep.makeRotationY(progress * Math.PI * 3))
+          .multiply(this.shiftStep.makeTranslation(-z.x, 0, -z.z));
+        for (const bone of pose) bone.premultiply(this.shift);
       }
-      a.parts.forEach((p, i) => this.setMatrixAt(a.slots[i], a.pose[p.bone]));
     }
+    this.appearance.sync(this, encounter, this.poses);
   }
+
+  /** 回放跳帧只在射线通过粗筛后采样原始骨骼，不写入渲染批次。 */
   syncCollision(encounter: Encounter) {
     this.enemies = encounter.zombies;
     this.encounter = encounter;
-    this.collisionOnly = true;
-    this.queryCache.clear();
+    this.poses.clear();
   }
-  private poseOf(z: Zombie) {
-    if (!this.collisionOnly) return this.actors.get(z.id)?.pose ?? this.queryPose;
-    let pose = this.queryCache.get(z.id);
+
+  private poseOf(z: Zombie, breachTime = 0) {
+    let pose = this.poses.get(z.id);
     if (!pose) {
-      pose = makePose();
-      poseZombie(z, this.encounter!, pose);
-      this.queryCache.set(z.id, pose);
+      // 每帧按首次访问顺序复用槽位，避免切换皮肤或跳过绘制时反复分配矩阵。
+      pose = this.posePool[this.poses.size] ??= makePose();
+      poseZombie(z, this.encounter!, pose, breachTime);
+      this.poses.set(z.id, pose);
     }
     return pose;
   }
+
   captureArmor(id: number, kind: ZombieKind) {
     const z = this.enemies.find((z) => z.id === id);
     if (!z) return [];
