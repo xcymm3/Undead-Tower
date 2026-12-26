@@ -5,12 +5,9 @@ import { SkillHud } from './ui/SkillHud';
 import { HealthPanel } from './ui/HealthPanel';
 import { ROGUE_KEY } from './game/rogue';
 import { IntroCaption, WaveBanner } from './ui/WaveBanner';
-import { TitleScreen } from './ui/TitleScreen';
+import { ArmoryHeader } from './ui/ArmoryHeader';
 import { markSkillHintDone, resetSkillHint, skillHintPending } from './game/tutorial';
-import { prologuePending, resetPrologue } from './game/prologue';
-import { ComicPrologue } from './ui/ComicPrologue';
 import { KillCounter } from './ui/KillCounter';
-import { COMIC_SCENES, prefetchComicPanels } from './ui/comicPanels';
 import type { HitPopup } from './game/hitPopup';
 import { UpgradePanel } from './ui/UpgradePanel';
 import { LeaderboardBrowser } from './ui/LocalLeaderboard';
@@ -18,10 +15,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from './ui/portal';
 import { initUiStage } from './display/ui-stage';
 import { Game } from './game/Game';
-import { DEFAULT_WEAPON, WEAPONS } from './game/weapons';
-import type { WeaponId } from './game/weapons';
+import { WEAPONS } from './game/weapons';
 import { FIXED_DIFFICULTY, ZOMBIE_KINDS } from './game/config';
-import type { GameSnapshot, RunMode } from './game/config';
+import type { GameSnapshot } from './game/config';
 import { BESTIARY_KINDS } from './game/config';
 import { bestiaryEntry, bestiaryType, clearBestiary, clearUpgradeDex, mergeBestiary, mergeUpgradeDex, readBestiary, readUpgradeDex } from './game/bestiary';
 import { clearWeaponProgress, setClearedWaves } from './game/progression';
@@ -133,7 +129,8 @@ export function App() {
   const markTimer = useRef<number | undefined>(undefined);
   const [record, setRecord] = useState<PersonalRecord | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [selectedWeapon, setSelectedWeapon] = useState<WeaponId>(DEFAULT_WEAPON);
+  // 选枪与回到菜单时都以游戏快照为准，重置进度后不会继续显示已经锁定的枪。
+  const selectedWeapon = WEAPONS[state.weaponIndex].id;
   /** 部署界面的合并模式：辅助瞄准由它决定，不再单独选一次。 */
   const [deployMode, setDeployMode] = useState<DeployMode>('normal');
   const scoreDialog = useRef<HTMLDialogElement>(null);
@@ -144,16 +141,10 @@ export function App() {
   const [talentPoints, setTalentPoints] = useState(() => readTalentPoints());
   const [talentLevels, setTalentLevels] = useState<TalentLevels>(() => readTalents());
   const [dexTab, setDexTab] = useState<'monster' | 'upgrade'>('monster');
-  /** 序幕从第几幕开始：只有验收钩子会改，正式流程总是 0。 */
-  const [prologueStart, setPrologueStart] = useState(0);
   // 立绘是异步补渲染的：渲染完成后靠这个计数触发一次重渲染。
   const [, setPortraitTick] = useState(0);
   const [leaderboard] = useState(() => new LeaderboardStore(undefined, ROGUE_KEY));
   const [scores, setScores] = useState(() => leaderboard.read());
-  // 开始界面（title）与选枪界面（armory）共用 ready 阶段；开始游戏后才进入选枪。
-  const [screen, setScreen] = useState<'title' | 'armory'>('title');
-  // 首次进入：点「开始游戏」先放八幕序幕动画，看完才进选枪。老玩家直接进。
-  const [prologue, setPrologue] = useState(false);
   // 新手引导：还没点过技能时在技能图标上挂箭头提示。
   const [skillHint, setSkillHint] = useState(() => skillHintPending());
 
@@ -220,12 +211,7 @@ export function App() {
           else if (id === 'thunder') await instance.qaShowThunder();
           // 狙击激光：不按开火键自动输出。
           else if (id === 'laser') await instance.qaShowAutoLaser();
-          // 直接落到选枪界面：八幕序幕需要一定时间，验收步数与单步时长都不够走完。
-          else if (id === 'armory') setScreen('armory');
-          // 首次进入的序幕动画：从主菜单直接拉起八幕放映层。
-          else if (id === 'prologue') { setScreen('title'); setPrologueStart(0); setPrologue(true); }
-          // 序幕最后一幕：验证「前六幕自动翻、最后一幕出按钮」的收尾。
-          else if (id === 'prologue-last') { setScreen('title'); setPrologueStart(COMIC_SCENES.length - 1); setPrologue(true); }
+          else if (id === 'armory') instance.refreshProgress();
           // 设置弹窗：核验「伤害数字」开关在设置里的位置与文案。
           else if (id === 'settings') setSettingsOpen(true);
           // 本机排行榜弹窗：验收榜单能放下多少行、滚动区高度是否合适。
@@ -412,23 +398,22 @@ export function App() {
           else if (id === 'endless-wave21') instance.qaShowEndlessBossWave(21);
           // 普通模式 20 波通关的胜利字幕。
           else if (id === 'victory') instance.qaShowVictory();
-          // 模拟「重新打开游戏后从标题进选枪界面」：存档里有 12 波，面板应当直接读到。
+          // 模拟重新打开游戏，选枪面板应当直接读到累计波数。
           else if (id === 'armory-boot') {
             localStorage.setItem('undead-tower.waves-cleared', '12');
             instance.refreshProgress();
-            setScreen('armory');
           }
           // 枪械解锁：0 波只有步枪可用；12 波时狙击与左轮已解锁，半自动与 P90 仍锁着。
-          else if (id === 'armory-locked') { achievementDialog.current?.close(); instance.qaSetClearedWaves(0); setScreen('armory'); }
-          else if (id === 'armory-partial') { achievementDialog.current?.close(); instance.qaSetClearedWaves(12); setScreen('armory'); }
+          else if (id === 'armory-locked') { achievementDialog.current?.close(); instance.qaSetClearedWaves(0); }
+          else if (id === 'armory-partial') { achievementDialog.current?.close(); instance.qaSetClearedWaves(12); }
           // 升级图鉴：解锁一部分用来核验「已解锁在上、未解锁在下且只写名字」。
           else if (id === 'dex-mixed') {
             instance.warmPortraits();
             setUpgradeDex(['rifle_core', 'rifle_slaughter', 'rifle_overcharge']);
             setDexTab('upgrade');
             bestiaryDialog.current?.showModal();
-          }          // 已通关：选枪界面的无尽模式可用状态。
-          else if (id === 'unlock-endless') { instance.qaUnlockEndless(); setScreen('armory'); }
+          }
+          else if (id === 'unlock-endless') instance.qaUnlockEndless();
           // 手机宽度下看同一屏：这才是三列窄卡片真正的排版条件。
           else if (id === 'upgrade-phone') { setQaPhone(true); instance.qaShowUpgrade(['revolver_justice', 'rifle_slaughter', 'rifle_overcharge']); }
           // 真实手机视口（不套 390 宽的模拟框）下看最长文案的三张卡：百步穿杨 / 超载暴击 / 激光穿透。
@@ -482,9 +467,9 @@ export function App() {
           // 主菜单 BGM：解锁音频并报告上下文状态、菜单曲解码与当前音源。
           else if (id === 'audio') await instance.qaAudioReport();
           // 主菜单待机性能：连续渲染 2.5 秒，读出单帧成本、帧间隔与绘制负载。
-          else if (id === 'menu-perf') { setScreen('title'); await instance.qaMenuPerf(); }
+          else if (id === 'menu-perf') await instance.qaMenuPerf();
           // 视觉验收：手机主菜单、PC / 手机图鉴（怪物页与升级页）。
-          else if (id === 'phone-menu') { setQaPhone(true); setScreen('title'); }
+          else if (id === 'phone-menu') setQaPhone(true);
           else if (id === 'dex' || id === 'dex-upgrade' || id === 'phone-dex') {
             if (id === 'phone-dex') setQaPhone(true);
             pinPhoneDialogWidth(id === 'phone-dex');
@@ -516,12 +501,7 @@ export function App() {
       game.current = null;
       ui.dispose();
     };
-  }, [leaderboard]);
-
-  // 首次进入的玩家：在主菜单停留期间就把八幕插画预热进缓存，点开始后不会先看到一段空黑序幕。
-  useEffect(() => {
-    if (prologuePending()) prefetchComicPanels();
-  }, []);
+  }, [leaderboard, grantAchievement]);
 
   useEffect(() => {
     game.current?.setTapToShoot(tapToShoot);
@@ -529,10 +509,6 @@ export function App() {
   useEffect(() => {
     game.current?.setAimAssist(aimAssist);
   }, [aimAssist]);
-
-  useEffect(() => {
-    game.current?.setWeapon(selectedWeapon);
-  }, [selectedWeapon]);
 
   // 第一次玩：技能第一次生效就写进存储，之后不再显示箭头提示。
   useEffect(() => {
@@ -572,7 +548,6 @@ export function App() {
     }
   };
 
-  // 开始界面与选枪界面共用这两个入口，避免两处各写一遍。
   const openBestiary = () => {
     pinPhoneDialogWidth(false);
     game.current?.warmPortraits();
@@ -592,16 +567,6 @@ export function App() {
     talentDialog.current?.showModal();
   };
 
-  /**
-   * 开始界面的「开始游戏」。第一次玩先放八幕序幕动画，播完由 ComicPrologue 交回选枪界面；
-   * 已经看过（或存储不可用）就直接进选枪，保持原来的流程。
-   */
-  /**
-   * 切换部署模式：顺带把辅助瞄准定下来。
-   *
-   * 普通 / 无尽都开辅助瞄准，只有硬核关掉；除此之外硬核与普通完全一致（同样 20 波）。
-   * 局内结算读的是 Game 的 assist.enabled，所以这里必须真的推给 Game，不能只改界面。
-   */
   /** 买下一级天赋：点数与等级都来自 talents.ts，成功后立即刷新界面。 */
   const buyTalentHandler = (id: TalentId) => {
     const next = buyTalent(id, talentLevels);
@@ -633,20 +598,12 @@ export function App() {
     try { localStorage.setItem(aimAssistKey, String(assist)); } catch { /* 会话内仍生效 */ }
   };
 
-  const startFromTitle = () => {
-    // 选枪界面不经过 Game.prepare()：进界面前先把存档里的进度读进来。
-    game.current?.refreshProgress();
-    if (!prologuePending()) { setScreen('armory'); return; }
-    setMark(null);
-    setPrologue(true);
-  };
-
   return <main data-platform={mobile ? 'mobile' : 'pc'} className={`game-shell phase-${state.phase}`}
     style={qaPhone ? { width: 390, margin: '0 auto', boxShadow: '0 0 0 2px #dfbb72' } : undefined}
     onPointerDownCapture={() => game.current?.unlockAudio()}>
     <div ref={host} className="viewport" />
     {overlay && createPortal(<>
-    <AchievementToasts items={state.victoryCaption ? [] : achievementToasts} underTitle={screen === 'title'} />
+    <AchievementToasts items={state.victoryCaption ? [] : achievementToasts} underTitle={state.phase === 'ready'} />
       {/* 字幕期间也保留准星：这一段已经可以瞄准开火，先把枪感交到玩家手里 */}
       {playerActive && <div className={`crosshair ${mark ? 'is-hit' : ''} ${mark?.critical ? 'is-crit' : ''} ${mark?.overcharge ? 'is-overcharge' : ''} ${state.reloading ? 'is-reloading' : ''}`} aria-hidden="true" style={{ '--crosshair-color': crosshairColor(crosshairTone) } as CSSProperties}><i /><i /><i /><i /><b />
         {mark && <>
@@ -660,17 +617,19 @@ export function App() {
     <div className="vignette" aria-hidden="true" />
     {playerActive && state.hurt > 0 && <div className="hurt-flash" key={state.hurt} aria-hidden="true" />}
 
-    {state.phase === 'ready' && (screen === 'title'
-      ? <TitleScreen onStart={startFromTitle} onBestiary={openBestiary} onLeaderboard={openLeaderboard} onAchievements={() => achievementDialog.current?.showModal()} onTalents={openTalents} onSettings={() => setSettingsOpen(true)} />
-      : <section className="intro armory-screen" aria-labelledby="game-title">
+    {state.phase === 'ready' && <section className="intro armory-screen" aria-label="战前部署">
+      <div className="armory">
+        <ArmoryHeader onBestiary={openBestiary} onLeaderboard={openLeaderboard}
+          onAchievements={() => achievementDialog.current?.showModal()} onTalents={openTalents}
+          onSettings={() => setSettingsOpen(true)} />
         <DeploymentPanel mobile={mobile} tapToShoot={tapToShoot} weapon={selectedWeapon}
           mode={deployMode} clearedWaves={state.clearedWaves}
-          onMode={mode => applyDeployMode(mode)}
-          onWeapon={setSelectedWeapon}
+          onMode={applyDeployMode}
+          onWeapon={id => game.current?.setWeapon(id)}
           onStart={() => { setMark(null); applyDeployMode(deployMode); game.current?.begin(selectedWeapon, 'classic'); }}
-          onReplay={() => { setMark(null); setPrologue(true); }}
-          disabled={Boolean(error) || !state.weaponsReady} onBack={() => setScreen('title')} />
-      </section>)}
+          disabled={Boolean(error) || !state.weaponsReady} />
+      </div>
+    </section>}
 
     {playerActive && !state.introCaption && <div className="hud" aria-label="游戏状态">
       {mobile && <TouchHud state={state} game={game.current} tapToShoot={tapToShoot} />}
@@ -716,9 +675,10 @@ export function App() {
       crosshairTone={crosshairTone}
       onCrosshairTone={tone => { setCrosshairTone(tone); writeCrosshairTone(tone); }}
       onResetProgress={() => {
-        // 只清图鉴、新手提示与序幕记录；排行榜成绩存在独立的 store 里，不动它。
-        clearBestiary(); clearUpgradeDex(); clearWeaponProgress(); clearAchievements(); resetSkillHint(); resetPrologue();
+        clearBestiary(); clearUpgradeDex(); clearWeaponProgress(); clearAchievements(); resetSkillHint();
         setBestiary([]); setUpgradeDex([]); setBestiaryPick(null); setSkillHint(true); setAchievements([]);
+        // 暂停时保留本局武器和统计，结算返回选枪时由 menu() 重新读档。
+        if (state.phase === 'ready') game.current?.refreshProgress();
       }}
       onClose={() => setSettingsOpen(false)} />
 
@@ -738,9 +698,9 @@ export function App() {
     {((state.phase === 'failed') || (state.phase === 'victory' && !state.victoryCaption)) && state.result && <ResultPanel result={state.result} record={record} breach={state.breach} scores={scores} persistent={leaderboard.persistent}
       victoryChoice={state.victoryChoice}
       onEndless={() => game.current?.continueEndless()}
-      onSettle={() => { game.current?.settleVictory(); game.current?.menu(); setScreen('title'); }}
+      onSettle={() => { game.current?.settleVictory(); game.current?.menu(); }}
       onTalents={openTalents}
-      onMenu={() => { setScreen('title'); game.current?.menu(); }} />}
+      onMenu={() => game.current?.menu()} />}
 
     <dialog ref={achievementDialog} className="settings-dialog achievements-dialog" aria-labelledby="achievements-title" onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation(); }}>
       <div className="dialog-heading">
@@ -844,11 +804,5 @@ export function App() {
 
     </>, overlay)}
 
-    {/* 序幕放在 UI stage 之外：整屏铺满，不受 HUD 缩放影响。
-        两行字停满时先切到选枪界面（onEnter），淡出结束再卸载遮罩（onExit）。 */}
-    {prologue && <ComicPrologue
-      onEnter={() => { game.current?.refreshProgress(); setScreen('armory'); }}
-      startScene={prologueStart}
-      onExit={() => { setPrologue(false); setPrologueStart(0); }} />}
   </main>;
 }

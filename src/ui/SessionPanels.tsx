@@ -1,4 +1,3 @@
-import { BuildInventory } from './BuildInventory';
 import { SkillIcon } from './SkillHud';
 import { LocalLeaderboard } from './LocalLeaderboard';
 import { SKILLS } from '../game/rogue';
@@ -7,9 +6,8 @@ import type { WeaponId } from '../game/weapons';
 import { sortedWeaponIds, unlockHint, weaponUnlocked, WEAPON_UNLOCK_WAVES } from '../game/progression';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CROSSHAIR_TONES, type CrosshairTone } from '../game/crosshair';
-import type { ReactNode } from 'react';
 import { ZOMBIE_TYPES } from '../game/config';
-import type { GameSnapshot, RunMode, RunResult } from '../game/config';
+import type { GameSnapshot, RunResult } from '../game/config';
 import { TOUCH_SENSITIVITY_MAX, TOUCH_SENSITIVITY_MIN } from '../game/Game';
 import type { Game } from '../game/Game';
 import { formatDuration, scoresFor, type PersonalRecord, type ScoreEntry } from '../game/leaderboard';
@@ -82,7 +80,7 @@ export function SettingsDialog({ open, game, state, mobile, tapToShoot, onTapToS
     {confirming && <div className="reset-confirm" role="alertdialog" aria-modal="true" aria-labelledby="reset-confirm-title">
       <div className="reset-confirm-card">
         <h3 id="reset-confirm-title">确认重置进度？</h3>
-        <p>将清空怪物图鉴、升级图鉴、武器解锁进度、新手提示和首次进入的序幕。之后开始游戏会重新播放序幕动画。<b>排行榜成绩不会受影响。</b></p>
+        <p>将清空怪物图鉴、升级图鉴、武器解锁进度和成就统计，并恢复新手提示。<b>天赋和本机排行榜成绩会保留。</b></p>
         <div className="reset-confirm-actions">
           <button className="pause-action" autoFocus onClick={() => setConfirming(false)}>取消</button>
           <button className="pause-action is-danger" onClick={() => { onResetProgress(); setConfirming(false); }}>确认重置</button>
@@ -103,19 +101,19 @@ export function UpgradeGlyph({ size = 16 }: { size?: number }) {
 /** 部署模式：辅助瞄准并进模式里，只留普通与硬核两种。 */
 export type DeployMode = 'normal' | 'hardcore';
 
-export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves = 0, onWeapon, onMode, onStart, onBack, onReplay, disabled }: {
+export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves = 0, onWeapon, onMode, onStart, disabled }: {
   mobile?: boolean; tapToShoot?: boolean; weapon: WeaponId; mode: DeployMode;
   clearedWaves?: number;
   onWeapon: (weapon: WeaponId) => void;
   onMode: (mode: DeployMode) => void;
-  onStart: () => void; onBack: () => void; onReplay: () => void; disabled: boolean;
+  onStart: () => void; disabled: boolean;
 }) {
   const gun = WEAPONS.find(item => item.id === weapon)!;
   const skill = SKILLS[gun.id];
   // 已解锁的排前面、锁着的排后面：列表顺序本身就是进度条。
   const ordered = sortedWeaponIds(clearedWaves).map(id => WEAPONS.find(item => item.id === id)!);
   const locked = ordered.filter(item => !weaponUnlocked(item.id, clearedWaves));
-  return <div className="armory">
+  return <>
     <div className="armory-content">
       <div className="armory-rack">
         <div className="armory-rack-head">
@@ -166,14 +164,11 @@ export function DeploymentPanel({ mobile, tapToShoot, weapon, mode, clearedWaves
         </div>
       </section>
     </div>
-    <footer className="armory-footer"><div className="armory-links">
-      <button className="armory-rank armory-rank-back" onClick={onBack} aria-label="返回开始界面">‹ 返回</button>
-      <button type="button" className="armory-replay" onClick={onReplay} aria-label="重放序幕剧情">重放剧情</button>
-    </div>
+    <footer className="armory-footer">
       <span className="armory-controls">{mobile ? (tapToShoot ? '点按目标射击' : '左下滑动瞄准 · 右侧开火') : '左键射击 · R 换弹 · 右键技能'}</span>
       <button className="start-button armory-start" data-state={disabled ? 'loading' : 'default'} aria-busy={disabled} onClick={onStart} disabled={disabled}>{disabled ? '准备枪械' : '进入游戏'}<span aria-hidden="true">→</span></button>
     </footer>
-  </div>;
+  </>;
 }
 
 /** 舞王僵尸的血条：只画比例，不显示具体血量数字。 */
@@ -196,7 +191,7 @@ export function BreachOverlay({ breach }: { breach: NonNullable<GameSnapshot['br
 }
 
 /**
- * 通关字幕：参考序幕的做法，先用一行大字把「你坚守到了天亮」播出来，
+ * 通关字幕先显示「你坚守到了天亮」，
  * 播完（或点一下）才出现「进入无尽 / 退回主菜单」的确认弹窗，两步分开。
  */
 export function VictoryCaption({ onDone }: { onDone: () => void }) {

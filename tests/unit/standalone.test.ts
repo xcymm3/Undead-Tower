@@ -4,15 +4,24 @@ import assets from '../../configs/assets.json';
 import { WEAPONS } from '../../src/game/weapons';
 
 describe('独立版本地资源', () => {
-  it('所有非空配置都指向随包文件，未提供的音频可以留空', () => {
+  it('音频槽位可留空，已填写的音频必须随包提供', () => {
+    expect(assets).toMatchObject({
+      bgm_menu: expect.any(String), bgm_battle: expect.any(String), bgm_boss: expect.any(String),
+    });
+    for (const weapon of WEAPONS) expect(assets).toHaveProperty('sfx_gunshot_' + weapon.id, expect.any(String));
     for (const [key, path] of Object.entries(assets)) {
-      if (!path) {
-        expect(key).toMatch(/^(bgm|sfx)_/);
-        continue;
-      }
-      expect(path).toMatch(/^\.\/(comic|audio)\//);
+      expect(key).toMatch(/^(bgm|sfx)_/);
+      if (path === '') continue;
+      expect(path).toMatch(/^\.\/audio\//);
       expect(path).not.toContain('..');
       expect(existsSync('public/' + path)).toBe(true);
+    }
+  });
+
+  it('归档漫画不会从公共目录发布，也不在启动时预取', () => {
+    expect(existsSync('public/comic')).toBe(false);
+    for (const file of ['index.html', 'src/main.ts', 'src/App.tsx']) {
+      expect(readFileSync(file, 'utf8')).not.toMatch(/comic\/|prefetchComicPanels|archive\/prologue|comic\.css/i);
     }
   });
 

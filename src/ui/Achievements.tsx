@@ -47,8 +47,7 @@ export function AchievementsList({ unlocked, progress }: {
 /**
  * 局内解锁提示：屏幕顶部正中，5 秒后由上层移除。
  *
- * 主菜单的标题也占着顶部正中，那时整组提示下移到金线之下（`under-title`），
- * 否则提示条会把标题切成两半。
+ * 选枪时整组提示下移，给顶部的菜单按钮留出空间。
  */
 export function AchievementToasts({ items, underTitle = false }: {
   items: { key: number; id: AchievementId }[];

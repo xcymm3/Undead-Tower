@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { COMIC_SCENES } from '../../src/ui/comicPanels';
-import { AUTO_ADVANCE_MS, PROLOGUE_OUT_MS, SCENE_FADE_MS } from '../../src/ui/comicTimeline';
+import { readFileSync, readdirSync } from 'node:fs';
+import { COMIC_SCENES } from '../../archive/prologue/comicPanels';
+import { AUTO_ADVANCE_MS, PROLOGUE_OUT_MS, SCENE_FADE_MS } from '../../archive/prologue/comicTimeline';
+import assets from '../../archive/prologue/assets.json';
 
 /**
  * 序幕的节奏：前七幕每 3.5 秒自动翻页，最后一幕停够同样时间后出现「进入哨站」按钮。
  */
-describe('序幕：自动翻页 + 末幕按钮', () => {
-  const prologue = readFileSync('src/ui/ComicPrologue.tsx', 'utf8');
-  const panels = readFileSync('src/ui/comicPanels.ts', 'utf8');
-  const css = readFileSync('src/ui/comic.css', 'utf8');
-  const assets = readFileSync('configs/assets.json', 'utf8');
+describe('归档序幕的播放顺序与素材完整性', () => {
+  const prologue = readFileSync('archive/prologue/ComicPrologue.tsx', 'utf8');
+  const panels = readFileSync('archive/prologue/comicPanels.ts', 'utf8');
+  const css = readFileSync('archive/prologue/comic.css', 'utf8');
 
   it('每一幕停够 3.5 秒自动翻到下一幕', () => {
     expect(AUTO_ADVANCE_MS).toBe(3500);
@@ -50,15 +50,19 @@ describe('序幕：自动翻页 + 末幕按钮', () => {
   });
 
   it('八幕依次加载本地 WebP 图片，每张小于 200 KB', () => {
-    const files = JSON.parse(assets);
     expect(COMIC_SCENES).toHaveLength(8);
     expect(new Set(COMIC_SCENES.map(scene => scene.src)).size).toBe(8);
-    for (let i = 1; i <= 8; i++) {
-      const key = 'comic_panel_' + i;
-      expect(panels).toContain(`'${key}'`);
-      expect(files[key]).toBe('./comic/' + String(i).padStart(2, '0') + '.webp');
-      expect(COMIC_SCENES[i - 1].src).toBe(files[key]);
-      const bytes = readFileSync('public/' + files[key]);
+    expect(Object.keys(assets)).toHaveLength(8);
+    const images = readdirSync('archive/prologue/comic').filter(name => name.endsWith('.webp'));
+    expect(images).toHaveLength(8);
+    for (const [index, scene] of COMIC_SCENES.entries()) {
+      const name = String(index + 1).padStart(2, '0') + '.webp';
+      expect(scene.key).toBe('comic_panel_' + (index + 1));
+      expect(assets[scene.key]).toBe('./comic/' + name);
+      expect(scene.src).toContain('/comic/' + name);
+      const bytes = readFileSync('archive/prologue/' + assets[scene.key]);
+      expect(bytes.toString('ascii', 0, 4)).toBe('RIFF');
+      expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);
       expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
       expect(bytes.length).toBeLessThan(200000);
     }

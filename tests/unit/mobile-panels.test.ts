@@ -50,7 +50,7 @@ describe('手机面板适配', () => {
   });
 
   it('硬核模式真的关掉辅助瞄准，普通打开', () => {
-    const helper = app.slice(app.indexOf('const applyDeployMode'), app.indexOf('const startFromTitle'));
+    const helper = app.slice(app.indexOf('const applyDeployMode'), app.indexOf('return <main'));
     expect(helper).toContain("mode !== 'hardcore'");
     expect(helper).toContain('setAimAssist(assist)');
     // 必须推给 Game：结算读的是 Game 的 assist.enabled，只改界面会让「硬核玩家」成就判错。

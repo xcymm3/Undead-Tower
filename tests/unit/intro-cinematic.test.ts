@@ -10,7 +10,6 @@ describe('开局字幕与波次读秒', () => {
   const world = readFileSync('src/game/world.ts', 'utf8');
   const banner = readFileSync('src/ui/WaveBanner.tsx', 'utf8');
   const app = readFileSync('src/App.tsx', 'utf8');
-  const prologue = readFileSync('src/ui/ComicPrologue.tsx', 'utf8');
 
   it('场景里不再有撤离大巴与后方楼群', () => {
     expect(world).not.toContain('evacuationBus');
@@ -74,17 +73,18 @@ describe('开局字幕与波次读秒', () => {
     expect(game).toContain('window.requestAnimationFrame(() => {');
   });
 
-  it('新手剧情里不再重复这两行字幕', () => {
-    expect(prologue).not.toContain('你是最后的守望者');
-    expect(prologue).not.toContain('确保更多的平民撤离');
+  it('首次启动和结算返回都由 ready 阶段直接显示选枪与菜单', () => {
+    const ready = app.slice(app.indexOf("{state.phase === 'ready' && <section"), app.indexOf('aria-label="游戏状态"'));
+    expect(ready).toContain('<ArmoryHeader');
+    expect(ready).toContain('<DeploymentPanel');
+    expect(app).not.toMatch(/TitleScreen|setScreen|[Pp]rologue|[Cc]omic/);
+    expect(app).toContain('onMenu={() => game.current?.menu()}');
+    expect(app).toContain('game.current?.settleVictory(); game.current?.menu();');
   });
 
-  it('选枪界面可以重放序幕', () => {
-    const panels = readFileSync('src/ui/SessionPanels.tsx', 'utf8');
-    expect(panels).toContain('onReplay');
-    expect(panels).toContain('重放剧情');
-    expect(panels).toContain('aria-label="重放序幕剧情"');
-    expect(app).toContain('onReplay={() => { setMark(null); setPrologue(true); }}');
+  it('选枪时重置立即刷新解锁状态，暂停时不改本局武器', () => {
+    expect(app).toContain("if (state.phase === 'ready') game.current?.refreshProgress();");
+    expect(app).toContain('const selectedWeapon = WEAPONS[state.weaponIndex].id');
   });
 });
 

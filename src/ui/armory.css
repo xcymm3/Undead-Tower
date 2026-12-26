@@ -4,25 +4,43 @@
   color: #f4efdf; background: linear-gradient(105deg, #0b1514f5 9%, #152423d9 47%, #14201eb8 100%);
 }
 .armory {
-  min-height: 100%; width: min(100%, 88rem); margin-inline: auto;
-  padding: clamp(3.8rem, 8vh, 6rem) clamp(1.25rem, 5vw, 5rem) 1.6rem;
-  display: grid; grid-template-rows: auto 1fr auto; gap: clamp(.85rem, 2.8vh, 2rem);
+  height: 100%; width: min(100%, 88rem); margin-inline: auto;
+  padding: clamp(1rem, 3vh, 2.5rem) clamp(1.25rem, 5vw, 5rem);
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(.65rem, 2vh, 1.5rem);
 }
 .armory button { font-family: var(--font-display); }
-.armory-header { display: flex; align-items: baseline; gap: clamp(2rem, 6vw, 6rem); }
-.armory-header h1 { color: #f4efdf; font: 800 clamp(1.75rem, 3vw, 3rem)/1.15 var(--font-display); letter-spacing: .035em; }
-.armory-modes { display: flex; gap: 1.5rem; }
-.armory-modes button, .armory-rank { background: none; border: 0; color: #bdc7bc; }
-.armory-replay {
-  border: 0; background: none; padding: .55rem 0;
-  font: 600 1.05rem/1 var(--font-display); letter-spacing: .08em;
-  color: #e3c39c; pointer-events: auto; position: relative; z-index: 1;
+.armory-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.armory-top h1 {
+  color: #f4efdf; font: 800 clamp(1.4rem, 2.45vw, 2.25rem)/1.15 var(--font-display);
+  letter-spacing: .04em; text-shadow: 0 2px 8px #000;
 }
-.armory-replay:hover { color: #ffe7b1; }
-.armory-replay:focus-visible { outline: 2px solid #f6d89c; outline-offset: 4px; }
-.armory-modes button { padding: .65rem 0; border-bottom: 3px solid transparent; font-size: 1.22rem; }
-.armory-modes button[aria-pressed="true"] { color: #f3d191; border-color: currentColor; }
-.armory-content { display: grid; grid-template-columns: minmax(11rem, 23%) minmax(0, 1fr); gap: clamp(1.6rem, 5vw, 6rem); align-items: center; }
+.armory-top h1 span, .armory-nav svg { color: var(--rpg-gold); }
+.armory-nav {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: clamp(26rem, 43vw, 34rem);
+  border: 1px solid #d8b27161; background: linear-gradient(180deg, #1a201efa, #0a1012ed);
+}
+.armory-nav button {
+  display: flex; align-items: center; justify-content: center; gap: .36rem;
+  padding: 0; min-height: 44px; background: none; border: 0; color: #f4efdf;
+  font-size: clamp(.875rem, 1.15vw, 1rem);
+}
+.armory-nav button + button { border-left: 1px solid #d8b27138; }
+.armory-nav button:is(:hover, :focus-visible) { background: #dfbb7224; color: #ffe7b1; }
+.armory-nav button:focus-visible { outline-offset: -3px; }
+.armory-nav svg { width: 1.25em; height: 1.25em; }
+@media (max-width: 860px) {
+  .armory-top h1 { display: none; }
+  .armory-nav { width: 100%; }
+}
+@media (max-width: 540px) {
+  .armory-nav button { flex-direction: column; gap: 2px; min-height: 48px; font-size: 13px; }
+}
+/* 顶部菜单和进入游戏始终可见，低矮窗口只滚动中间的武器与模式。 */
+.armory-content {
+  display: grid; grid-template-columns: minmax(13rem, 25%) minmax(0, 1fr);
+  gap: clamp(1.6rem, 5vw, 6rem); align-items: center; align-content: safe center;
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+}
 .armory-rack h2 { font: 600 1.25rem/1.4 var(--font-display); color: #d3cbb8; margin-bottom: .7rem; }
 .armory-rack-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; margin-bottom: .7rem; }
 .armory-rack-head h2 { margin-bottom: 0; }
@@ -43,7 +61,7 @@
 .armory-lock { font-style: normal; font-size: .84rem; line-height: 1.2; letter-spacing: .02em; color: #b6bfb1; }
 /* 进度只占标题右侧一小块：它不能把左侧栏撑高，否则底部模式面板会被挤出屏幕。 */
 .armory-unlock-total { flex: none; font-size: .84rem; letter-spacing: .01em; color: #a9b1a4; white-space: nowrap; }
-@media (hover:hover) { .armory-list button:hover, .armory-modes button:hover, .armory-rank:hover { color: #ffe7b1; } }
+@media (hover:hover) { .armory-list button:hover { color: #ffe7b1; } }
 .armory-showcase { min-width: 0; position: relative; isolation: isolate; }
 .armory-showcase::before {
   content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -4% -3% 9%;
@@ -61,32 +79,24 @@
 .armory-skill p { color: #f3eddc; font-size: 1.12rem; line-height: 1.5; }
 .armory-skill small { font-size: 1rem; color: #c0c8bd; margin-top: .15rem; }
 .armory-footer { display: flex; align-items: center; gap: 1.25rem; border-top: 1px solid #e0dfbb33; padding-top: .85rem; }
-.armory-links { display: flex; align-items: center; gap: 1.1rem; }
-.armory-rank { font-size: 1.1rem; padding: .55rem 0; }
-.armory-controls { margin-left: auto; color: #c4cbbd; font-size: 1rem; }
+.armory-controls { margin-right: auto; color: #c4cbbd; font-size: 1rem; }
 .armory-footer .armory-start { margin: 0; width: auto; min-width: 11rem; min-height: 3.1rem; padding: .55rem 1.35rem; display: flex; gap: 1.5rem; justify-content: space-between; align-items: center; }
 .game-shell .upgrade-panel, .game-shell .result-panel { border: 0; box-shadow: none; background: transparent; }
 .game-shell .upgrade-card { background: linear-gradient(160deg, var(--color-panel-raised), transparent 90%); box-shadow: none; }
 .game-shell .upgrade-card[aria-pressed="true"] { background: linear-gradient(155deg, var(--color-rogue-selected), var(--color-panel) 90%); box-shadow: inset 0 0 0 2px var(--rarity-color); }
 @media (max-width: 700px) {
-  .armory { padding: 3.8rem 1.1rem max(1rem,env(safe-area-inset-bottom)); gap: 1rem; }
+  .armory { padding: 1rem 1.1rem max(1rem,env(safe-area-inset-bottom)); gap: 1rem; }
   .armory-content { display: flex; flex-direction: column; align-items: stretch; gap: 1rem; }
-  .armory-header { flex-wrap: wrap; gap: .35rem 1.5rem; }
-  .armory-header h1 { font-size: 1.75rem; }
-  .armory-modes { gap: 1rem; }
+  .armory-content > * { flex: none; width: 100%; }
   .armory-rack h2 { margin: 0 0 .3rem; }
   .armory-list { grid-template-columns: repeat(3, minmax(0,1fr)); gap: .18rem; }
   .armory-list button { justify-content: center; padding: .3rem .1rem; font-size: 1.05rem; }
   .armory-list img { display: none; }
   .armory-art { height: clamp(8.5rem, 22vh, 11rem); }
   .armory-footer { flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
-  .armory-links { gap: .7rem; }
-  .armory-footer .armory-rank { font-size: .95rem; }
-  .armory-replay { font-size: .95rem; }
-  .armory-controls { order: -1; flex-basis: 100%; }
-  .armory-footer .armory-start { min-width: 9rem; }
+  .armory-controls { display: none; }
+  .armory-footer .armory-start { min-width: 0; width: 100%; }
 }
-[data-platform="mobile"] .armory { padding-top: max(var(--panel-y), 3.65rem); padding-inline: max(var(--edge-left), 1.1rem) max(var(--edge-right), 1.1rem); }
 @media (min-width: 701px) and (max-height: 540px) {
   .armory { padding-top: 2.25rem; gap: .4rem; }
   .armory-art { height: 7rem; }
@@ -95,14 +105,6 @@
   .armory-list img { display: none; }
   .armory-content { grid-template-columns: minmax(12rem, 27%) minmax(0,1fr); }
   .armory-skill { padding-top: .35rem; margin-top: .35rem; }
-}
-
-
-@media (max-width: 700px) {
-  [data-platform="mobile"] .armory-header { padding-inline-end: 2.9rem; }
-}
-@media (min-width: 701px) and (max-height: 540px) {
-  [data-platform="mobile"] .armory { padding-top: max(3rem, env(safe-area-inset-top)); padding-bottom: max(.55rem, env(safe-area-inset-bottom)); }
   .armory-showcase { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; }
   .armory-heading { display: block; }
   .armory-heading h2 { font-size: 2rem; }
@@ -112,7 +114,6 @@
   .armory-footer { padding-top: .48rem; }
 }
 
-.armory-location { color: #e3c39c; font: 500 1.12rem/1.4 var(--font-display); letter-spacing: .08em; }
 
 /* 选枪：暗色战术卡片 */
 /* 行高按「未解锁」那种两行（枪名 + 解锁提示）定死：

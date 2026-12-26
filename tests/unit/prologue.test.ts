@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { markPrologueDone, prologuePending, resetPrologue } from '../../src/game/prologue';
+import { markPrologueDone, prologuePending, resetPrologue } from '../../archive/prologue/prologue';
 
 /** 测试环境没有 localStorage，用一个内存实现代替；逻辑只依赖接口，不依赖浏览器。 */
 const memory = new Map<string, string>();
@@ -20,18 +20,20 @@ const setStorage = (value: Storage | undefined) => {
 beforeEach(() => { memory.clear(); setStorage(fakeStorage); });
 afterEach(() => { setStorage(undefined); });
 
-describe('首次进入的八幕序幕只放一次', () => {
+describe('归档序幕的独立播放记录', () => {
   it('没看过要放，按下「>>」之后不再放', () => {
     expect(prologuePending()).toBe(true);
     markPrologueDone();
     expect(prologuePending()).toBe(false);
   });
 
-  it('重置进度会清掉序幕记录，下一次开始游戏重新播八幕', () => {
+  it('单独清除序幕记录不会清除其他存档', () => {
+    fakeStorage.setItem('unrelated-save', 'keep');
     markPrologueDone();
     expect(prologuePending()).toBe(false);
     resetPrologue();
     expect(prologuePending()).toBe(true);
+    expect(fakeStorage.getItem('unrelated-save')).toBe('keep');
   });
 
   it('存储被禁用时三种操作都不抛错，且不强迫每次重看', () => {

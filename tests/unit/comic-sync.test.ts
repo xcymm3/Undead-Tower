@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ComicPrologue } from '../../archive/prologue/ComicPrologue';
 
 /**
  * 序幕的字幕与画面同步：
  * 第一幕的图解码完成前整层纯黑；之后每一幕的图与字幕在同一次渲染里落到画面上，
  * 不再有「画面已到、字幕还透明」的淡入窗口。
  */
-describe('序幕字幕等图', () => {
-  const prologue = readFileSync('src/ui/ComicPrologue.tsx', 'utf8');
-  const css = readFileSync('src/ui/comic.css', 'utf8');
+describe('归档序幕的字幕与画面同步', () => {
+  const prologue = readFileSync('archive/prologue/ComicPrologue.tsx', 'utf8');
+  const css = readFileSync('archive/prologue/comic.css', 'utf8');
 
   it('第一幕图片就位前只渲染纯黑层，幕内容不挂载', () => {
-    expect(prologue).toContain('const firstReady = painted[0];');
-    expect(prologue).toContain('if (!firstReady) {');
-    // 等待态用同一个 prologue 容器，只换成 is-waiting，避免整层重挂载
-    expect(prologue).toContain('className="comic-prologue is-waiting"');
+    const markup = renderToStaticMarkup(createElement(ComicPrologue, { onEnter() {}, onExit() {} }));
+    expect(markup).toContain('class="comic-prologue is-waiting"');
+    expect(markup).not.toContain('comic-scene');
+    expect(markup).not.toContain('<img');
     expect(css).toContain('.comic-prologue.is-waiting { background: #030506; }');
   });
 

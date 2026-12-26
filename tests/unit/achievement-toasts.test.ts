@@ -24,10 +24,9 @@ describe('成就提示条', () => {
     expect(rule).not.toContain('right:');
   });
 
-  it('主菜单时下移，避开压在顶部正中的大标题', () => {
-    // 标题占着顶部正中，提示条要有一档独立的 top 把位置让出来。
+  it('选枪时提示条下移，避开顶部菜单', () => {
     expect(css).toContain('.game-shell .achievement-toasts.under-title');
-    expect(app).toContain("underTitle={screen === 'title'}");
+    expect(app).toContain("underTitle={state.phase === 'ready'}");
   });
 
   it('字号足够大，PC 上能一眼看清', () => {

@@ -9,8 +9,6 @@ import { App } from './App';
 import './ui/rpg.css';
 import './ui/hud.css';
 import './ui/armory.css';
-import './ui/title.css';
-import './ui/comic.css';
 import './ui/mobile.css';
 import './ui/mobile-tune.css';
 

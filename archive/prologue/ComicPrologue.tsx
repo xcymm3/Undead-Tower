@@ -11,9 +11,10 @@
  * 八幕都是单层大图；图片未接入或加载失败时用占位卡兜底。
  */
 import { useEffect, useRef, useState } from 'react';
-import { markPrologueDone } from '../game/prologue';
+import { markPrologueDone } from './prologue';
 import { COMIC_SCENES, type ComicScene } from './comicPanels';
 import { AUTO_ADVANCE_MS, PROLOGUE_OUT_MS, SCENE_FADE_MS } from './comicTimeline';
+import './comic.css';
 
 export function ComicPrologue({ onEnter, onExit, startScene = 0 }: {
   onEnter: () => void;

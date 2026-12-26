@@ -19,26 +19,6 @@
     linear-gradient(96deg, rgba(4, 6, 9, .95) 0%, rgba(4, 6, 9, .84) 26%, rgba(4, 6, 9, .46) 47%, rgba(4, 6, 9, .08) 66%, rgba(4, 6, 9, 0) 100%),
     linear-gradient(180deg, rgba(4, 6, 9, .66) 0%, rgba(4, 6, 9, .04) 16%, rgba(4, 6, 9, 0) 76%, rgba(4, 6, 9, .8) 100%);
 }
-.game-shell .armory-header { position: relative; padding: 0 0 14px 18px; }
-.game-shell .armory-header::before {
-  content: ''; position: absolute; left: 0; top: 6px; bottom: 16px; width: 3px;
-  background: linear-gradient(180deg, transparent, #7fb6ea 18%, #d9f0ff 50%, #7fb6ea 82%, transparent);
-  box-shadow: 0 0 12px rgba(120, 186, 255, .6);
-}
-/* 标题艺术字：金属渐变 + 描边 + 双层投影，取代原来的纯文字 */
-.game-shell .armory-header .game-title {
-  position: relative; display: inline-block;
-  font: 800 clamp(2.35rem, 4.4vw, 4.1rem)/1 var(--font-display);
-  letter-spacing: .2em; padding-right: .1em;
-  background: linear-gradient(177deg, #f4fbff 0%, #cfe8ff 24%, #7fb6ea 46%, #2f5f9e 62%, #d9f0ff 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  -webkit-text-stroke: 1px rgba(9, 24, 42, .6);
-  filter: drop-shadow(0 3px 0 rgba(5, 14, 26, .95)) drop-shadow(0 0 26px rgba(120, 186, 255, .55));
-}
-.game-shell .armory-header .game-title::after {
-  content: ''; position: absolute; left: 2%; right: 8%; bottom: -8px; height: 2px;
-  background: linear-gradient(90deg, #bfe4ff, rgba(122, 178, 234, .45) 46%, rgba(122, 178, 234, 0));
-}
 .game-shell .armory-rack h2 { color: #e7dcc2; letter-spacing: .16em; font-size: 1.05rem; text-shadow: 0 1px 0 #000; }
 .game-shell .armory-heading h2 { color: #fdf3da; text-shadow: 0 3px 0 rgba(0, 0, 0, .7), 0 0 22px rgba(216, 178, 113, .3); }
 .game-shell .armory-heading span { color: var(--rpg-gold); letter-spacing: .2em; }
@@ -52,12 +32,6 @@
 .game-shell .armory-showcase::before { background: radial-gradient(ellipse at 55% 46%, rgba(216, 178, 113, .16), rgba(90, 120, 130, .1) 42%, transparent 74%); }
 .game-shell .armory-art { background: radial-gradient(ellipse at 50% 62%, rgba(216, 178, 113, .12), transparent 72%); }
 .game-shell .armory-showcase::after { background: linear-gradient(90deg, transparent, rgba(216, 178, 113, .55), transparent); }
-.game-shell .armory-rank {
-  color: #e4d8bd; border: 1px solid rgba(216, 178, 113, .38); border-radius: 3px; padding: .45rem 1rem;
-  background: linear-gradient(180deg, rgba(26, 24, 19, .85), rgba(10, 11, 13, .9));
-  letter-spacing: .08em;
-}
-.game-shell .armory-rank:hover { color: var(--rpg-gold-bright); border-color: var(--rpg-gold-bright); box-shadow: inset 0 0 0 1px rgba(255, 230, 171, .25), 0 0 16px rgba(216, 178, 113, .22); }
 .game-shell .armory-list { gap: 7px; }
 .game-shell .armory-list button {
   border: 1px solid rgba(216, 178, 113, .28); border-radius: 3px; clip-path: none;

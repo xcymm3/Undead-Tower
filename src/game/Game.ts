@@ -281,7 +281,7 @@ export class Game {
   /** 本局开技能的次数：纯净瞄准成就靠它判定。 */
   private skillUses = 0;
   /** 开局前的累计击杀；发布时再加上本局击杀。 */
-  private lifetimeKillsBase = 0;
+  private lifetimeKillsBase = readLifetimeKills();
   /** 已经开过几局（含本局）：前两局的第 6 波三选一必出一张神话。开局就从存档读，不等 prepare。 */
   private runsPlayed = readRunsPlayed();
   /** 无尽模式是否已解锁（通关过一次普通模式）。 */
@@ -987,19 +987,14 @@ export class Game {
     this.publish();
   }
 
-  /**
-   * 重新读一遍存档里的进度（累计波数、已开局数）。
-   *
-   * 选枪界面从标题页直接进入，不会走 prepare()；不在这里刷一次，
-   * 刚打开游戏时面板永远显示「累计 0 波 · 1/5」，看起来像进度被重置了。
-   */
-  refreshProgress() {
-    this.clearedWaves = readClearedWaves();
+  /** 选枪时重读存档。重置进度会重新锁定武器，展示和实际出战武器要一起退回步枪。 */
+  refreshProgress(clearedWaves = readClearedWaves()) {
+    this.clearedWaves = clearedWaves;
     this.runsPlayed = readRunsPlayed();
     this.lifetimeKillsBase = readLifetimeKills();
     this.skillUses = 0;
-    if (!weaponUnlocked(this.selectedWeapon, this.clearedWaves)) this.selectedWeapon = DEFAULT_WEAPON;
-    this.publish();
+    if (!weaponUnlocked(this.selectedWeapon, this.clearedWaves)) this.setWeapon(DEFAULT_WEAPON);
+    else this.publish();
   }
 
   private weaponIndexOf(weapon: WeaponId) { return WEAPONS.findIndex(gun => gun.id === weapon); }
@@ -2509,10 +2504,10 @@ export class Game {
     };
   }
 
-  /** 是否有模态层盖住 3D 画面（图鉴/设置/排行榜对话框、八幕序幕）。 */
+  /** 是否有模态层盖住 3D 画面。 */
   private overlayOpen() {
     if (typeof document === 'undefined') return false;
-    return document.querySelector('dialog[open], .comic-prologue') !== null;
+    return document.querySelector('dialog[open], .settings-modal') !== null;
   }
 
   private frame = (time: number) => {
@@ -2524,8 +2519,7 @@ export class Game {
     // 主界面与选枪界面没有玩法时钟，但背景（树、水、楼群灯光）要一直流动：
     // 默认按 60fps 重绘，让背景动效跟屏幕刷新同拍；单帧成本压不住时自动退回 30fps。
     if (this.phase === 'ready') {
-      // 模态层（图鉴、设置、排行榜、序幕）盖住画面时只维持 10fps：背景动效被完全遮住，
-      // 高帧率重绘纯属白烧 GPU。
+      // 模态层打开时将背景绘制降到 10 fps。
       const interval = 1000 / (this.overlayOpen() ? 10 : this.menuFps);
       if (time - this.menuRenderAt >= interval) {
         this.menuRenderAt = time;
@@ -4416,8 +4410,7 @@ export class Game {
   /**
    * 验收：直接停在升级三选一界面，用指定的一组升级填卡。
    *
-   * 手机端卡片是三列窄格，正文要靠换行才放得下；序幕与波次推进都要跑很久，
-   * 采集步数走不到这一屏。这里只做「摆好画面」一件事，不改任何数值。
+   * 手机端卡片是三列窄格，正文要靠换行才放得下。直接检查布局，跳过波次推进。
    */
   qaShowUpgrade(ids: UpgradeId[], qualities: ChoiceQualities = {}): void {
     this.prepare();
@@ -5659,9 +5652,7 @@ export class Game {
 
   /** 验收：把累计通关波数设成指定值，用来看枪械解锁不同阶段的样子。 */
   qaSetClearedWaves(waves: number) {
-    this.clearedWaves = setClearedWaves(waves);
-    if (!weaponUnlocked(this.selectedWeapon, this.clearedWaves)) this.selectedWeapon = DEFAULT_WEAPON;
-    this.publish();
+    this.refreshProgress(setClearedWaves(waves));
   }
 
   /** 验收：把左轮换弹冻结在指定进度，供截图检查子弹与弹巢的对位。 */

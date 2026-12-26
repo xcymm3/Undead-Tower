@@ -289,7 +289,7 @@
 @container (orientation: portrait) {
   [data-platform="mobile"] .armory { padding-inline: 14px; height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
   [data-platform="mobile"] .armory-content { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; }
-  [data-platform="mobile"] .armory-rack { min-width: 0; }
+  [data-platform="mobile"] .armory-rack { min-width: 0; align-self: stretch; }
   [data-platform="mobile"] .armory-list { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; }
   [data-platform="mobile"] .armory-list button { min-width: 0; padding-inline: 2px; font-size: 14px; }
   [data-platform="mobile"] .armory-list img { display: none; }
@@ -309,13 +309,11 @@
   [data-platform="mobile"] .armory-skill small { font-size: 12px; }
   [data-platform="mobile"] .armory-specs { font-size: 13px; }
   [data-platform="mobile"] .armory-specs b { font-size: 17px; }
-  /* 竖屏页脚只排一行：返回 / 重放剧情 / 进入游戏。
-     之前按 wrap 换到第三行，整页超出视口后主按钮会掉到屏幕外，玩家看不到也点不到。 */
+  /* 竖屏底部只保留开局按钮，菜单固定在顶部。 */
   [data-platform="mobile"] .armory-footer {
-    display: grid; grid-template-columns: auto auto minmax(0, 1fr);
+    display: grid; grid-template-columns: minmax(0, 1fr);
     align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap;
   }
-  [data-platform="mobile"] .armory-footer .armory-links { display: contents; }
   [data-platform="mobile"] .armory-controls { display: none; }
   [data-platform="mobile"] .armory-footer .armory-start { width: 100%; min-width: 0; justify-content: center; gap: 12px; }
   [data-platform="mobile"] .aim-assist-card { padding: 8px 10px 10px; }
@@ -332,8 +330,6 @@
     padding: 2px var(--edge-right) var(--edge-bottom) var(--edge-left);
     gap: 4px; grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  [data-platform="mobile"] .armory-header { min-height: 32px; padding-right: 0; }
-  [data-platform="mobile"] .armory-header h1 { font-size: 22px; }
   [data-platform="mobile"] .armory-content {
     margin-top: 0; overflow-y: auto; gap: 8px 12px;
     grid-template-columns: minmax(130px, 28%) minmax(0, 1fr) minmax(132px, 21%); align-items: start;
@@ -864,34 +860,21 @@
   }
 }
 
-/* ---------- 手机横屏选枪收尾：标题收小、文字提亮、右下补操作提示 ---------- */
+/* ---------- 手机横屏选枪：提亮文字，底部显示操作提示 ---------- */
 @container (orientation: landscape) {
-  [data-platform="mobile"] .armory { padding-top: max(calc(var(--host-band) * .16), 8px); }
-  [data-platform="mobile"] .armory-header { min-height: 30px; padding-left: 0; }
-  [data-platform="mobile"] .armory-header h1 { font-size: 24px; letter-spacing: .04em; }
   [data-platform="mobile"] .armory-content { gap: 8px 18px; }
   [data-platform="mobile"] .armory-rack h2 { font-size: 13px; margin-bottom: 4px; letter-spacing: .18em; }
   [data-platform="mobile"] .armory-specs { color: #d9cfb8; }
   [data-platform="mobile"] .armory-specs b { color: #ffe6ab; }
   [data-platform="mobile"] .armory-skill p { color: #e6dcc6; }
   [data-platform="mobile"] .armory-skill small { color: #cbb488; }
-  /* 底部右半边原本空着，把操作提示放回去，顺便平衡版式 */
   [data-platform="mobile"] .armory-controls {
-    display: block; margin-left: auto; text-align: right;
-    font-size: 12px; letter-spacing: .08em; color: #b6a98d;
+    display: block; text-align: left;
+    font-size: 12px; letter-spacing: .08em; color: #cfc4ab;
   }
   [data-platform="mobile"] .armory-footer { justify-content: flex-start; gap: 6px 10px; }
   [data-platform="mobile"] .armory-footer .armory-controls { order: 2; flex: 1 1 auto; }
-  [data-platform="mobile"] .armory-footer .armory-start { order: 3; }
-}
-
-/* ---------- 手机横屏选枪：标题收小、去顶部装饰长线 ---------- */
-@container (orientation: landscape) {
-  [data-platform="mobile"] .armory { padding-top: max(calc(var(--host-band) * .1), 12px); }
-  [data-platform="mobile"] .armory-header { min-height: 26px; gap: 8px; }
-  [data-platform="mobile"] .armory-header h1 { font-size: 22px; line-height: 1.1; }
-  [data-platform="mobile"] .armory-header::before { display: none; }
-  [data-platform="mobile"] .armory-controls { color: #cfc4ab; }
+  [data-platform="mobile"] .armory-footer .armory-start { width: auto; order: 3; }
 }
 
 /* ---------- 手机横屏选枪：内容可滚，技能块不被底栏裁掉 ---------- */
@@ -966,9 +949,8 @@
 @container (orientation: landscape) {
   [data-platform="mobile"] .armory-screen .armory {
     padding-left: max(var(--edge-left), calc(env(safe-area-inset-left, 0px) + 12px), 52px);
-    padding-top: max(calc(var(--host-band) * .08), 6px);
+    padding-top: max(env(safe-area-inset-top), 8px);
   }
-  [data-platform="mobile"] .armory-screen .armory-header { margin-left: max(0px, calc(96px - 52px)); margin-right: 96px; }
   [data-platform="mobile"] .armory-content {
     margin-top: 0;                 /* 原来这里留了 44px，把整块内容压下去了 */
     gap: 8px 14px;
@@ -1010,55 +992,6 @@
     background: linear-gradient(180deg, rgba(6, 10, 12, .12) 0%, rgba(5, 8, 10, .28) 55%, rgba(4, 6, 8, .58) 88%, rgba(3, 4, 6, .72) 100%);
   }
   [data-platform="mobile"] .armory-screen .armory { height: 100%; min-height: 0; }
-}
-
-/* ===== 手机开始界面：标题靠左上，入口收到右下 =====
- * 桌面是「标题顶部居中 + 入口右下竖排」。手机上把两样都摆到同一条竖中轴上时，
- * 五个入口按桌面尺寸排下来有 284px 高，从底部往上顶，第一项正好压在大标题上。
- * 改成两角分开：标题贴左上，入口贴右下并整体收一档，横屏 390 高也留得住空隙。 */
-[data-platform="mobile"] .title-screen {
-  background: linear-gradient(180deg, rgba(4, 8, 12, .5) 0%, rgba(4, 8, 12, .06) 34%, rgba(4, 8, 12, .06) 62%, rgba(3, 6, 9, .5) 100%);
-}
-[data-platform="mobile"] .title-brand {
-  top: max(calc(var(--host-band) * .42), 16px);
-  left: var(--edge-left); right: auto; max-width: none;
-  /* 抵消桌面端「left:50% + translateX」的居中方式，改成左上角起排。 */
-  width: min(60%, 20rem); transform: none; text-align: left;
-}
-[data-platform="mobile"] .title-brand h1 {
-  font-size: clamp(1.3rem, 4.4vw, 1.85rem); letter-spacing: .01em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, .62), 0 0 26px rgba(255, 214, 140, .22);
-}
-/* 金线跟着标题左对齐，长度收在标题宽度以内。 */
-[data-platform="mobile"] .title-rule { height: 2px; margin: .42em 0 0; width: min(100%, 12rem); }
-[data-platform="mobile"] .title-rule::after { width: 22px; height: 10px; top: 1px; }
-
-[data-platform="mobile"] .title-actions {
-  left: auto; right: var(--edge-right); transform: none;
-  bottom: max(calc(var(--edge-bottom) + 12px), 16px);
-  width: min(46%, 15rem); min-width: 0; z-index: 1;
-  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
-}
-[data-platform="mobile"] .title-action {
-  width: 100%; min-height: 36px; padding: 0 8px; gap: .45rem;
-  font-size: 12.5px; letter-spacing: .05em;
-  /* 手机端去掉实时模糊：背面滤镜在小屏上掉帧，改用更实的半透明底。 */
-  backdrop-filter: none; -webkit-backdrop-filter: none;
-  background: rgba(10, 16, 22, .55);
-  border-radius: 4px;
-}
-[data-platform="mobile"] .title-action svg { width: 15px; height: 15px; }
-/* 主入口靠高度与配色拉开档位；宽度跟其余一致，边缘才对得齐。 */
-[data-platform="mobile"] .title-action.is-primary {
-  width: 100%; min-height: 46px; font-size: 15px; letter-spacing: .09em;
-}
-[data-platform="mobile"] .title-action.is-primary svg { width: 17px; height: 17px; }
-
-/* 竖屏横向更窄：标题给足宽度避免折行，入口仍留在右下角。 */
-@container (orientation: portrait) {
-  [data-platform="mobile"] .title-brand { width: min(92%, 20rem); }
-  [data-platform="mobile"] .title-brand h1 { font-size: clamp(1.5rem, 6vw, 2rem); }
-  [data-platform="mobile"] .title-actions { width: min(58%, 15rem); }
 }
 
 /*

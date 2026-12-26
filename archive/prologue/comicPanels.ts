@@ -1,4 +1,7 @@
-import assets from '../../configs/assets.json';
+import assets from './assets.json';
+
+// 仅在重新引入序幕时由 Vite 解析归档图片，无需把它们放回 public。
+const images = import.meta.glob<string>('./comic/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** 顺序即放映顺序：第一幕到第八幕。 */
 export const COMIC_PANEL_KEYS = [
@@ -64,7 +67,7 @@ const SCENE_META: Array<Omit<ComicScene, 'src'>> = [
 
 export const COMIC_SCENES: ComicScene[] = SCENE_META.map(scene => ({
   ...scene,
-  src: assets[scene.key],
+  src: images[assets[scene.key]],
 }));
 
 /** 兼容旧调用：只取按顺序排列的图片地址。 */

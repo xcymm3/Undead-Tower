@@ -1,8 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createServer } from 'vite';
+
+// npm run verify 会先构建。单独运行本脚本时也允许在没有 dist 的工作区检查玩法。
+const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+if (existsSync(dist)) {
+  const comicReference = /\bcomic\/|archive\/prologue\/|comic_panel_\d|prefetchComicPanels|comic-prologue/i;
+  for (const file of await readdir(dist, { recursive: true })) {
+    assert.doesNotMatch(file, /(^|[\\/])comic([\\/]|$)/i, 'Unexpected comic directory in dist');
+    if (!/\.(?:html|m?js|css)$/i.test(file)) continue;
+    const content = await readFile(join(dist, file), 'utf8');
+    assert.ok(!comicReference.test(content), 'Unexpected comic assets or prefetch in ' + file);
+  }
+  console.log('PASS build excludes archived comic assets and prefetch');
+}
 
 // 只用 SSR 加载游戏模块，避免脚本结束时客户端还在扫描入口依赖。
 const server = await createServer({
