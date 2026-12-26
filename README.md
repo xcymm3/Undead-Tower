@@ -4,6 +4,12 @@
 
 `art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。选枪和战斗共用漫画风的深圳湾。五把武器都采用白橙装甲和蓝色能量灯。包括首领在内的 11 种机器人均采用始终面向玩家的 2D 分件动画。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
 
+## 在线试玩
+
+打开 [GitHub Pages 上的漫画版](https://xcymm3.github.io/Undead-Tower/)，使用支持 WebGL 2 的浏览器即可选枪开战。存档和排行榜保存在当前浏览器中，与本地开发地址的记录分开。
+
+每次推送到 `art-2d`，[GitHub Actions](https://github.com/xcymm3/Undead-Tower/actions?query=branch%3Aart-2d) 都会执行 `npm run verify`。验证通过后，工作流将 `dist/` 发布到 GitHub Pages，再检查线上首页和[部署版本](https://xcymm3.github.io/Undead-Tower/revision.txt)。仓库的 Pages 发布源使用 GitHub Actions，`github-pages` 环境仅允许 `art-2d` 分支部署。
+
 ## 本地运行
 
 使用支持 WebGL 2 的浏览器和 Node.js 22.12 或更高版本。Windows 可运行 `start-game.cmd`，也可以在项目目录执行以下命令。
