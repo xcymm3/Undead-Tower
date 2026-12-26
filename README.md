@@ -2,7 +2,7 @@
 
 ![游戏封面](public/cover.png)
 
-`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。第一阶段合并了主菜单与选枪界面，拆分了敌人外观和命中判定。场景与敌人仍使用原有 3D 美术。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
+`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。普通虫、重甲虫和冲锋虫已使用正面 2D 动画，地图和其余敌人沿用原有 3D 美术。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
 
 ## 本地运行
 
@@ -40,6 +40,13 @@ npm run preview -- --host 127.0.0.1 --port 4285
 
 ## 2D 美术接入
 
-[ZombieField](src/game/zombies.ts) 负责世界姿态、射线检测和破甲位置。[ZombieAppearance](src/game/zombieAppearance.ts) 接收每帧的姿态并写入显示批次，默认实现 `ZombieModels` 继续绘制原有模型。替换外观时，精灵朝向只影响显示，命中仍以头部、身体和护甲的原有判定为准。
+| 普通虫 · `normal` | 重甲虫 · `bucket` | 冲锋虫 · `charger` |
+|:---:|:---:|:---:|
+| ![普通虫](public/bugs/normal.png) | ![重甲虫](public/bugs/bucket.png) | ![冲锋虫](public/bugs/charger.png) |
+| 行走时交替迈步，触角、短手和舌头随步伐摆动 | 蓝甲破裂时向两侧弹开，露出普通虫 | 角尖闪光时可以打断蓄力。冲刺时有扬尘，硬直时头顶转星 |
 
-下一步先设计普通虫、重甲虫和冲锋虫。参考图中最有辨识度的特征是圆润的紫色轮廓、相距较远的小圆眼和张开时占据大半张脸的锯齿形大嘴。三种虫共用这套表情设计，通过原创触角、甲壳和独角区分能力。正面立绘需要标出脚底、头部命中区和可破坏护甲，便于在近景和开镜时核对。
+[第二阶段概念图](SPEC/art/phase-02/v1/) 对应的战斗部件和特效图集放在 [src/assets/bugs/](src/assets/bugs/)，图鉴使用相同部件渲染出的本地立绘。若图集尚未解码，游戏会继续显示原模型。
+
+[ZombieField](src/game/zombies.ts) 负责姿态、射线检测和破甲位置。[BugSprites](src/game/bugSprites.ts) 在每帧使用最终相机位置确定朝向，以原头部命中盒中心定位眼线，将脚底对准地面。[分件动画](src/game/bugAnimation.ts) 读取行走步相和技能状态。瞄准时以头部、身体和护甲的原判定为准，触角、角尖和特效不增加命中范围。
+
+`npm run verify` 覆盖[旧版射线对照](tests/unit/bug-hit-parity.test.ts)和[精灵显示测试](tests/unit/bug-sprites.test.ts)，包括破甲、突进、失守镜头、回放跳帧和首领召唤超出常规上限的情况。
