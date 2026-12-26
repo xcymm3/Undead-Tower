@@ -38,6 +38,20 @@ npm run preview -- --host 127.0.0.1 --port 4285
 - 五个模型位于 `src/assets/models/`，由 Three.js 的 GLTFLoader 加载。[模型来源](public/models/CREDITS.txt) · [第三方许可](public/THIRD-PARTY-NOTICES.txt)
 - [玩法说明](SPEC/DESIGN.md) · [升级一览](SPEC/plan/升级一览.md) · [工程进度](SPEC/PROGRESS.md)
 
+## 漫画科幻界面
+
+下图使用实际 React 组件和游戏离屏渲染的场景，按示例进度展示三种界面。点击可查看大图。
+
+| 选枪与模式 | 战斗与首领 | 波次升级 |
+|:---:|:---:|:---:|
+| [![选枪](SPEC/art/ui-armory.png)](SPEC/art/ui-armory.png) | [![战斗](SPEC/art/ui-battle.png)](SPEC/art/ui-battle.png) | [![升级](SPEC/art/ui-upgrade.png)](SPEC/art/ui-upgrade.png) |
+
+- [选枪](src/ui/armory.css)展示五把武器的解锁进度。选择武器后可以查看基础伤害、弹容量、换弹时间和技能。普通模式启用辅助瞄准，硬核模式关闭辅助瞄准。
+- [战斗](src/ui/comic-combat.css)将生命、技能和弹药放在画面下方。新机型登场时，倒计时旁会显示对应立绘和技能提示。首领血条分别标记召唤和无敌状态。
+- [升级](src/ui/comic-upgrade.css)按品质着色。选中后卡片出现勾选标记和金色描边，确认进入下一波时生效。刷新会清除当前选择。小屏可以滚动查看长说明，底部操作按钮常驻。
+
+三个界面共用[颜色与字体](tokens.css)和[按钮与弹窗样式](src/ui/comic-theme.css)。界面回归测试覆盖[选枪与战斗提示](tests/unit/comic-interface.test.ts)和[升级卡片、刷新与满级状态](tests/unit/comic-upgrade.test.ts)。
+
 ## 漫画深圳湾
 
 [海湾全景](src/assets/bay/sky.png) 将天空、春茧、春笋和水面画在一起。转动视角时，远岸跟随视线方向变化。[近景图集](src/assets/bay/props.png) 中的棕榈、三角梅、海洋馆、皮卡、路障、传送门、路灯、海报和长椅按场景坐标摆放。花叶随风摆动，传送门缓慢发光。步道、骑行道和平台保留透视与深度，在原地形上绘制色块和轮廓线。两张图都随游戏打包。
