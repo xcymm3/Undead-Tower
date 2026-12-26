@@ -1,8 +1,8 @@
 # 深圳：最后守望者 · 2D 美术重构分支
 
-![漫画深圳湾与三种机器人，使用游戏场景离屏渲染的布阵示例](SPEC/art/comic-bay.png)
+![深圳湾防线与全部 11 种机器人。游戏场景离屏渲染，采用展示队形并隐藏界面](SPEC/art/robot-roster.png)
 
-`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。选枪和战斗共用漫画风的深圳湾。五把武器都采用白橙装甲和蓝色能量灯。双足机、重装履带机和涡轮冲锋机采用始终面向玩家的 2D 分件动画，其余敌人沿用 3D 模型。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
+`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。选枪和战斗共用漫画风的深圳湾。五把武器都采用白橙装甲和蓝色能量灯。包括首领在内的 11 种机器人均采用始终面向玩家的 2D 分件动画。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
 
 ## 本地运行
 
@@ -59,8 +59,20 @@ npm run preview -- --host 127.0.0.1 --port 4285
 | ![双足机](public/robots/normal.png) | ![重装履带机](public/robots/bucket.png) | ![涡轮冲锋机](public/robots/charger.png) |
 | 双腿交替迈步，临近防线时挥拳。瞄准正面圆灯 | 履带随行进滚动，蓝色装甲破裂后露出双足机。瞄准顶部横灯 | 机头 V 形灯闪烁时可以打断蓄力。冲刺时喷焰扬尘，硬直时涡轮熄火并出现蓝色电弧 |
 
-[机器人概念图](SPEC/art/phase-02/v2/03-robots.png) 对应的战斗部件和特效图集放在 [src/assets/robots/](src/assets/robots/)，图鉴使用相同部件渲染出的本地立绘。若图集尚未解码，游戏会继续显示原模型。[旧虫群素材](SPEC/art/phase-03/bugs/) 仅供回看，不进入生产构建。
+| 锥盾卫兵 · `cone` | 疾跑突击机 · `football` | 堡垒巨械 · `giant` | 熔核狂战机 · `berserker` |
+|:---:|:---:|:---:|:---:|
+| ![锥盾卫兵](public/robots/cone.png) | ![疾跑突击机](public/robots/football.png) | ![堡垒巨械](public/robots/giant.png) | ![熔核狂战机](public/robots/berserker.png) |
+| 橙色锥帽保护头部，破甲后变成双足机 | 绿色面甲带双角，疾跑时脚跟喷焰。破甲后仍能高速前进 | 城垛形肩甲和重拳，步幅大、移速低。击碎外甲后露出较窄的拳臂 | 生命降至一半时熔核闪烁，举起尖刺拳加速进攻 |
 
-[ZombieField](src/game/zombies.ts) 负责姿态、射线检测和破甲位置。[RobotSprites](src/game/robotSprites.ts) 在每帧使用最终相机位置确定朝向，以原头部命中盒中心定位主传感器。[分件动画](src/game/robotAnimation.ts) 读取行走步相和技能状态。涡轮冲锋机的悬浮只影响显示。头部、身体和护甲沿用原来的命中判定，机械臂、涡轮外沿和特效不增加命中范围。
+| 相位跃迁机 · `wizard` | 声波指挥机 · `howler` | 轨道狙击机 · `sniper` | 节拍主宰 · `dancer` |
+|:---:|:---:|:---:|:---:|
+| ![相位跃迁机](public/robots/wizard.png) | ![声波指挥机](public/robots/howler.png) | ![轨道狙击机](public/robots/sniper.png) | ![节拍主宰](public/robots/dancer.png) |
+| 中弹后相位环展开，双晶体放电，提示即将瞬移 | 双扬声器蓄力时脉动，获得加速的友军亮起薄荷绿光圈 | 三脚架固定，瞄准时抬起炮管，开火时炮口闪光并后坐 | 召唤时两侧音箱随节拍升降。仅半血无敌期间展开蓝色电弧护盾 |
+
+[第 20 波首领半血召唤特写](SPEC/art/robot-boss.png) 使用游戏中的召唤逻辑。10 台重装履带机和 5 台特殊机从地面升起。普通召唤时首领仍可受伤。
+
+[部件与特效图集](src/assets/robots/) 分为基础机型、装甲与近战机型、特殊机型和公共特效。各图集独立加载，未就绪的机体会先用简化机器人标出可瞄准的位置。图鉴使用同一套部件渲染出的[透明立绘](public/robots/)，旧存档仍按原代号解锁。[旧虫群素材](SPEC/art/phase-03/bugs/) 仅供回看，不进入生产构建。
+
+[ZombieField](src/game/zombies.ts) 负责姿态、射线检测和破甲位置。[RobotSprites](src/game/robotSprites.ts) 在每帧使用最终相机位置确定朝向，以原头部命中盒中心定位主传感器。[分件动画](src/game/robotAnimation.ts) 和[各机型动作](src/game/robotVariants.ts) 读取行走步相和技能状态。头部、身体和护甲沿用原来的命中判定，机械臂、炮管、音箱和特效不增加命中范围。
 
 `npm run verify` 覆盖[旧版射线对照](tests/unit/robot-hit-parity.test.ts)和[精灵显示测试](tests/unit/robot-sprites.test.ts)，包括传感器定位、破甲、突进、失守镜头、回放跳帧和首领召唤超出常规上限的情况。
