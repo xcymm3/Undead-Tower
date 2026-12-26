@@ -1,8 +1,8 @@
 # 深圳：最后守望者 · 2D 美术重构分支
 
-![游戏封面](public/cover.png)
+![漫画深圳湾与三种机器人，使用游戏场景离屏渲染的布阵示例](SPEC/art/comic-bay.png)
 
-`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。双足机、重装履带机和涡轮冲锋机采用始终面向玩家的 2D 分件动画，地图和其余敌人沿用原有 3D 美术。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
+`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。选枪和战斗共用漫画风的深圳湾。双足机、重装履带机和涡轮冲锋机采用始终面向玩家的 2D 分件动画，其余敌人和枪械沿用 3D 模型。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
 
 ## 本地运行
 
@@ -38,7 +38,13 @@ npm run preview -- --host 127.0.0.1 --port 4285
 - 五个模型位于 `src/assets/models/`，由 Three.js 的 GLTFLoader 加载。[模型来源](public/models/CREDITS.txt) · [第三方许可](public/THIRD-PARTY-NOTICES.txt)
 - [玩法说明](SPEC/DESIGN.md) · [升级一览](SPEC/plan/升级一览.md) · [工程进度](SPEC/PROGRESS.md)
 
-## 2D 美术接入
+## 漫画深圳湾
+
+[海湾全景](src/assets/bay/sky.png) 将天空、春茧、春笋和水面画在一起。转动视角时，远岸跟随视线方向变化。[近景图集](src/assets/bay/props.png) 中的棕榈、三角梅、海洋馆、皮卡、路障、传送门、路灯、海报和长椅按场景坐标摆放。花叶随风摆动，传送门缓慢发光。步道、骑行道和平台保留透视与深度，在原地形上绘制色块和轮廓线。两张图都随游戏打包。
+
+图集加载前会显示原有掩体模型。加载完成后，原模型继续负责射击遮挡与寻路。插画边缘与原模型的轮廓可能略有差异，树叶和传送门等装饰不额外挡枪。[地图回归测试](tests/unit/bay-collision-parity.test.ts) 对照换图前的 38 处导航边界、27 条射线和 3 个失守镜头。
+
+## 机器人分件动画
 
 | 双足机 · `normal` | 重装履带机 · `bucket` | 涡轮冲锋机 · `charger` |
 |:---:|:---:|:---:|
