@@ -33,7 +33,7 @@ describe('死神之枪自动索敌打头', () => {
   it('连发结算传爆头标记，命中点、血喷与命中音效也走爆头', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/game/Game.ts'), 'utf8');
     expect(source).toContain('hitWithShot(this.encounter, extra, target.id, true, 0)');
-    expect(source).toContain('this.blood.burst(point, direction, true)');
+    expect(source).toContain('this.blood.burst(point, direction, true, damage.armorHit ?? target.kind)');
     expect(source).toContain('else this.audio.hit(true);');
     // 自动索敌的弹道终点在头部高度，不是原来的 55% 胸口高度。
     expect(source).toContain('1.83 * zombieScale(target.kind) * .9');

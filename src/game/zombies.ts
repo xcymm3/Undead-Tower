@@ -56,7 +56,7 @@ export class ZombieField extends THREE.BatchedMesh {
         for (const bone of pose) bone.premultiply(this.shift);
       }
     }
-    this.appearance.sync(this, encounter, this.poses);
+    this.appearance.sync(this, encounter, this.poses, breachProgress);
   }
 
   /** 回放跳帧只在射线通过粗筛后采样原始骨骼，不写入渲染批次。 */

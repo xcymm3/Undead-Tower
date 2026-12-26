@@ -31,6 +31,8 @@ import { createWorld } from './world';
 import { menuRenderLimits, renderPixelRatio, renderScaleForPhase } from './renderQuality';
 import { Encounter, distanceToBreach, emptyEnemyEventCounts, SWALLOW_TIME } from './encounter';
 import { ZombieField } from './zombies';
+import { ZombieModels } from './zombieAppearance';
+import { BugSprites } from './bugSprites';
 import { SpawnDirector } from './spawn';
 import { BloodEffects } from './blood';
 import { ArmorEffects } from './armorEffects';
@@ -79,7 +81,8 @@ export class Game {
   private spawns = new SpawnDirector();
   /** 舞王出生点的随机源：跟 seed 绑定，回放同一局时落点一致。 */
   private bossRandom: () => number = Math.random;
-  private zombieField = new ZombieField();
+  private bugs = new BugSprites();
+  private zombieField = new ZombieField(new ZombieModels(this.bugs));
   private blood = new BloodEffects();
   private armorEffects = new ArmorEffects();
   private breachSequence = new BreachSequence();
@@ -394,7 +397,7 @@ export class Game {
     this.giantNavigation = new Navigation(this.world.obstacles, NAV_RADIUS * zombieScale('giant'));
     this.encounter.setNavigation(this.navigation, this.giantNavigation);
     this.zombieField.sync(this.encounter);
-    this.scene.add(this.zombieField);
+    this.scene.add(this.zombieField, this.bugs);
     this.scene.add(this.blood);
     // 弹道、火花、枪口烟、抛壳与闪电都走实例池：三层各一条 draw call，不再每次开火新建网格。
     this.scene.add(this.effects.lit, this.effects.unlit, this.effects.glow);
@@ -1700,7 +1703,7 @@ export class Game {
       life: .045, shrink: false, layer: 'unlit',
       quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction),
     });
-    if (damage.killed) { this.blood.burst(point, direction, true); this.audio.death(); }
+    if (damage.killed) { this.blood.burst(point, direction, true, damage.armorHit ?? target.kind); this.audio.death(); }
     else this.audio.hit(true);
     if (damage.critical) this.audio.critical();
     this.kills = this.encounter.kills;
@@ -1831,7 +1834,7 @@ export class Game {
       const second = this.encounter.hitWithPercent(target.id, LIGHTNING_DAMAGE_FLAT * scale, THUNDER_DAMAGE_PERCENT * scale);
       if (second) this.showSkillDamage(target.id, second.damage);
     }
-    if (target.health <= 0) this.blood.burst(end, new THREE.Vector3(0, 1, 0), false);
+    if (target.health <= 0) this.blood.burst(end, new THREE.Vector3(0, 1, 0), false, result?.armorHit ?? target.kind);
     this.zombieField.sync(this.encounter);
     this.kills = this.encounter.kills;
   }
@@ -1859,7 +1862,7 @@ export class Game {
         position: point, velocity: new THREE.Vector3((Math.random() - .5) * .7, .8 + Math.random() * .7, (Math.random() - .5) * .7),
         scale: new THREE.Vector3(.05, .05, .05), color: 0x9fe8ff, life: .3, gravity: 1.4, layer: 'glow',
       });
-      if (result.killed) this.blood.burst(point, new THREE.Vector3(0, 1, 0), false);
+      if (result.killed) this.blood.burst(point, new THREE.Vector3(0, 1, 0), false, result.armorHit ?? zombie.kind);
     }
     if (struck) { this.zombieField.sync(this.encounter); this.kills = this.encounter.kills; }
   }
@@ -2000,7 +2003,7 @@ export class Game {
         this.showSkillDamage(hit.id, hit.damage);
         const at = new THREE.Vector3(zombie.x, 1.05 * zombieScale(zombie.kind), zombie.z);
         const away = new THREE.Vector3(zombie.x - point.x, .8, zombie.z - point.z).normalize();
-        this.blood.burst(at, away, false);
+        this.blood.burst(at, away, false, zombie.kind);
       }
       this.zombieField.sync(this.encounter);
       this.scene.updateMatrixWorld(true);
@@ -2128,7 +2131,7 @@ export class Game {
       landed = true;
       this.showSkillDamage(zombie.id, result.damage);
       // 激光每 0.1 秒结算一次，命中音会糊成噪音盖住束流音：只在击杀时出声。
-      if (result.killed) { this.blood.burst(contact.point, direction, false); this.audio.death(); }
+      if (result.killed) { this.blood.burst(contact.point, direction, false, result.armorHit ?? target?.kind); this.audio.death(); }
     }
     this.drawLaserBeam(origin, end);
     if (landed) {
@@ -2394,12 +2397,18 @@ export class Game {
             }
           }
           if (shot.active) this.skillImpact(end, definition.id, direction);
-          if (damage.armorBroken && damage.armorHit) this.armorEffects.release(this.zombieField.captureArmor(targetHit.id, damage.armorHit), direction);
+          if (damage.armorBroken && damage.armorHit && !this.bugs?.shows(damage.armorHit)) {
+            this.armorEffects.release(this.zombieField.captureArmor(targetHit.id, damage.armorHit), direction);
+          }
           // 立即同步外观与碰撞，避免同一帧继续命中已经脱落的护具。
           this.zombieField.sync(this.encounter);
           this.scene.updateMatrixWorld(true);
           killed = damage.killed;
-          if (killed) { this.blood.burst(end, direction, head); this.audio.death(); }
+          if (killed) {
+            const kind = damage.armorHit ?? this.encounter.zombies.find(z => z.id === targetHit.id)?.kind;
+            this.blood.burst(end, direction, head, kind);
+            this.audio.death();
+          }
           // 连锁反应：击杀就按基础 6.5 米半径再炸一次，不再要求技能期间。
           if (killed && weaponId === 'pistol' && levels.pistol_chain > 0
             && this.effectRandom() < chainChance(levels.pistol_chain)) {
@@ -2485,6 +2494,8 @@ export class Game {
 
 
   private renderFrame() {
+    // 开镜、抖动与失守镜头都在模拟之后更新，这里才得到本帧的最终视点。
+    this.bugs.draw(this.camera);
     // 背景动效按真实时钟取相位：RAF 被节流（后台标签页、截图采集）时也不会卡在同一帧。
     this.world.ambient.update(performance.now() / 1000);
     this.renderer.render(this.scene, this.camera);

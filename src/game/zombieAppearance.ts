@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Encounter } from './encounter';
+import type { BugSprites } from './bugSprites';
 import { look, pieces, signalMask, shapes, type Piece } from './zombieRig';
 
 export interface ZombieBatch {
@@ -16,7 +17,7 @@ export interface ZombieAppearance {
   readonly geometries: readonly THREE.BufferGeometry[];
   readonly maxParts: number;
   readonly material: THREE.Material;
-  sync(batch: ZombieBatch, encounter: Encounter, poses: ZombiePoses): void;
+  sync(batch: ZombieBatch, encounter: Encounter, poses: ZombiePoses, breachProgress: number): void;
 }
 
 const icy = new THREE.Color(0x85daff),
@@ -51,15 +52,26 @@ export class ZombieModels implements ZombieAppearance {
   private actors = new Map<number, Actor>();
   private color = new THREE.Color();
 
-  sync(batch: ZombieBatch, encounter: Encounter, poses: ZombiePoses) {
+  constructor(private readonly bugs?: BugSprites) {}
+
+  sync(batch: ZombieBatch, encounter: Encounter, poses: ZombiePoses, breachProgress = 0) {
+    this.bugs?.sync(encounter, poses, breachProgress);
     for (const [id, a] of this.actors)
       if (!poses.has(id)) {
         for (const slot of a.slots) batch.deleteInstance(slot);
         this.actors.delete(id);
       }
     for (const z of encounter.zombies) {
-      const skin = z.kind + '/' + look(z) + '/' + signalMask(z);
       let a = this.actors.get(z.id);
+      if (this.bugs?.shows(z.kind)) {
+        // 路障破甲后会沿用原 id 变为普通虫，必须同时回收原来的所有模型槽。
+        if (a) {
+          for (const slot of a.slots) batch.deleteInstance(slot);
+          this.actors.delete(z.id);
+        }
+        continue;
+      }
+      const skin = z.kind + '/' + look(z) + '/' + signalMask(z);
       if (!a || a.skin !== skin) {
         if (a) for (const slot of a.slots) batch.deleteInstance(slot);
         const parts = pieces(z);
