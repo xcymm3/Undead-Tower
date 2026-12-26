@@ -2,7 +2,7 @@
 
 ![游戏封面](public/cover.png)
 
-`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。普通虫、重甲虫和冲锋虫已使用正面 2D 动画，地图和其余敌人沿用原有 3D 美术。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
+`art-2d` 从独立版 `standalone` 的 `76be084` 分出，沿用 React、TypeScript、Three.js 和 Vite。游戏直接进入选枪界面。双足机、重装履带机和涡轮冲锋机采用始终面向玩家的 2D 分件动画，地图和其余敌人沿用原有 3D 美术。进入游戏、升级、结算和查看本机排行均可离线进行。原 Craft v347 恢复版保留在 `2.0` 分支。
 
 ## 本地运行
 
@@ -40,13 +40,13 @@ npm run preview -- --host 127.0.0.1 --port 4285
 
 ## 2D 美术接入
 
-| 普通虫 · `normal` | 重甲虫 · `bucket` | 冲锋虫 · `charger` |
+| 双足机 · `normal` | 重装履带机 · `bucket` | 涡轮冲锋机 · `charger` |
 |:---:|:---:|:---:|
-| ![普通虫](public/bugs/normal.png) | ![重甲虫](public/bugs/bucket.png) | ![冲锋虫](public/bugs/charger.png) |
-| 行走时交替迈步，触角、短手和舌头随步伐摆动 | 蓝甲破裂时向两侧弹开，露出普通虫 | 角尖闪光时可以打断蓄力。冲刺时有扬尘，硬直时头顶转星 |
+| ![双足机](public/robots/normal.png) | ![重装履带机](public/robots/bucket.png) | ![涡轮冲锋机](public/robots/charger.png) |
+| 双腿交替迈步，临近防线时挥拳。瞄准正面圆灯 | 履带随行进滚动，蓝色装甲破裂后露出双足机。瞄准顶部横灯 | 机头 V 形灯闪烁时可以打断蓄力。冲刺时喷焰扬尘，硬直时涡轮熄火并出现蓝色电弧 |
 
-[第二阶段概念图](SPEC/art/phase-02/v1/) 对应的战斗部件和特效图集放在 [src/assets/bugs/](src/assets/bugs/)，图鉴使用相同部件渲染出的本地立绘。若图集尚未解码，游戏会继续显示原模型。
+[机器人概念图](SPEC/art/phase-02/v2/03-robots.png) 对应的战斗部件和特效图集放在 [src/assets/robots/](src/assets/robots/)，图鉴使用相同部件渲染出的本地立绘。若图集尚未解码，游戏会继续显示原模型。[旧虫群素材](SPEC/art/phase-03/bugs/) 仅供回看，不进入生产构建。
 
-[ZombieField](src/game/zombies.ts) 负责姿态、射线检测和破甲位置。[BugSprites](src/game/bugSprites.ts) 在每帧使用最终相机位置确定朝向，以原头部命中盒中心定位眼线，将脚底对准地面。[分件动画](src/game/bugAnimation.ts) 读取行走步相和技能状态。瞄准时以头部、身体和护甲的原判定为准，触角、角尖和特效不增加命中范围。
+[ZombieField](src/game/zombies.ts) 负责姿态、射线检测和破甲位置。[RobotSprites](src/game/robotSprites.ts) 在每帧使用最终相机位置确定朝向，以原头部命中盒中心定位主传感器。[分件动画](src/game/robotAnimation.ts) 读取行走步相和技能状态。涡轮冲锋机的悬浮只影响显示。头部、身体和护甲沿用原来的命中判定，机械臂、涡轮外沿和特效不增加命中范围。
 
-`npm run verify` 覆盖[旧版射线对照](tests/unit/bug-hit-parity.test.ts)和[精灵显示测试](tests/unit/bug-sprites.test.ts)，包括破甲、突进、失守镜头、回放跳帧和首领召唤超出常规上限的情况。
+`npm run verify` 覆盖[旧版射线对照](tests/unit/robot-hit-parity.test.ts)和[精灵显示测试](tests/unit/robot-sprites.test.ts)，包括传感器定位、破甲、突进、失守镜头、回放跳帧和首领召唤超出常规上限的情况。
